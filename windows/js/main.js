@@ -1307,9 +1307,14 @@ function frame(now) {
 }
 
 // ---------------------------------------------------------------- Démarrage
+// Copie de l'application sur le téléphone. Première visite : la carte d'abord, la copie ensuite.
+function horsLigne() {
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && !params.has('sw'))) return;
+  setTimeout(() => navigator.serviceWorker.register('sw.js').catch(() => {}), navigator.serviceWorker.controller ? 0 : 6000);
+}
 async function boot() {
   layout();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  horsLigne();
   Voice.setEnabled(store.get('voice'));
   const styleParam = params.get('style');
   if (styleParam && ['nuit', 'jour', 'satellite', 'auto'].includes(styleParam)) store.data.mapStyle = styleParam;

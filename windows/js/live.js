@@ -1,8 +1,9 @@
 // Temps réel sans compte : relais MQTT publics par WebSocket sécurisé.
 // On se branche sur deux relais à la fois : deux personnes se retrouvent même si l'un des deux est en panne.
-import mqttMod from '../vendor/mqtt.esm.js';
 
-const mqtt = mqttMod.connect ? mqttMod : (mqttMod.default || mqttMod);
+// 340 Ko : chargés à la première connexion, pas à l'ouverture de l'application.
+let biblio = null;
+const mqtt = () => (biblio ||= import('../vendor/mqtt.esm.js').then((m) => (m.connect ? m : m.default)).catch((e) => { biblio = null; throw e; }));
 // Essais sur l'ordinateur de développement : ?relais=ws://127.0.0.1:9001
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('relais');
 export const BROKERS = LOCAL ? LOCAL.split(',') : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -12,6 +13,7 @@ export const ROOT = 'azzdrive/v1';
 class Live {
   constructor() {
     this.clients = new Map(); // adresse -> client
+    this.enCours = new Set(); // adresses dont la connexion se prépare
     this.handlers = new Map(); // filtre -> Set(fn)
     this.vus = new Map(); // messages déjà reçus par l'autre relais
     this.status = 'off';
@@ -22,9 +24,13 @@ class Live {
   get ouverts() { return [...this.clients.values()].filter((c) => c.connected); }
   get url() { for (const [u, c] of this.clients) if (c.connected) return u; return null; }
 
-  ouvre(url) {
-    if (this.clients.has(url)) return;
-    const c = mqtt.connect(url, { clientId: 'azz_' + Math.random().toString(36).slice(2, 12), connectTimeout: 8000, reconnectPeriod: 4000, keepalive: 30, clean: true });
+  async ouvre(url) {
+    if (this.clients.has(url) || this.enCours.has(url)) return;
+    this.enCours.add(url);
+    const lib = await mqtt().catch(() => null);
+    this.enCours.delete(url);
+    if (!lib) return; // hors ligne : connect() dira « indisponible »
+    const c = lib.connect(url, { clientId: 'azz_' + Math.random().toString(36).slice(2, 12), connectTimeout: 8000, reconnectPeriod: 4000, keepalive: 30, clean: true });
     this.clients.set(url, c);
     c.on('connect', () => { for (const f of this.handlers.keys()) c.subscribe(f, { qos: 0 }); this.setStatus('connecté'); this.reveille && this.reveille(c); });
     c.on('message', (topic, payload) => this.dispatch(topic, payload));

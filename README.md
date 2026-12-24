@@ -71,6 +71,8 @@ Limites : façades, arbres et lampadaires sont dessinés par l'application, et l
 
 Code : dossier `windows/` (HTML/CSS/JS sans compilation), déployé automatiquement par `.github/workflows/pages.yml`.
 
+Avant chaque mise en ligne : `node scripts/precharge.mjs` (liste des modules à charger d'avance et empreinte de la version gardée sur le téléphone). Sans cette commande, les personnes qui ont déjà ouvert l'application gardent l'ancienne version.
+
 Crédits : données © OpenStreetMap (ODbL) par OpenFreeMap et OpenMapTiles ; essai de Mons par Overture Maps ; voix enregistrées avec [elevenlabs.io](https://elevenlabs.io) (offre gratuite, usage non commercial) ; matières ambientCG et Poly Haven (CC0) ; arbres faits avec EZ-Tree (MIT, `windows/data/arbres/LICENCE-EZ-Tree.txt`) ; police Rubik (OFL) ; MapLibre GL, Three.js, earcut, qrcode-generator (licences libres).
 
 ## Installer l'app iOS native sur iPhone (depuis Windows)
