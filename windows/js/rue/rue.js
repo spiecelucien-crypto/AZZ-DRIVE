@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { buildCar, animateCar, disposeCar, environmentFor } from '../car3d.js';
 import { texturesMurs, texturesSols, TAILLE_SOL, textureHalo, texturePhares, textureTexte } from './textures.js';
-import { arbres, lampadaires, garees, TEINTES_AUTO, poste, chevrons } from './objets.js';
+import { arbres, lampadaires, garees, TEINTES_AUTO, poste, chevrons, panneauVitesse } from './objets.js';
 import { dome, soleil, ambiance } from './ciel.js';
 import { SOL } from './couches.js';
+import { Chemin } from './chemin.js';
+import { construitTunnel } from './tunnel.js';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, RAD = Math.PI / 180;
 const RAYON = 620;
@@ -87,15 +89,15 @@ export class Rue {
   origine(coord) {
     const [lon, lat] = coord; this.O = { lon, lat, kx: 111319.49 * Math.cos(lat * RAD), ky: 111319.49 };
     for (const k of [...this.cellules.keys()]) this.retire(k); this.file.length = 0; this.complet = false; this.dernierBesoin = null;
-    const m = { t: 'debut', origine: this.O, source: this.source, tilejson: this.tilejson };
-    if (this.fil) { this.fil.postMessage(m); return; }
+    this.trLoc = null; const m = { t: 'debut', origine: this.O, source: this.source, tilejson: this.tilejson };
+    if (this.fil) { this.fil.postMessage(m); this.envoieVoies(); return; }
     const recu = (d) => { if (d.t === 'cellule') this.file.push(d.c); else if (d.t === 'complet') { this.complet = true; this.dit('complet'); } else if (d.t === 'erreur') this.dit('erreur', d.m); };
-    const direct = () => import('./ouvrier.js').then((o) => { o.branche(recu); this.fil = { postMessage: (x) => o.recoit(x), terminate() {} }; o.recoit(m); this.dernierBesoin = null; });
-    try { this.fil = new Worker(new URL('./fil.js', import.meta.url), { type: 'module' }); this.fil.onmessage = (e) => recu(e.data); this.fil.onerror = (e) => { e.preventDefault(); if (!this.cellules.size && !this.file.length) { this.fil.terminate(); this.fil = null; direct(); } }; this.fil.postMessage(m); } catch { direct(); }
+    const direct = () => import('./ouvrier.js').then((o) => { o.branche(recu); this.fil = { postMessage: (x) => o.recoit(x), terminate() {} }; o.recoit(m); this.envoieVoies(); this.dernierBesoin = null; });
+    try { this.fil = new Worker(new URL('./fil.js', import.meta.url), { type: 'module' }); this.fil.onmessage = (e) => recu(e.data); this.fil.onerror = (e) => { e.preventDefault(); if (!this.cellules.size && !this.file.length) { this.fil.terminate(); this.fil = null; direct(); } }; this.fil.postMessage(m); this.envoieVoies(); } catch { direct(); }
   }
   local(c) { return [(c[0] - this.O.lon) * this.O.kx, (this.O.lat - c[1]) * this.O.ky]; }
   ajoute(c) {
-    if (this.cellules.has(c.cle)) return;
+    if (this.cellules.has(c.cle)) this.retire(c.cle); // même endroit redessiné avec le bon nombre de bandes
     const G = new THREE.Group(); const boule = new THREE.Sphere(new V3(c.x, 6, c.z), c.r + 26);
     if (c.bat.n) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(c.bat.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(c.bat.nor, 4, true)); g.setAttribute('uvm', new THREE.BufferAttribute(c.bat.uv, 2)); g.setAttribute('inf', new THREE.BufferAttribute(c.bat.inf, 4)); g.setAttribute('color', new THREE.BufferAttribute(c.bat.col, 4, true)); g.setIndex(new THREE.BufferAttribute(c.bat.idx, 1)); g.boundingSphere = boule;
@@ -103,8 +105,8 @@ export class Rue {
     }
     PLANS.forEach((n, i) => { const p = c[n]; if (!p.idx.length) return; const g = new THREE.BufferGeometry(), nb = p.c.length, no = new Int8Array(nb * 4); for (let k = 0; k < nb; k++) no[k * 4 + 1] = 127; g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setAttribute('couche', new THREE.BufferAttribute(p.c, 1)); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.boundingSphere = boule; const m = new THREE.Mesh(g, this.matSol); m.receiveShadow = true; m.renderOrder = -20 + i; G.add(m); });
     G.traverse((o) => { o.matrixAutoUpdate = false; });
-    this.scene.add(G); this.cellules.set(c.cle, { G, x: c.x, z: c.z, segs: c.segs, noms: c.noms, arbres: c.arbres, lampes: c.lampes, autos: c.autos, poi: c.poi });
-    this.mobilier = true;
+    G.visible = !this.dansTunnel; this.scene.add(G); this.cellules.set(c.cle, { G, x: c.x, z: c.z, segs: c.segs, noms: c.noms, arbres: c.arbres, lampes: c.lampes, autos: c.autos, poi: c.poi });
+    this.mobilier = true; if (this.chemin) this.chemin.rafraichit(this.voiesNeuves > 0 && this.voiesNeuves--);
   }
   retire(k) { const c = this.cellules.get(k); if (!c) return; this.scene.remove(c.G); c.G.traverse((o) => o.geometry && o.geometry.dispose()); this.cellules.delete(k); this.mobilier = true; }
   remplit(x, z) { // place le mobilier le plus proche dans les réserves d'instances
@@ -128,26 +130,71 @@ export class Rue {
     this.garees.count = nv;
     for (const m of [this.feuilles, this.sapins, this.troncs, this.mats, this.tetes, this.flaques, this.garees]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
-  segProche(x, z, r = 14, cap = null) {
+  segProche(x, z, r = 14, cap = null, sous = 0) { // sous : 1 pour chercher la rue en tunnel sous celle du dessus
     let d = r, best = null;
     for (const c of this.cellules.values()) {
       if (Math.abs(c.x - x) > 160 || Math.abs(c.z - z) > 160) continue; const s = c.segs;
-      for (let i = 0; i < s.length; i += 8) {
+      for (let i = 0; i < s.length; i += 10) {
+        if (s[i + 7] !== sous) continue;
         const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], L = dx * dx + dz * dz || 1; let t = ((x - s[i]) * dx + (z - s[i + 1]) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
         let e = Math.hypot(x - s[i] - dx * t, z - s[i + 1] - dz * t);
         if (cap != null) { const a = Math.atan2(dx, -dz) / RAD; const q = Math.abs(angle(a, cap)); e += Math.min(q, 180 - q) * 0.09; }
-        if (e < d) { d = e; best = { w: s[i + 4], un: s[i + 5], nom: s[i + 6] >= 0 ? c.noms[s[i + 6]] : '', tunnel: s[i + 7], x: s[i] + dx * t, z: s[i + 1] + dz * t, cap: (Math.atan2(dx, -dz) / RAD + 360) % 360 }; }
+        if (e < d) { d = e; best = { w: s[i + 4], un: s[i + 5], nom: s[i + 6] >= 0 ? c.noms[s[i + 6]] : '', tunnel: s[i + 7], dec: s[i + 8], gau: s[i + 9], x: s[i] + dx * t, z: s[i + 1] + dz * t, cap: (Math.atan2(dx, -dz) / RAD + 360) % 360 }; }
       }
     }
     return best;
   }
-  static decalage(s) { return !s || s.un || s.w < 2.45 ? 0 : Math.min(1.75, s.w * 0.48); }
 
   // ---------- Réglages venus de l'application ----------
   voiture(spec) { if (this.auto) { this.moi.remove(this.auto); disposeCar(this.auto); } this.auto = buildCar(spec || {}); this.ombre(this.auto); this.moi.add(this.auto); this.spec = spec; if (this.cockpit) { this.cam.remove(this.cockpit); this.cockpit = null; } this.changeVue(this.vue); }
   ombre(g) { g.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = true; }); }
   changeVue(v) { this.vue = v; const c = v === 'conducteur'; if (c && !this.cockpit) { this.cockpit = poste(new THREE.Color((this.spec && this.spec.color) || '#0d0f13')); this.cam.add(this.cockpit); } if (this.cockpit) this.cockpit.visible = c; this.moi.visible = !c; this.camPos = null; }
-  trajet(coords, cum) { this.tr = coords && coords.length > 1 ? { coords, cum } : null; this.trLoc = null; this.trAt = -1e9; this.ruban.visible = !!this.tr; const d = this.tr && coords[coords.length - 1]; this.butC = d || null; }
+  trajet(r) { // r : { coords, cum, maneuvers, limits, voies } ou null
+    const c = r && r.coords; this.tr = c && c.length > 1 ? { coords: c, cum: r.cum, r } : null; this.trLoc = null; this.chemin = null; this.trAt = -1e9; this.ruban.visible = !!this.tr; this.butC = (this.tr && c[c.length - 1]) || null; this.ch = null; this.envoieVoies(); this.metsPanneaux(); this.metsTunnels();
+  }
+  // Nombre de bandes et limitations connus pour ce trajet, souvent reçus une seconde après le départ
+  details(r) { if (this.tr && this.tr.r === r) { this.envoieVoies(); this.metsPanneaux(); this.metsTunnels(); } }
+  metsTunnels() {
+    for (const t of this.tunnels || []) if (t.o) { this.scene.remove(t.o.G, t.o.E); t.o.jette(); } this.tunnels = []; const v = this.tr && this.tr.r.tunnels; if (!v) return; const c = this.tr.cum;
+    for (let i = 0; i < v.length; i++) if (v[i]) { const d = this.tunnels[this.tunnels.length - 1]; if (d && c[i] - d.a < 25) d.a = c[i + 1]; else this.tunnels.push({ de: c[i], a: c[i + 1], o: null }); } // deux morceaux presque collés : un seul tunnel
+    this.tunnels = this.tunnels.filter((t) => t.a - t.de > 30); if (this.chemin) this.chemin.rafraichit(true); // sous un simple pont, on reste à l'air libre
+  }
+  tunnelEn(s) { for (const t of this.tunnels || []) if (s >= t.de - 1 && s <= t.a) return t; return null; }
+  majTunnels(along, dt) {
+    const ici = along == null ? null : this.tunnelEn(along);
+    for (const t of this.tunnels || []) {
+      const pres = along != null && along > t.de - 260 && along < t.a + 30;
+      if (pres && !t.o) { const m = this.chemin.base(Math.round((t.de + t.a) / 2 / 2.5)), g = this.segProche(m[0], m[1], 12, (Math.atan2(m[2], -m[3]) / RAD), 1) || this.seg; if (!g) continue; t.o = construitTunnel(this.chemin, t.de, t.a, g, this.scene.fog.color); this.scene.add(t.o.G, t.o.E); }
+      if (!pres && t.o) { this.scene.remove(t.o.G, t.o.E); t.o.jette(); t.o = null; }
+      if (t.o) { t.o.G.visible = t === ici; t.o.E.visible = !ici && along < t.de; }
+    }
+    const dans = !!(ici && ici.o); if (dans !== !!this.dansTunnel) { // on entre ou on sort : la ville disparaît ou revient, l'œil s'habitue
+      this.dansTunnel = dans; for (const c of this.cellules.values()) c.G.visible = !dans; for (const m of [this.ciel, this.feuilles, this.sapins, this.troncs, this.mats, this.tetes, this.garees]) m.visible = !dans; this.eclat = dans ? 0.35 : 1.9;
+    }
+    if (this.eclat != null) { this.eclat += (1 - this.eclat) * (1 - Math.exp(-dt * 2.6)); this.rendu.toneMappingExposure = this.eclat; if (Math.abs(this.eclat - 1) < 0.01) { this.eclat = null; this.rendu.toneMappingExposure = 1; } }
+    this.sol.intensity = this.amb.force * (dans ? 0.04 : 1); this.flaques.visible = this.points.visible = !dans && this.nuit > 0.02; if (dans) this.faisceau.material.opacity = 0.4;
+  }
+  envoieVoies() {
+    const v = this.tr && this.tr.r.voies; if (!this.O || !this.fil) return; if (!v) { if (this.voiesEnvoyees) { this.voiesEnvoyees = false; this.fil.postMessage({ t: 'voies', l: null }); } return; }
+    const l = [], c = this.tr.coords; for (let i = 0; i < c.length - 1; i++) if (v[i] > 0) l.push(...this.local(c[i]), ...this.local(c[i + 1]), v[i]); this.voiesEnvoyees = true; this.voiesNeuves = 90; this.fil.postMessage({ t: 'voies', l: new Float32Array(l) });
+  }
+  prepareChemin() {
+    if (!this.trLoc) { const { coords, cum, r } = this.tr; this.trLoc = coords.map((c) => this.local(c)); this.trAt = -1e9; this.chemin = new Chemin(this.trLoc, cum, (r.maneuvers || []).filter((m) => /left|uturn/.test(m.kind)).map((m) => m.along), (x, z, cap, s) => { const t = this.tunnelEn(s) ? 1 : 0; return this.segProche(x, z, 9, cap, t) || (t ? this.segProche(x, z, 9, cap) : null); }); }
+    return this.chemin;
+  }
+  // Panneaux C43 là où la limitation change, d'après les limitations d'OpenStreetMap le long du trajet
+  metsPanneaux() {
+    for (const p of this.panneaux || []) this.scene.remove(p.G); this.panneaux = []; const l = this.tr && this.tr.r.limits; if (!l) return;
+    const { coords, cum } = this.tr; let avant = l[0], dernier = -1e9;
+    for (let i = 1; i < coords.length - 1; i++) if (l[i] > 0 && l[i] !== avant) { avant = l[i]; const s = cum[i] + 14; if (s - dernier < 60 || this.panneaux.length > 400) continue; dernier = s; this.panneaux.push({ s, v: l[i], G: null }); }
+  }
+  majPanneaux(along) {
+    for (const p of this.panneaux || []) {
+      const pres = along != null && p.s > along - 40 && p.s < along + 260; if (!pres) { if (p.G) p.G.visible = false; continue; }
+      if (!p.G) { const q = this.chemin.base(Math.round(p.s / 2.5)), g = this.segProche(q[0], q[1], 9); if (!g) continue; const d = g.w + 0.75; p.G = panneauVitesse(p.v); p.G.position.set(q[0] - q[3] * d, 0, q[1] + q[2] * d); p.G.rotation.y = Math.atan2(-q[2], -q[3]); this.scene.add(p.G); }
+      p.G.visible = true;
+    }
+  }
   manoeuvre(m) { this.man = m; }
   metsAmis(liste) {
     const vus = new Set();
@@ -180,20 +227,27 @@ export class Rue {
     if (this.mobilier && !this.file.length || (this.mobX != null && Math.hypot(x0 - this.mobX, z0 - this.mobZ) > 40)) this.remplit(x0, z0);
 
     // Rue empruntée et place sur la chaussée
-    if (!this.segAt || t - this.segAt > 0.14 || t < this.segAt) { this.segAt = t; this.seg = this.segProche(x0, z0, 16, e.cap); this.decalVoulu = Rue.decalage(this.seg); const n = this.seg && this.seg.nom || ''; if (n !== this.rueActuelle) { this.rueActuelle = n; this.dit('rue', n); } }
+    if (!this.segAt || t - this.segAt > 0.14 || t < this.segAt) { this.segAt = t; this.seg = this.segProche(x0, z0, 16, e.cap, this.tr && e.along != null && this.tunnelEn(e.along) ? 1 : 0); this.decalVoulu = this.seg ? this.seg.dec : 0; const n = this.seg && this.seg.nom || ''; if (n !== this.rueActuelle) { this.rueActuelle = n; this.dit('rue', n); } }
     this.decal += (this.decalVoulu - this.decal) * (1 - Math.exp(-dt * 1.6));
-    const a = e.cap * RAD, dx = Math.sin(a), dz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a), x = x0 + rx * this.decal, z = z0 + rz * this.decal;
+    let cap = e.cap, x = x0 + Math.cos(cap * RAD) * this.decal, z = z0 + Math.sin(cap * RAD) * this.decal, taux = e.taux || 0;
+    if (this.tr && e.along != null) { // sur un trajet : la voiture suit la ligne de sa bande, virages compris
+      const p = this.prepareChemin().pose(e.along); if (Math.hypot(p.x - x0, p.z - z0) < 14) { x = p.x; z = p.z; cap = (Math.atan2(p.ux, -p.uz) / RAD + 360) % 360; if (this.ch != null && dt > 0) taux = this.tauxL = (this.tauxL || 0) + ((angle(this.ch, cap) * RAD) / dt - (this.tauxL || 0)) * Math.min(1, dt * 8); this.ch = cap; }
+      // Place dans la rue apprise en route : on glisse vers elle au lieu de sauter
+      const c = Math.cos(cap * RAD), q = Math.sin(cap * RAD); if (this.placeAvant && dt < 0.09) { const lat = (this.placeAvant[0] - x) * c + (this.placeAvant[1] - z) * q, reste = Math.abs(lat) < 9 ? lat * Math.exp(-dt * 5) : 0; x += c * reste; z += q * reste; }
+      this.placeAvant = [x, z];
+    } else this.placeAvant = null;
+    const a = cap * RAD, dx = Math.sin(a), dz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a);
     this.moi.position.set(x, 0, z); this.moi.rotation.y = -a;
     const A = this.regleLumiere(e.date || Date.now(), dt), nuit = A.nuit;
-    if (this.auto) animateCar(this.auto, { speed: e.vitesse, turnRate: e.taux || 0, braking: e.freine, night: nuit > 0.5, dt }), (this.auto.userData.glow.material.opacity = e.freine ? 0.55 : nuit * 0.3);
+    if (this.auto) animateCar(this.auto, { speed: e.vitesse, turnRate: taux, braking: e.freine, night: nuit > 0.5, dt }), (this.auto.userData.glow.material.opacity = e.freine ? 0.55 : nuit * 0.3);
 
     // Caméra
     const v = e.vitesse, vs = clamp(v / 30, 0, 1), por = this.L < this.H, C = this.cam;
-    let f = por ? 78 : 58; this.capCam = this.capCam == null || Math.abs(angle(this.capCam, e.cap)) > 120 ? e.cap : this.capCam + angle(this.capCam, e.cap) * (1 - Math.exp(-dt * 3.4));
+    let f = por ? 78 : 58; this.capCam = this.capCam == null || Math.abs(angle(this.capCam, cap)) > 120 ? cap : this.capCam + angle(this.capCam, cap) * (1 - Math.exp(-dt * 3.4));
     if (this.vue === 'conducteur') {
       const oy = 1.22; C.position.set(x + dx * 0.15 - rx * 0.36, oy + Math.sin(t * 9) * 0.0035 * vs, z + dz * 0.15 - rz * 0.36);
-      const reg = this.capCam + clamp(angle(this.capCam, e.cap), -25, 25) * 0.9; C.rotation.set(0, 0, 0); C.lookAt(C.position.x + Math.sin(reg * RAD) * 10, oy - (por ? 0.15 : 0.35), C.position.z - Math.cos(reg * RAD) * 10); f += 2 + vs * 6;
-      if (this.cockpit) { this.cockpit.userData.lueur.intensity = nuit * 0.5; const vo = this.cockpit.userData.volant; vo.rotation.z += (-clamp((e.taux || 0) * 2.6, -2.2, 2.2) - vo.rotation.z) * (1 - Math.exp(-dt * 6)); }
+      const reg = this.capCam + clamp(angle(this.capCam, cap), -25, 25) * 0.9; C.rotation.set(0, 0, 0); C.lookAt(C.position.x + Math.sin(reg * RAD) * 10, oy - (por ? 0.15 : 0.35), C.position.z - Math.cos(reg * RAD) * 10); f += 2 + vs * 6;
+      if (this.cockpit) { this.cockpit.userData.lueur.intensity = nuit * 0.5; const vo = this.cockpit.userData.volant; vo.rotation.z += (-clamp(taux * 2.6, -2.2, 2.2) - vo.rotation.z) * (1 - Math.exp(-dt * 6)); }
     } else {
       const c = this.capCam * RAD, L = (this.auto && this.auto.userData.spec.L) || 4.2, rec = (por ? 5.9 : 5.2) + L * 0.36 + vs * 1.5, ht = (por ? 2.35 : 2.0) + vs * 0.35;
       C.position.set(x - Math.sin(c) * rec, ht, z + Math.cos(c) * rec); C.lookAt(x + Math.sin(c) * 9, por ? 1.55 : 1.35, z - Math.cos(c) * 9); f += vs * 7;
@@ -205,7 +259,7 @@ export class Rue {
     const cx = Math.round((x + dx * 34) / 3) * 3, cz = Math.round((z + dz * 34) / 3) * 3; this.sol.target.position.set(cx, 0, cz); this.sol.position.set(cx, 0, cz).addScaledVector(this.dirS, 160);
     // Phares
     this.faisceau.position.set(x, 0, z); this.faisceau.rotation.y = -a; this.faisceau.material.opacity = nuit * 0.5; this.phare.intensity = nuit * 90; this.phare.visible = nuit > 0.05; this.phare.position.set(x + dx * 2, 0.75, z + dz * 2); this.phare.target.position.set(x + dx * 22, 0.4, z + dz * 22);
-    this.majRuban(e, x0, z0, t); this.majFleches(t, x, z); this.majAmis(dt, x, z, nuit);
+    this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, x, z, nuit);
     for (const s of this.reperes.values()) { const [px, pz] = this.local(s.userData.c), d = Math.hypot(px - x, pz - z); s.position.set(px, 3.4 + Math.min(4, d * 0.012), pz); s.visible = d < 420; }
     if (this.butC) { const [bx, bz] = this.local(this.butC); this.but.position.set(bx, 0, bz); this.but.visible = Math.hypot(bx - x, bz - z) < 500; } else this.but.visible = false;
   }
@@ -222,16 +276,11 @@ export class Rue {
     }
     return this.amb;
   }
-  majRuban(e, x0, z0, t) {
-    if (!this.tr || e.along == null) { this.ruban.visible = false; return; }
-    if (!this.trLoc || this.trO !== this.O) { this.trLoc = this.tr.coords.map((c) => this.local(c)); this.trO = this.O; this.trAt = -1e9; }
-    this.ruban.visible = true;
-    if (Math.abs(e.along - this.trAt) < 1.5 && Math.abs(this.decal - this.trD) < 0.05) return; this.trAt = e.along; this.trD = this.decal;
-    const { cum } = this.tr, P = this.trLoc, fin = cum[cum.length - 1], s0 = e.along + 3.4, long = Math.min(230, fin - s0), n = Math.min(this.nR, Math.max(2, Math.floor(long / 2.5))), pos = this.ruban.geometry.attributes.position, uv = this.ruban.geometry.attributes.uv; if (long < 4) { this.ruban.visible = false; return; }
-    this.ruban.material.uniforms.portee.value = long; let i = 0; const pt = (s) => { s = Math.min(s, fin); while (i < cum.length - 2 && cum[i + 1] < s) i++; const k = (s - cum[i]) / (cum[i + 1] - cum[i] || 1); return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; };
-    const l = []; while (i > 0 && cum[i] > s0) i--; for (let k = 0; k < n; k++) l.push(pt(s0 + (long * k) / (n - 1)));
-    for (let r = 0; r < 2; r++) for (let k = 1; k < n - 1; k++) { l[k] = [(l[k - 1][0] + l[k][0] * 2 + l[k + 1][0]) / 4, (l[k - 1][1] + l[k][1] * 2 + l[k + 1][1]) / 4]; }
-    for (let k = 0; k < n; k++) { const a = l[Math.max(0, k - 1)], b = l[Math.min(n - 1, k + 1)], ux = b[0] - a[0], uz = b[1] - a[1], q = Math.hypot(ux, uz) || 1, nx = -uz / q, nz = ux / q, d = this.decal, w = 1.05; pos.setXYZ(k * 2, l[k][0] + nx * (d - w), 0.03, l[k][1] + nz * (d - w)); pos.setXYZ(k * 2 + 1, l[k][0] + nx * (d + w), 0.03, l[k][1] + nz * (d + w)); const y = (long * k) / (n - 1); uv.setXY(k * 2, 0, y); uv.setXY(k * 2 + 1, 1, y); }
+  majRuban(e) {
+    const fin = this.tr ? this.tr.cum[this.tr.cum.length - 1] : 0, s0 = e.along + 3.4, long = Math.min(230, fin - s0); if (!this.tr || e.along == null || long < 4) { this.ruban.visible = false; return; }
+    this.ruban.visible = true; const ch = this.chemin; if (Math.abs(e.along - this.trAt) < 1.5 && this.trV === ch.version) return; this.trAt = e.along; this.trV = ch.version;
+    const n = Math.min(this.nR, Math.max(2, Math.floor(long / 2.5))), pos = this.ruban.geometry.attributes.position, uv = this.ruban.geometry.attributes.uv, w = 0.95; this.ruban.material.uniforms.portee.value = long;
+    for (let k = 0; k < n; k++) { const y = (long * k) / (n - 1), p = ch.pose(s0 + y); pos.setXYZ(k * 2, p.x + p.uz * w, 0.03, p.z - p.ux * w); pos.setXYZ(k * 2 + 1, p.x - p.uz * w, 0.03, p.z + p.ux * w); uv.setXY(k * 2, 0, y); uv.setXY(k * 2 + 1, 1, y); }
     pos.needsUpdate = uv.needsUpdate = true; this.ruban.geometry.setDrawRange(0, (n - 1) * 6);
   }
   majFleches(t, x, z) {
@@ -243,7 +292,7 @@ export class Rue {
   majAmis(dt, x, z, nuit) {
     for (const q of this.amis.values()) {
       const a = q.a; let [ax, az] = this.local(a.coord); const age = Math.min(4, (performance.now() - q.recu) / 1000), c = (a.cap || 0) * RAD, av = (a.vitesse || 0) * age; ax += Math.sin(c) * av; az -= Math.cos(c) * av;
-      const s = this.segProche(ax, az, 12, a.cap), d = Rue.decalage(s); ax += Math.cos(c) * d; az += Math.sin(c) * d;
+      const s = this.segProche(ax, az, 12, a.cap), d = s ? s.dec : 0; ax += Math.cos(c) * d; az += Math.sin(c) * d;
       if (!q.p || Math.hypot(q.p[0] - ax, q.p[1] - az) > 60) q.p = [ax, az, a.cap || 0]; const k = 1 - Math.exp(-dt * 4); q.p[0] += (ax - q.p[0]) * k; q.p[1] += (az - q.p[1]) * k; const da = angle(q.p[2], a.cap || 0); q.p[2] += da * k;
       const dist = Math.hypot(q.p[0] - x, q.p[1] - z), vis = dist < 480; q.G.visible = vis; q.s.visible = vis; q.G.position.set(q.p[0], 0, q.p[1]); q.G.rotation.y = -q.p[2] * RAD; animateCar(q.G, { speed: a.vitesse || 0, turnRate: 0, night: nuit > 0.5, dt });
       const h = q.h * clamp(dist / 13, 1, 22); q.s.scale.set(h * q.r, h, 1); q.s.position.set(q.p[0], 2.3 + h * 0.7, q.p[1]); q.dist = dist;

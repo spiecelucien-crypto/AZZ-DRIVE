@@ -1,12 +1,12 @@
 // Service worker AZZ DRIVE : ouverture instantanée et fonctionnement de base hors ligne.
-const V = 'azz-v7';
+const V = 'azz-v8';
 const TILES = 'azz-tiles';
 const MAX_TILES = 2500;
 let puts = 0;
 // Limite la taille du cache des tuiles (supprime les plus anciennes)
 async function trim(c) { const keys = await c.keys(); if (keys.length > MAX_TILES) await Promise.all(keys.slice(0, keys.length - MAX_TILES + 300).map((k) => c.delete(k))); }
 const SHELL = ['./', 'index.html', 'suivre.html', 'proche.html', 'essai.html', 'css/app.css', 'css/enhance.css', 'css/rue.css', 'manifest.webmanifest',
-  'js/amis-carte.js', 'js/amis.js', 'js/api.js', 'js/avertir.js', 'js/car3d.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/exemple.js', 'js/geo.js', 'js/graphics.js', 'js/icons.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/nav.js', 'js/plan.js', 'js/proche.js', 'js/radars.js', 'js/rue/ciel.js', 'js/rue/couches.js', 'js/rue/fil.js', 'js/rue/objets.js', 'js/rue/ouvrier.js', 'js/rue/rue.js', 'js/rue/textures.js', 'js/rue/tuiles.js', 'js/share.js', 'js/sim.js', 'js/soleil.js', 'js/spotify.js', 'js/store.js', 'js/suivre.js', 'js/ui.js', 'js/vehicles.js', 'js/voice.js', 'js/vue.js',
+  'js/amis-carte.js', 'js/amis.js', 'js/api.js', 'js/avertir.js', 'js/car3d.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/exemple.js', 'js/geo.js', 'js/graphics.js', 'js/icons.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/nav.js', 'js/plan.js', 'js/proche.js', 'js/radars.js', 'js/rue/chemin.js', 'js/rue/ciel.js', 'js/rue/couches.js', 'js/rue/fil.js', 'js/rue/objets.js', 'js/rue/ouvrier.js', 'js/rue/rue.js', 'js/rue/textures.js', 'js/rue/tuiles.js', 'js/rue/tunnel.js', 'js/share.js', 'js/sim.js', 'js/soleil.js', 'js/spotify.js', 'js/store.js', 'js/suivre.js', 'js/ui.js', 'js/vehicles.js', 'js/voice.js', 'js/vue.js',
   'data/radars.json', 'voix/voix.json', 'vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs', 'vendor/maplibre-gl.css', 'vendor/three.module.js', 'vendor/three.core.js', 'vendor/RoomEnvironment.js', 'vendor/mqtt.esm.js', 'vendor/earcut.js', 'vendor/qrcode.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 

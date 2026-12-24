@@ -56,7 +56,8 @@ class Vue {
   voiture(spec) { this.rue && this.rue.voiture(spec); }
   // Le réglage de la carte vaut aussi pour la rue ; « auto » suit le vrai soleil
   lumiere() { if (this.rue) { const m = store.get('mapStyle'); this.rue.lumiere = m === 'nuit' || m === 'jour' ? m : 'auto'; } }
-  trajet(r) { this.tr = r || null; if (this.rue) this.rue.trajet(r ? r.coords : null, r ? r.cum : null); }
+  trajet(r) { this.tr = r || null; if (this.rue) this.rue.trajet(this.tr); }
+  details(r) { if (this.rue) this.rue.details(r); }
 
   image(dt, etat) {
     this.rue.avance(dt, etat); this.rue.image();

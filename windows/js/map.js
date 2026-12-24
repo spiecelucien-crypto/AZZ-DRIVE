@@ -297,6 +297,7 @@ export class MapView {
     const all = routes.flatMap((r) => r.coords);
     if (!all.length) return;
     const b = bbox(all);
+    this.map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); // la marge du suivi s'ajouterait à celle-ci et plus rien ne tiendrait
     this.map.fitBounds(b, { padding, pitch: 35, bearing: 0, duration: 900, maxZoom: 16.5 });
   }
 

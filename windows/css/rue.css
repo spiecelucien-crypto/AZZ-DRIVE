@@ -120,3 +120,12 @@ body.rue .spcard.vide, body.rue .tripcard.vide { display: none; }
 .row > .seg button { padding: 0 12px; white-space: nowrap; }
 #stStyle button { gap: 4px; font-size: 13px; }
 .row > .seg { flex: none; }
+
+/* Écran seul : la route et rien d'autre. Le crédit des cartes reste, leur licence le demande. */
+.voile { display: none; position: fixed; inset: 0; z-index: 6; background: transparent; -webkit-tap-highlight-color: transparent; }
+body.seul .voile { display: block; }
+body.seul #drive > :not(.voile):not(.ruecredit):not(.gps-badge), body.seul.rue #map { visibility: hidden !important; }
+body.seul .toast { bottom: calc(var(--sab) + 40px); }
+body.seul .ruecredit { bottom: calc(var(--sab) + 4px); }
+@media (max-width: 430px) { body.port .tab .ic { display: none; } }
+@media (max-height: 430px) { body.land.rue #map, body.land .mini { width: 76px; height: 76px; } }

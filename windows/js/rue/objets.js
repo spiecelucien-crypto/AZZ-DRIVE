@@ -76,3 +76,19 @@ export function chevrons() { // trois chevrons dressés, pointe vers +x
   for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x27d7e8, transparent: true, fog: false })); m.position.set((i - 1) * 1.45, 2.5, 0); G.add(m); }
   return G;
 }
+
+// Panneau de limitation C43 sur son poteau, face tournée vers +z, le côté d'où l'on arrive
+const faces = new Map();
+export function panneauVitesse(v) {
+  if (!faces.has(v)) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#c4122a'; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill(); g.fillStyle = '#fbfbf8'; g.beginPath(); g.arc(64, 64, 47, 0, 7); g.fill();
+    g.fillStyle = '#111'; g.font = `700 ${v > 99 ? 48 : 60}px "DIN Alternate","Arial Narrow",Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(v), 64, 68);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; faces.set(v, new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12, alphaTest: 0.5 }));
+  }
+  const G = new THREE.Group(), gris = new THREE.MeshStandardMaterial({ color: 0x9aa1a7, roughness: 0.5, metalness: 0.5 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.75, 8), gris); m.position.y = 1.375; m.castShadow = true;
+  const d = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32), faces.get(v)); d.position.set(0, 2.45, 0.05); d.castShadow = true;
+  const b = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32), gris); b.rotation.y = Math.PI; b.position.set(0, 2.45, 0.04);
+  G.add(m, d, b); return G;
+}

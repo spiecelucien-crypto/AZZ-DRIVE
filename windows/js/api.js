@@ -8,8 +8,9 @@ const OSRM = 'https://router.project-osrm.org';
 async function fetchJSON(url, opts = {}, timeout = 12000) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
+  if (opts.signal) opts.signal.addEventListener('abort', () => ctrl.abort(), { once: true });
   try {
-    const r = await fetch(url, { ...opts, signal: opts.signal || ctrl.signal });
+    const r = await fetch(url, { ...opts, signal: ctrl.signal });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
   } finally { clearTimeout(t); }
@@ -28,14 +29,26 @@ function placeLabel(p) {
   return { title, subtitle: parts.join(', '), kind: pr.osm_value || pr.type || '' };
 }
 
+const trouves = new Map(); // recherches déjà faites pendant cette session
 export async function geocode(q, near, signal) {
   const u = new URL(PHOTON + '/api/');
   u.searchParams.set('q', q);
   u.searchParams.set('limit', '7');
   u.searchParams.set('lang', 'fr');
   if (near) { u.searchParams.set('lat', near[1].toFixed(5)); u.searchParams.set('lon', near[0].toFixed(5)); }
-  const d = await fetchJSON(u, { signal });
-  return (d.features || []).map((f) => ({ ...placeLabel(f), coord: f.geometry.coordinates, id: `${f.properties.osm_type}${f.properties.osm_id}` }));
+  const cle = q.toLowerCase() + (near ? near.map((x) => x.toFixed(2)) : ''); if (trouves.has(cle)) return trouves.get(cle);
+  // Service partagé et gratuit : il refuse parfois une demande, la suivante passe
+  for (let essai = 0; ; essai++) {
+    try {
+      const d = await fetchJSON(u, { signal }, 8000);
+      const l = (d.features || []).map((f) => ({ ...placeLabel(f), coord: f.geometry.coordinates, id: `${f.properties.osm_type}${f.properties.osm_id}` }));
+      trouves.set(cle, l); return l;
+    } catch (e) {
+      if (essai > 1 || (signal && signal.aborted)) throw e;
+      await new Promise((f) => setTimeout(f, 700 + essai * 1300));
+      if (signal && signal.aborted) throw e;
+    }
+  }
 }
 
 export async function reverse(coord) {
@@ -148,24 +161,26 @@ export async function route(from, to, opts = {}) {
   return d.routes.map(normalizeOSRM);
 }
 
-// Limitations de vitesse le long du trajet (OpenStreetMap via Valhalla) : tableau par segment.
-export async function speedLimits(r) {
+// Limitations de vitesse, nombre de bandes et tunnels le long du trajet (OpenStreetMap via Valhalla) : un tableau par segment.
+export async function detailsRoute(r) {
   if (!r.shape) return null;
   const body = {
     encoded_polyline: r.shape,
-    shape_match: 'edge_walk',
+    shape_match: 'walk_or_snap', // le suivi exact échoue sur certains trajets, le serveur recale alors la ligne
     costing: 'auto',
-    filters: { attributes: ['edge.speed_limit', 'edge.begin_shape_index', 'edge.end_shape_index', 'edge.road_class'], action: 'include' },
+    filters: { attributes: ['edge.speed_limit', 'edge.begin_shape_index', 'edge.end_shape_index', 'edge.lane_count', 'edge.tunnel', 'shape'], action: 'include' },
   };
   try {
     const d = await fetchJSON((r.host || VALHALLA[0]) + '/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 15000);
-    const arr = new Int16Array(Math.max(1, r.coords.length - 1));
+    const n = Math.max(1, r.coords.length - 1), limits = new Int16Array(n), voies = new Uint8Array(n), tunnels = new Uint8Array(n);
+    // La ligne recalée n'a pas toujours les mêmes points : on se repère à la distance parcourue
+    const cum = d.shape ? cumulative(decodePolyline(d.shape, 6)) : r.cum, k = r.cum[n] / (cum[cum.length - 1] || 1); let i = 0;
     for (const e of d.edges || []) {
-      const lim = typeof e.speed_limit === 'number' && e.speed_limit > 0 && e.speed_limit < 200 ? e.speed_limit : 0;
-      for (let i = e.begin_shape_index; i < e.end_shape_index && i < arr.length; i++) arr[i] = lim;
+      const lim = typeof e.speed_limit === 'number' && e.speed_limit > 0 && e.speed_limit < 200 ? e.speed_limit : 0, fin = (cum[Math.min(e.end_shape_index, cum.length - 1)] || 0) * k;
+      for (; i < n && (r.cum[i] + r.cum[i + 1]) / 2 <= fin; i++) { limits[i] = lim; voies[i] = Math.min(8, e.lane_count || 0); tunnels[i] = e.tunnel ? 1 : 0; }
     }
-    return arr;
-  } catch (e) { console.warn('limites', e.message); return null; }
+    return { limits, voies, tunnels };
+  } catch (e) { console.warn('détails du trajet', e.message); return null; }
 }
 
 export function routeSummaryLabel(r) {

@@ -1,7 +1,7 @@
 // AZZ DRIVE — application de navigation 3D (web app installable sur iPhone, Android et Windows).
 import { store } from './store.js';
 import { MapView, resolveStyleMode, maplibregl } from './map.js';
-import { geocode, reverse, route as fetchRoute, speedLimits, routeSummaryLabel, mainRoad } from './api.js';
+import { geocode, reverse, route as fetchRoute, detailsRoute, routeSummaryLabel, mainRoad } from './api.js';
 import { NavEngine, maneuverTitle, maneuverStreet } from './nav.js';
 import { Simulator } from './sim.js';
 import { GPS, Compass, makeRoadSnapper } from './locate.js';
@@ -57,7 +57,7 @@ function show(name) {
   S.screen = name;
   for (const id of ['explore', 'search', 'preview', 'drive']) $('#' + id).classList.toggle('hidden', id !== name);
   document.body.classList.toggle('drive', name === 'drive');
-  if (name === 'drive') vue.ouvre(); else vue.ferme();
+  if (name === 'drive') vue.ouvre(); else { vue.ferme(); ecranSeul(false); }
   // En conduite, l'attribution de la carte se replie sur son bouton « i » (touchez-le pour l'afficher)
   if (name === 'drive') document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show'));
 }
@@ -155,7 +155,7 @@ function openSearch(mode = 'go') {
   show('search');
   $('#sBack').onclick = () => { show(S.dest && S.routes.length ? 'preview' : 'explore'); };
   const input = $('#sInput');
-  input.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(input.value), 260); };
+  input.oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(input.value), 400); };
   input.onkeydown = (e) => { if (e.key === 'Enter') { clearTimeout(searchTimer); runSearch(input.value); } };
   renderSearchHome();
   setTimeout(() => input.focus(), 60);
@@ -201,8 +201,9 @@ async function runSearch(q) {
     $('#sList').innerHTML = `<div class="s-sec">Résultats</div>` + res.map((p, i) => placeRow(p, i)).join('');
     bindResults(res);
   } catch (e) {
-    if (e.name === 'AbortError') return;
-    $('#sList').innerHTML = `<div class="s-empty">Recherche impossible pour le moment. Vérifiez la connexion.</div>`;
+    if (q !== $('#sInput')?.value.trim()) return; // une autre recherche a pris la suite
+    $('#sList').innerHTML = `<div class="s-empty">La recherche ne répond pas. Vérifiez la connexion, puis réessayez.<button class="btn secondary" id="sEncore" style="margin-top:16px">Réessayer</button></div>`;
+    $('#sEncore').onclick = () => runSearch(q);
   }
 }
 
@@ -334,7 +335,7 @@ async function startNav(simulate) {
   show('drive');
   renderDrive();
   requestWakeLock();
-  if (!r.limits) speedLimits(r).then((l) => { if (l) r.limits = l; });
+  if (!r.limits) completeRoute(r);
   Voice.say(`C'est parti. ${S.nav.firstInstruction()}.`, { priority: true, cle: 'depart' });
   if (simulate) {
     S.simulating = true;
@@ -365,15 +366,17 @@ async function startLibre() {
 async function suiviAuto() { if (!S.simulating && !share.active && store.get('avisSuivi') && avertir.actifs.length) await startShare(); }
 const infosTrajet = () => ({ but: S.nav && S.dest ? S.dest.title : '', eta: S.nav?.state ? Date.now() + S.nav.state.remTime * 1000 : S.nav ? Date.now() + S.nav.route.duration * 1000 : 0, lien: share.active ? share.link : '', rue: S.rue });
 
-// Essai sans GPS : trois kilomètres dans le vrai centre de Mons
+// Essai sans GPS : trois kilomètres dans Mons, de la chaussée du Rœulx à la Grand-Place
 async function partEssai() {
   try {
     const r = await trajetEssai(); r.cum = G.cumulative(r.coords);
-    S.dest = { title: 'Rue de l\'Épargne', subtitle: 'Mons, essai simulé', coord: r.coords[r.coords.length - 1] };
+    S.dest = { title: 'Grand-Place', subtitle: 'Mons, essai simulé', coord: r.coords[r.coords.length - 1] };
     S.routes = [r]; S.activeId = r.id; S.origin = r.coords[0]; S.pos = null; S.disp.coord = r.coords[0].slice();
     setDestMarker(S.dest.coord); await startNav(true); lanceExemple(r, () => S.disp.along);
   } catch (e) { console.error(e); toast('L\'essai ne se charge pas : vérifiez la connexion', 4000); }
 }
+
+const completeRoute = (r) => detailsRoute(r).then((d) => { if (d) { Object.assign(r, d); vue.details(r); } });
 
 async function reroute(fix) {
   if (S.rerouting || !S.dest) return;
@@ -388,7 +391,7 @@ async function reroute(fix) {
     S.disp.along = 0; vue.trajet(r); S.manKey = null;
     mapView.setRoutes([r], r.id);
     if (share.active) share.setRoute(r);
-    speedLimits(r).then((l) => { if (l) r.limits = l; });
+    completeRoute(r);
     showBanner('route', `Nouvel itinéraire · ${G.fmtDuration(r.duration)}`, 3000);
   } catch (e) {
     showBanner('alert', 'Recalcul impossible, nouvel essai bientôt', 3000);
@@ -396,7 +399,7 @@ async function reroute(fix) {
 }
 
 function arrive() {
-  S.arrived = true;
+  S.arrived = true; ecranSeul(false);
   Voice.say('Vous êtes arrivé à destination', { priority: true, cle: 'arrivee' });
   if (!S.simulating) avertir.arrivee({ but: S.dest?.title });
   if (share.active) share.update({ coord: S.pos?.coord || S.dest.coord, heading: S.disp.heading, speed: 0, remaining: 0, remTime: 0, status: 'arrivé', force: true });
@@ -611,7 +614,7 @@ function renderDrive() {
         <button class="tab ${S.tab === 'music' ? 'on' : ''}" data-tab="music">${icon('music', 18)}Musique</button>
         <button class="tab ${S.tab === 'trip' ? 'on' : ''}" data-tab="trip">${icon('users', 18)}Amis</button>
       </nav>
-      <div class="tb-right"><button id="dMute" aria-label="Voix">${icon(store.get('voice') ? 'volume' : 'mute', 24)}</button><span class="clock num" id="dClock">${G.fmtClock(new Date())}</span></div>
+      <div class="tb-right"><button id="dSeul" aria-label="Écran seul, sans les boutons">${icon('plein', 22)}</button><button id="dMute" aria-label="Voix">${icon(store.get('voice') ? 'volume' : 'mute', 24)}</button><span class="clock num" id="dClock">${G.fmtClock(new Date())}</span></div>
     </div>
     <div class="mcard card" id="mcard">
       <div class="m-row">
@@ -645,8 +648,11 @@ function renderDrive() {
         <div class="limit num" id="dLimit">50</div>
       </div>
       <button class="stopbtn" id="dStop" aria-label="${S.nav ? 'Arrêter la navigation' : 'Terminer'}"><i></i><span>${S.nav ? 'Arrêter la navigation' : 'Terminer'}</span></button>
-    </div>`;
+    </div>
+    <button class="voile" id="dVoile" aria-label="Remettre les boutons"></button>`;
   if (arrived) $('#drive').appendChild(arrived);
+  $('#dSeul').onclick = () => ecranSeul(true);
+  $('#dVoile').onclick = () => ecranSeul(false);
   $$('.tab').forEach((b) => b.onclick = () => selectTab(b.dataset.tab));
   $('#dMute').onclick = () => { store.set('voice', !store.get('voice')); Voice.setEnabled(store.get('voice')); $('#dMute').innerHTML = icon(store.get('voice') ? 'volume' : 'mute', 24); toast(store.get('voice') ? 'Guidage vocal activé' : 'Guidage vocal coupé'); };
   $('#dStop').onclick = () => confirmStop();
@@ -662,6 +668,17 @@ function renderDrive() {
   updateCamButton();
   updateHUD(true);
 }
+
+// Écran seul : la route, sans bouton ni panneau. La voix, les alertes et le suivi continuent ; toucher l'écran remet tout.
+function ecranSeul(oui) {
+  if (document.body.classList.contains('seul') === oui) return;
+  document.body.classList.toggle('seul', oui);
+  if (oui) { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); toast('Touchez l\'écran pour retrouver les boutons', 3000); }
+  else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (vue.rue) vue.rue.taille();
+}
+addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) ecranSeul(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') ecranSeul(false); });
 
 // Nom de la rue où l'on roule (donné par le plan)
 function montreRue(n) {
@@ -700,7 +717,7 @@ vue.surChoix = () => {
     const r = S.nav.route, along = S.nav.state ? S.nav.state.along : 0;
     const rest = r.coords.filter((_, i) => r.cum[i] >= along - 50);
     const land = document.body.classList.contains('land');
-    map.fitBounds(G.bbox(rest.length > 1 ? rest : r.coords), { padding: land ? { left: Math.min(420, innerWidth * 0.36), right: Math.min(400, innerWidth * 0.33), top: 80, bottom: 90 } : { top: 230, bottom: 200, left: 40, right: 40 }, pitch: 30, bearing: 0, duration: 900, maxZoom: 17 });
+    map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.fitBounds(G.bbox(rest.length > 1 ? rest : r.coords), { padding: land ? { left: Math.min(420, innerWidth * 0.36), right: Math.min(400, innerWidth * 0.33), top: 80, bottom: 90 } : { top: 230, bottom: 200, left: 40, right: 40 }, pitch: 30, bearing: 0, duration: 900, maxZoom: 17 });
   }
   camZoom = 17.6;
   updateCamButton();
@@ -1214,8 +1231,8 @@ function frame(now) {
     const turnRate = dt > 0 ? (G.angleDiff(prevH, S.disp.heading) * Math.PI / 180) / dt : 0;
     const anim = { speed: S.speed, turnRate, braking: S.braking };
 
-    if (S.screen === 'drive' && vue.affichee) {
-      vue.image(dt, { coord: S.disp.coord, cap: S.disp.heading, vitesse: S.dispSpeed, taux: turnRate, freine: S.braking, along: S.nav ? S.disp.along : null, date: new Date() });
+    if (S.screen === 'drive' && (vue.affichee || vue.dansLaRue)) { // pendant que la rue se charge, la petite carte est déjà cadrée : rien à télécharger jusqu'à l'horizon
+      if (vue.affichee) vue.image(dt, { coord: S.disp.coord, cap: S.disp.heading, vitesse: S.dispSpeed, taux: turnRate, freine: S.braking, along: S.nav ? S.disp.along : null, date: new Date() });
       if (vue.mini(now)) { map.jumpTo({ center: S.disp.coord, zoom: 15.4, pitch: 0, bearing: S.disp.heading, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); mapView.setCarPose(S.disp.coord, S.disp.heading, 30, anim); }
       camZoom = 17.6; camPitch = 60; camBearing = S.disp.heading;
     } else if (S.screen === 'drive' && S.follow && vue.choix !== 'ensemble') {
