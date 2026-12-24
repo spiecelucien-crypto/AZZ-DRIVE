@@ -1,6 +1,5 @@
-// Mobilier de rue en 3D : arbres, lampadaires, voitures garées, poste de conduite, flèches.
+// Mobilier de rue en 3D : lampadaires, voitures garées, poste de conduite, flèches.
 import * as THREE from 'three';
-import { textureFeuilles } from './textures.js';
 
 function fusion(geos) { // fusion simple de géométries non indexées avec position, normale, uv, couleur
   let n = 0; const g = geos.map(([a, c]) => { const b = a.index ? a.toNonIndexed() : a; n += b.attributes.position.count; return [b, c]; });
@@ -10,29 +9,6 @@ function fusion(geos) { // fusion simple de géométries non indexées avec posi
   return r;
 }
 const pose = (g, x, y, z, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z)); return g; };
-
-function couronne() { // feuillage : cartes réparties sur quatre masses inégales, normales vers l'extérieur
-  const l = [], masses = [[0, 5.0, 0, 1.25], [0.95, 4.35, 0.35, 0.95], [-0.8, 4.2, -0.55, 1.0], [-0.1, 4.1, 0.95, 0.88]];
-  let k = 0;
-  for (const [mx, my, mz, mr] of masses) for (let i = 0; i < 7; i++) {
-    const y = 1 - ((i + 0.5) / 7) * 1.9, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996 + k * 1.3, d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), t = mr * (1.45 + ((k * 7) % 5) * 0.07);
-    const g = new THREE.PlaneGeometry(t, t); g.rotateZ(k * 1.1); g.applyMatrix4(new THREE.Matrix4().lookAt(d, new THREE.Vector3(), new THREE.Vector3(0.1, 1, 0.2))); g.translate(mx + d.x * mr * 0.72, my + d.y * mr * 0.72, mz + d.z * mr * 0.72);
-    l.push([g, 0xffffff]); k++;
-  }
-  const r = fusion(l), p = r.attributes.position, no = r.attributes.normal, v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) { v.set(p.getX(i), (p.getY(i) - 3.9) * 0.9, p.getZ(i)).normalize(); no.setXYZ(i, v.x, v.y, v.z); }
-  return r;
-}
-function sapin() { const l = []; for (let i = 0; i < 4; i++) { const g = new THREE.ConeGeometry(2.1 - i * 0.45, 2.9, 8, 1, true); const u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) * 2, u.getY(k)); g.translate(0, 2.3 + i * 1.55, 0); l.push([g, 0xffffff]); } return fusion(l); }
-
-export function arbres(max) {
-  const mf = new THREE.MeshLambertMaterial({ map: textureFeuilles(false), alphaTest: 0.42, side: THREE.DoubleSide });
-  const ms = new THREE.MeshLambertMaterial({ map: textureFeuilles(true), alphaTest: 0.4, side: THREE.DoubleSide });
-  ms.map.wrapS = THREE.RepeatWrapping;
-  const mt = new THREE.MeshLambertMaterial({ color: 0x5d4c3c });
-  const tronc = new THREE.CylinderGeometry(0.11, 0.19, 4.2, 6); tronc.translate(0, 2.1, 0);
-  return [new THREE.InstancedMesh(couronne(), mf, max), new THREE.InstancedMesh(sapin(), ms, Math.ceil(max / 2)), new THREE.InstancedMesh(tronc, mt, max * 1.5 | 0)];
-}
 
 export function lampadaires(max) {
   const mat = new THREE.CylinderGeometry(0.05, 0.085, 6.4, 7); mat.translate(0, 3.2, 0);
