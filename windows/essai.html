@@ -6,7 +6,7 @@
 <title>AZZ DRIVE · essai à Mons</title>
 <meta name="description" content="Navigation dans les vraies rues en 3D : votre voiture, vos amis sur la route, douze voix, votre musique.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#2f5bff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/enhance.css">
 <link rel="stylesheet" href="css/rue.css">
+<link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/joie.css">
 <script>window.AZZ_ESSAI = true;</script>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
@@ -32,7 +34,7 @@
   <div id="toast" class="toast card" role="status" aria-live="polite"></div>
 </div>
 <div class="splash" id="splash">
-  <div class="logo"><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M17 2 3 28l14-7 14 7Z"/></svg>AZZ DRIVE</div>
+  <div class="logo"><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M17 2 3 28l14-7 14 7Z" fill="currentColor"/></svg>AZZ DRIVE</div>
 </div>
 <noscript><p style="padding:20px">AZZ DRIVE a besoin de JavaScript.</p></noscript>
 <script type="module" src="js/graphics.js"></script>

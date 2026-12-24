@@ -5,7 +5,8 @@ import { textureHalo, texturePhares, textureTexte } from './textures.js';
 import { matieres } from './matieres.js';
 import { matiereMur, matiereSol, TAILLES, SOL_M, SOL_T } from './nuances.js';
 import { Arbres } from './arbres.js';
-import { lampadaires, poste, chevrons, panneauVitesse, panneauDirection } from './objets.js';
+import { lampadaires, chevrons, panneauVitesse, panneauDirection } from './objets.js';
+import { Habitacle } from './habitacle.js';
 import { Ciel, soleil, ambiance } from './ciel.js';
 import { Chemin, adouci } from './chemin.js';
 import { construitTunnel } from './tunnel.js';
@@ -61,7 +62,7 @@ export class Rue {
     // Ruban du trajet
     this.nR = 96; const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.nR * 6), 3)); rg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.nR * 4), 2)); const ix = []; for (let i = 0; i < this.nR - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); rg.setIndex(ix); rg.setDrawRange(0, 0);
     this.ruban = new THREE.Mesh(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { temps: u.temps, portee: { value: 200 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec2 v; uniform float temps,portee; void main(){ float x=abs(v.x*2.-1.); float a=smoothstep(1.,.86,x)*smoothstep(0.,7.,v.y)*smoothstep(portee,portee*.55,v.y); float p=fract((v.y+x*1.15)/7.-temps*.55); float c=smoothstep(.0,.03,p)*smoothstep(.2,.17,p)*step(x,.72); vec3 k=mix(vec3(.02,.55,.68),vec3(.78,1.,1.),c); k+=vec3(.1,.35,.4)*smoothstep(.8,.9,x); gl_FragColor=vec4(k,a*mix(.62,.95,c));\n#include <colorspace_fragment>\n}' }));
+      fragmentShader: 'varying vec2 v; uniform float temps,portee; void main(){ float x=abs(v.x*2.-1.); float a=smoothstep(1.,.86,x)*smoothstep(0.,7.,v.y)*smoothstep(portee,portee*.55,v.y); float p=fract((v.y+x*1.15)/7.-temps*.55); float c=smoothstep(.0,.03,p)*smoothstep(.2,.17,p)*step(x,.72); vec3 k=mix(vec3(.03,.13,1.),vec3(1.),c); k+=vec3(.25,.35,.2)*smoothstep(.8,.9,x); gl_FragColor=vec4(k,a*mix(.62,.95,c));\n#include <colorspace_fragment>\n}' }));
     this.ruban.frustumCulled = false; this.ruban.renderOrder = -2; S.add(this.ruban);
     this.fleches = chevrons(); this.fleches.visible = false; S.add(this.fleches);
     const col = new THREE.CylinderGeometry(1.6, 1.6, 60, 24, 1, true); col.translate(0, 30, 0); this.but = new THREE.Mesh(col, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float y; void main(){ y=position.y/60.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float y; void main(){ gl_FragColor=vec4(.15,.84,.91,.55*pow(1.-y,2.)); }' })); this.but.visible = false; S.add(this.but);
@@ -143,9 +144,9 @@ export class Rue {
   }
 
   // ---------- Réglages venus de l'application ----------
-  voiture(spec) { if (this.auto) { this.moi.remove(this.auto); disposeCar(this.auto); } this.auto = buildCar(spec || {}); this.ombre(this.auto); this.moi.add(this.auto); this.spec = spec; if (this.cockpit) { this.cam.remove(this.cockpit); this.cockpit = null; } this.changeVue(this.vue); }
+  voiture(spec) { if (this.auto) { this.moi.remove(this.auto); disposeCar(this.auto); } this.auto = buildCar(spec || {}); this.ombre(this.auto); this.moi.add(this.auto); this.spec = spec; if (this.cockpit) { this.cam.remove(this.cockpit); this.cockpit.jette(); this.cockpit = null; } this.changeVue(this.vue); }
   ombre(g) { g.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = true; }); }
-  changeVue(v) { this.vue = v; const c = v === 'conducteur'; if (c && !this.cockpit) { this.cockpit = poste(new THREE.Color((this.spec && this.spec.color) || '#0d0f13')); this.cam.add(this.cockpit); } if (this.cockpit) this.cockpit.visible = c; this.moi.visible = !c; this.camPos = null; }
+  changeVue(v) { this.vue = v; const c = v === 'conducteur'; if (c && !this.cockpit) { this.cockpit = new Habitacle(new THREE.Color((this.spec && this.spec.color) || '#0d0f13')); this.cam.add(this.cockpit); } if (this.cockpit) this.cockpit.visible = c; this.moi.visible = !c; this.camPos = null; }
   trajet(r) { // r : { coords, cum, maneuvers, limits, voies } ou null
     const c = r && r.coords; this.tr = c && c.length > 1 ? { coords: c, cum: r.cum, r } : null; this.trLoc = null; this.chemin = this.retour = null; if (this.autres) this.autres.vide(); this.trAt = -1e9; this.ruban.visible = !!this.tr; this.butC = (this.tr && c[c.length - 1]) || null; this.ch = null; this.envoieVoies(); this.metsPanneaux(); this.metsTunnels();
   }
@@ -258,7 +259,7 @@ export class Rue {
     if (this.vue === 'conducteur') {
       const oy = 1.22; C.position.set(x + dx * 0.15 - rx * 0.36, oy + Math.sin(t * 9) * 0.0035 * vs, z + dz * 0.15 - rz * 0.36);
       const reg = this.capCam + clamp(angle(this.capCam, cap), -25, 25) * 0.9; C.rotation.set(0, 0, 0); C.lookAt(C.position.x + Math.sin(reg * RAD) * 10, oy - (por ? 0.15 : 0.35), C.position.z - Math.cos(reg * RAD) * 10); f += 2 + vs * 6;
-      if (this.cockpit) { this.cockpit.userData.lueur.intensity = nuit * 0.5; const vo = this.cockpit.userData.volant; vo.rotation.z += (-clamp(taux * 2.6, -2.2, 2.2) - vo.rotation.z) * (1 - Math.exp(-dt * 6)); }
+      if (this.cockpit) this.cockpit.anime(e, taux, nuit, dt), (this.capV = cap);
     } else {
       const c = this.capCam * RAD, L = (this.auto && this.auto.userData.spec.L) || 4.2, rec = (por ? 5.9 : 5.2) + L * 0.36 + vs * 1.5, ht = (por ? 2.35 : 2.0) + vs * 0.35;
       let ox = -Math.sin(c) * rec, oz = Math.cos(c) * rec;
@@ -340,7 +341,7 @@ export class Rue {
     }
     this.ecartVoulu = notre;
   }
-  image() { this.rendu.render(this.scene, this.cam); }
+  image() { if (this.cockpit && this.cockpit.visible && this.capV != null) this.cockpit.reflete(this.rendu, this.scene, this.moi.position.x, this.moi.position.z, this.capV, this.L > this.H); this.rendu.render(this.scene, this.cam); }
   mesure(dt) { // baisse la finesse si le téléphone ne suit pas, la remonte ensuite
     if (dt > 0.09) return; this.moy = (this.moy || 0.017) * 0.96 + dt * 0.04; const n = performance.now(); if (n - (this.mAt || n - 1500) < 2200) { this.mAt = this.mAt || n; return; } this.mAt = n;
     if (this.moy > 0.027) { if (this.ratio > 1.01) this.ratio = Math.max(1, this.ratio - 0.25); else if (this.qualite > 1) { this.qualite = 1; this.sol.shadow.mapSize.set(1024, 1024); if (this.sol.shadow.map) { this.sol.shadow.map.dispose(); this.sol.shadow.map = null; } } else if (this.qualite > 0) { this.qualite = 0; this.sol.castShadow = false; } else if (this.ratio > 0.75) this.ratio = 0.75; else return; this.rendu.setPixelRatio(this.ratio); this.taille(); }

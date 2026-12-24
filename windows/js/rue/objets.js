@@ -1,4 +1,4 @@
-// Mobilier de rue en 3D : lampadaires, voitures garées, poste de conduite, flèches.
+// Mobilier de rue en 3D : lampadaires, voitures garées, flèches.
 import * as THREE from 'three';
 
 function fusion(geos) { // fusion simple de géométries non indexées avec position, normale, uv, couleur
@@ -27,28 +27,10 @@ export function camions(max) { // semi-remorque de 12,5 m : cabine de couleur, c
   roues(l, [-4.75, -2.3, 3.4, 4.5, 5.6], 0.5, 1.08); return teinte(l, max, 0.6);
 }
 
-// Poste de conduite : capot, planche de bord et volant, fixés à la caméra
-export function poste(couleur) {
-  const G = new THREE.Group(), noir = new THREE.MeshStandardMaterial({ color: 0x15171b, roughness: 0.82 }), clair = new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.55 }), peint = new THREE.MeshPhysicalMaterial({ color: couleur, metalness: 0.45, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.1 });
-  const capot = new THREE.PlaneGeometry(1.62, 1.25, 18, 10); capot.rotateX(-Math.PI / 2); const p = capot.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.81, z = p.getZ(i); p.setY(i, -0.07 * x * x - 0.13 * Math.pow(Math.max(0, -z / 0.625), 2) + 0.018 * Math.cos(x * 6)); } capot.computeVertexNormals();
-  const c = new THREE.Mesh(capot, peint); c.position.set(0.34, -0.5, -1.72); G.add(c);
-  const s = new THREE.Shape(); s.moveTo(-1.1, -0.6); s.lineTo(-1.1, -0.02); s.quadraticCurveTo(-0.5, 0.05, -0.3, 0.075); s.quadraticCurveTo(0, 0.13, 0.3, 0.075); s.quadraticCurveTo(0.8, 0.03, 1.7, -0.02); s.lineTo(1.7, -0.6);
-  const d = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.32, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3 }), noir); d.position.set(0, -0.49, -1.05); G.add(d);
-  const v = new THREE.Group(); const j = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.0165, 12, 48), clair); v.add(j);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.062, 20, 12), noir); m.scale.set(1, 1, 0.45); v.add(m);
-  for (const a of [0, Math.PI, -Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.034, 0.014), noir); b.position.set(Math.cos(a) * 0.115, Math.sin(a) * 0.115, 0); b.rotation.z = a; v.add(b); }
-  const col = new THREE.Group(); col.position.set(0, -0.36, -0.62); col.rotation.x = -0.42; col.add(v); G.add(col);
-  for (const x of [-0.92, 1.56]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.075, 2.4, 0.09), noir); t.position.set(x, 0.05, -1.02); t.rotation.z = x < 0 ? -0.14 : 0.14; t.rotation.x = 0.62; G.add(t); }
-  const r = new THREE.Mesh(new THREE.BoxGeometry(3, 0.12, 0.3), noir); r.position.set(0.34, 0.62, -0.5); G.add(r);
-  const lueur = new THREE.PointLight(0x9fd8ff, 0, 2.2, 1.6); lueur.position.set(0.1, 0.05, -0.55); G.add(lueur);
-  G.userData = { volant: v, peint, lueur };
-  return G;
-}
-
 export function chevrons() { // trois chevrons dressés, pointe vers +x
   const s = new THREE.Shape(); s.moveTo(-0.55, 0.85); s.lineTo(0.05, 0.85); s.lineTo(0.75, 0); s.lineTo(0.05, -0.85); s.lineTo(-0.55, -0.85); s.lineTo(0.15, 0);
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: false }), G = new THREE.Group();
-  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x27d7e8, transparent: true, fog: false })); m.position.set((i - 1) * 1.45, 2.5, 0); G.add(m); }
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffc91f, transparent: true, fog: false })); m.position.set((i - 1) * 1.45, 2.5, 0); G.add(m); }
   return G;
 }
 

@@ -256,6 +256,17 @@ export function disposeCar(car) {
   });
 }
 
+// Portrait de la voiture sur fond transparent, pour l'accueil. Gardé en mémoire : une seule image par voiture
+const portraits = new Map();
+export function portrait(spec, W = 612, H = 408) {
+  const cle = JSON.stringify([spec.vid, spec.model, spec.color, spec.plate]); if (portraits.has(cle)) return portraits.get(cle);
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+  const s = new THREE.Scene(); s.environment = environmentFor(r, 'day'); const k = new THREE.DirectionalLight(0xfff3df, 2.6); k.position.set(-3, 7, -4); s.add(k, new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.1));
+  const v = buildCar(spec); v.userData.glow.visible = v.userData.beam.visible = false; animateCar(v, { night: false, turnRate: 0, dt: 1 }); for (const w of v.userData.wheels) if (w.front) w.pivot.rotation.y = 0.32; v.userData.feux.uPhare.value = 1; s.add(v);
+  const L = v.userData.spec.L, a = 2.28 + Math.PI, c = new THREE.PerspectiveCamera(24, W / H, 0.1, 60), d = L * 2.08 + 1.2; c.position.set(Math.sin(a) * d, 1.75, Math.cos(a) * d); c.lookAt(0, 0.62, 0); r.render(s, c);
+  const url = r.domElement.toDataURL('image/webp', 0.9); disposeCar(v); s.environment.dispose(); envCache.delete(r); r.dispose(); r.forceContextLoss(); portraits.set(cle, url); return url;
+}
+
 // Aperçu « garage » : scène studio qui tourne lentement
 export class Garage {
   constructor(canvas) {
@@ -265,15 +276,12 @@ export class Garage {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
-    this.scene.environment = environmentFor(this.renderer);
+    this.scene.environment = environmentFor(this.renderer, 'day');
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
     const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(4, 6, 3); this.scene.add(key);
     const rim = new THREE.DirectionalLight(0x9fc6ff, 1.0); rim.position.set(-5, 3, -4); this.scene.add(rim);
     this.scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x202024, 0.6));
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(4.2, 64), new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.55, metalness: 0.3 }));
-    floor.rotation.x = -Math.PI / 2;
-    this.scene.add(floor);
-    const ring = new THREE.Mesh(new THREE.RingGeometry(3.6, 3.66, 96), new THREE.MeshBasicMaterial({ color: 0x27d7e8, transparent: true, opacity: 0.55 }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.5, 3.62, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.004;
     this.scene.add(ring);
     this.angle = 0.7;

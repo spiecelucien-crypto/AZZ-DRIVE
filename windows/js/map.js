@@ -151,6 +151,8 @@ export class MapView {
     this.paintSky(style.sky);
     document.body.classList.toggle('map-light', mode === 'jour');
     document.body.classList.toggle('map-sat', mode === 'satellite');
+    document.body.classList.toggle('clair', mode !== 'nuit'); // boutons et cartes suivent la carte
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', mode === 'nuit' ? '#131943' : '#eaf1ff');
     return style;
   }
 
@@ -196,15 +198,15 @@ export class MapView {
     this.ensureImages();
     if (!m.getSource('maneuver')) m.addSource('maneuver', { type: 'geojson', data: this.maneuverData || EMPTY });
     if (!m.getLayer('route-alt-casing')) {
-      m.addLayer({ id: 'route-alt-casing', type: 'line', source: 'routes', filter: ['!=', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a3a46', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 12, 19, 26], 'line-opacity': 0.8 } }, before);
-      m.addLayer({ id: 'route-alt', type: 'line', source: 'routes', filter: ['!=', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#5aa9b8', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 16, 8, 19, 18], 'line-opacity': 0.75 } }, before);
-      m.addLayer({ id: 'route-glow', type: 'line', source: 'routes', filter: ['==', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#27d7e8', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 14, 16, 30, 19, 70], 'line-blur': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, 18, 19, 40], 'line-opacity': this.mode === 'nuit' ? 0.35 : 0.18 } }, before);
-      m.addLayer({ id: 'route-casing', type: 'line', source: 'routes', filter: ['==', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#05323c', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, 16, 19, 36] } }, before);
+      m.addLayer({ id: 'route-alt-casing', type: 'line', source: 'routes', filter: ['!=', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#33488f', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 12, 19, 26], 'line-opacity': 0.8 } }, before);
+      m.addLayer({ id: 'route-alt', type: 'line', source: 'routes', filter: ['!=', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9db2f5', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 16, 8, 19, 18], 'line-opacity': 0.75 } }, before);
+      m.addLayer({ id: 'route-glow', type: 'line', source: 'routes', filter: ['==', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#6f8dff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 14, 16, 30, 19, 70], 'line-blur': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, 18, 19, 40], 'line-opacity': this.mode === 'nuit' ? 0.35 : 0.18 } }, before);
+      m.addLayer({ id: 'route-casing', type: 'line', source: 'routes', filter: ['==', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 8, 16, 16, 19, 36] } }, before);
       m.addLayer({ id: 'route-line', type: 'line', source: 'routes', filter: ['==', ['get', 'active'], true], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 11, 19, 28], 'line-gradient': this.gradient() } }, before);
       m.addLayer({ id: 'route-arrows', type: 'symbol', source: 'routes', filter: ['==', ['get', 'active'], true], minzoom: 14,
         layout: { 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 14, 60, 18, 110], 'icon-image': 'azz-chevron', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.5, 17, 0.95, 19, 1.7], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true },
         paint: { 'icon-opacity': 0.9 } }, before);
-      m.addLayer({ id: 'man-casing', type: 'line', source: 'maneuver', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#063640', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 7, 17, 13, 19, 30] } }, before);
+      m.addLayer({ id: 'man-casing', type: 'line', source: 'maneuver', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#1c3aa8', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 7, 17, 13, 19, 30] } }, before);
       m.addLayer({ id: 'man-line', type: 'line', source: 'maneuver', filter: ['==', ['geometry-type'], 'LineString'], layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 15, 4, 17, 8, 19, 20] } }, before);
       m.addLayer({ id: 'man-head', type: 'symbol', source: 'maneuver', filter: ['==', ['geometry-type'], 'Point'],
         layout: { 'icon-image': 'azz-head', 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, 0.4, 17, 0.75, 19, 1.7], 'icon-rotate': ['get', 'b'], 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true } }, before);
@@ -245,7 +247,7 @@ export class MapView {
       g.fillStyle = '#fff'; g.beginPath(); g.arc(36, 35, 3, 0, Math.PI * 2); g.fill();
     });
     mk('azz-chevron', 48, 48, (g) => { g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 7; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(16, 10); g.lineTo(32, 24); g.lineTo(16, 38); g.stroke(); });
-    mk('azz-head', 96, 96, (g) => { g.fillStyle = '#063640'; g.beginPath(); g.moveTo(48, 4); g.lineTo(92, 70); g.lineTo(4, 70); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(48, 14); g.lineTo(80, 64); g.lineTo(16, 64); g.closePath(); g.fill(); });
+    mk('azz-head', 96, 96, (g) => { g.fillStyle = '#1c3aa8'; g.beginPath(); g.moveTo(48, 4); g.lineTo(92, 70); g.lineTo(4, 70); g.closePath(); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(48, 14); g.lineTo(80, 64); g.lineTo(16, 64); g.closePath(); g.fill(); });
   }
 
   setManeuver(coords) {
@@ -264,8 +266,8 @@ export class MapView {
 
   gradient() {
     const p = clamp(this.progress, 0, 0.9999);
-    if (p <= 0.0001) return ['interpolate', ['linear'], ['line-progress'], 0, '#27d7e8', 1, '#2fe0ef'];
-    return ['step', ['line-progress'], 'rgba(130,140,160,0.55)', p, '#27d7e8'];
+    if (p <= 0.0001) return ['interpolate', ['linear'], ['line-progress'], 0, '#2f5bff', 1, '#2f5bff'];
+    return ['step', ['line-progress'], 'rgba(130,140,160,0.55)', p, '#2f5bff'];
   }
 
   setProgress(p) {

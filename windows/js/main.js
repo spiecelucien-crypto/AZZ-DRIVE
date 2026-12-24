@@ -11,7 +11,8 @@ import { Spotify } from './spotify.js';
 import { TripShare, Reports } from './share.js';
 import { live } from './live.js';
 import { icon, maneuverIcon, REPORT_TYPES } from './icons.js';
-import { MODELS, COLORS, Garage } from './car3d.js';
+import { MODELS, COLORS, Garage, portrait } from './car3d.js';
+import { fete } from './fete.js';
 import { VEHICLES, BRANDS, TYPE_LABEL, vehicleLabel, searchVehicles } from './vehicles.js';
 import * as G from './geo.js';
 import { Radars, beep, unlockAudio } from './radars.js';
@@ -67,8 +68,8 @@ function show(name) {
 function greeting() {
   const h = new Date().getHours();
   const n = store.get('name');
-  const g = h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
-  return n ? `${g} ${esc(n)}` : 'Où allez-vous ?';
+  const g = h < 5 ? 'Bonsoir' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  return `${g}${n ? ' ' + esc(n) : ''}, on\u00a0roule\u00a0?`;
 }
 
 const STYLE_ICON = { auto: 'auto', nuit: 'moon', jour: 'sun', satellite: 'globe' };
@@ -93,6 +94,7 @@ function renderExplore() {
     <div class="ex-speed hidden" id="exSpeed"><div class="speedpill card"><div class="sp-speed"><b class="num" id="exSpeedV">0</b><span>km/h</span></div></div></div>
     <div class="ex-sheet card">
       <h2>${greeting()}</h2>
+      <button class="ex-auto" id="exAuto" aria-label="${esc(vehicleLabel(car) || 'Ma voiture')}, ouvrir le garage"></button>
       <div class="quick">
         ${chip('home', 'Maison', fav.home ? fav.home.title : 'Définir', `data-fav="home"`)}
         ${chip('work', 'Travail', fav.work ? fav.work.title : 'Définir', `data-fav="work"`)}
@@ -107,7 +109,8 @@ function renderExplore() {
     </div>`;
   $('#exSearch').onclick = () => openSearch('go');
   $('#exSettings').onclick = openSettings;
-  $('#exGarage').onclick = openGarage;
+  $('#exGarage').onclick = $('#exAuto').onclick = openGarage;
+  setTimeout(() => { const b = $('#exAuto'); if (b && !b.firstChild) try { b.innerHTML = `<img alt="" src="${portrait(store.get('car'))}">`; } catch { b.remove(); } }, S.carteVue ? 0 : 500); S.carteVue = true;
   $('#exReport').onclick = openReport;
   $('#exPeople').onclick = () => openCercle('amis');
   $('#exMusic').onclick = () => openMusique(rienApres);
@@ -328,7 +331,7 @@ function setDestMarker(coord) {
   if (!coord) return;
   const el = document.createElement('div');
   el.className = 'dest-mk';
-  el.innerHTML = `<svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 51s17-15.6 17-30A17 17 0 0 0 3 21c0 14.4 17 30 17 30Z" fill="#27d7e8" stroke="#05323c" stroke-width="2"/><path d="M14 30V12M14 12h12l-3 4 3 4H14" fill="none" stroke="#04161a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  el.innerHTML = `<svg width="40" height="52" viewBox="0 0 40 52"><path d="M20 51s17-15.6 17-30A17 17 0 0 0 3 21c0 14.4 17 30 17 30Z" fill="#ff5b4a" stroke="#fff" stroke-width="2.5"/><path d="M14 30V12M14 12h12l-3 4 3 4H14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
   markers.dest = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(coord).addTo(map);
 }
 
@@ -424,7 +427,7 @@ function arrive() {
   el.className = 'arrive card';
   el.id = 'arriveCard';
   el.innerHTML = `<div class="flag">${icon('flag', 30)}</div><h3>Vous êtes arrivé</h3><p>${esc(S.dest?.title || '')} · ${G.fmtClock(new Date())}</p><button class="btn primary block" id="arrDone">Terminer</button>`;
-  $('#drive').appendChild(el);
+  $('#drive').appendChild(el); fete(el.parentNode);
   $('#arrDone').onclick = endNav;
 }
 
@@ -625,7 +628,7 @@ function renderDrive() {
   const arrived = $('#arriveCard');
   $('#drive').innerHTML = `
     <div class="topbar">
-      <div class="logo">${LOGO.replace('class="logo-mark"', 'style="color:#fff;width:34px;height:30px"')}AZZ DRIVE</div>
+      <div class="logo">${LOGO}AZZ DRIVE</div>
       <nav class="tabs card" aria-label="Onglets">
         <button class="tab ${S.tab === 'nav' ? 'on' : ''}" data-tab="nav">${icon('nav', 18)}Navigation</button>
         <button class="tab ${S.tab === 'music' ? 'on' : ''}" data-tab="music">${icon('music', 18)}Musique</button>
@@ -847,7 +850,12 @@ function updateGpsBadge() {
   if (txt && b.textContent !== txt) b.innerHTML = `<span class="pill-dot" style="background:var(--orange);box-shadow:none"></span>${txt}`;
 }
 
+function tableau(limite, kmh) {
+  const st = S.nav && S.nav.state, m = S.nav && (st?.maneuver || S.nav.route.maneuvers[1] || S.nav.route.maneuvers[0]), d = m && G.fmtDistanceParts(st ? st.toNext : m.along);
+  return { limite: limite || 0, trop: !!limite && kmh > limite + store.get('limitTolerance'), sens: m ? m.kind : '', dist: d ? `${d.value} ${d.unit}` : '', titre: m ? maneuverTitle(m) : '', rue: m ? maneuverStreet(m) : S.rue || '' };
+}
 function toggleLimit(limit, kmh) {
+  S.bord = tableau(limit, kmh); // les écrans de la vue au volant montrent la même chose
   const lim = $('#dLimit'), sep = $('#limSep'), pill = $('#speedPill');
   if (!lim) return;
   const has = !!limit;
@@ -1260,7 +1268,7 @@ function frame(now) {
     const anim = { speed: S.speed, turnRate, braking: S.braking };
 
     if (S.screen === 'drive' && (vue.affichee || vue.dansLaRue)) { // pendant que la rue se charge, la petite carte est déjà cadrée : rien à télécharger jusqu'à l'horizon
-      if (vue.affichee) vue.image(dt, { coord: S.disp.coord, cap: S.disp.heading, vitesse: S.dispSpeed, taux: turnRate, freine: S.braking, along: S.nav ? S.disp.along : null, date: new Date() });
+      if (vue.affichee) vue.image(dt, { coord: S.disp.coord, cap: S.disp.heading, vitesse: S.dispSpeed, taux: turnRate, freine: S.braking, along: S.nav ? S.disp.along : null, date: new Date(), bord: S.bord });
       if (vue.mini(now)) { map.jumpTo({ center: S.disp.coord, zoom: 15.4, pitch: 0, bearing: S.disp.heading, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); mapView.setCarPose(S.disp.coord, S.disp.heading, 30, anim); }
       camZoom = 17.6; camPitch = 60; camBearing = S.disp.heading;
     } else if (S.screen === 'drive' && S.follow && vue.choix !== 'ensemble') {
