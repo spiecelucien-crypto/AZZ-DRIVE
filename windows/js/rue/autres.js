@@ -74,7 +74,7 @@ export class Trafic {
   voit(v) { for (const m of [...this.m, this.feux]) m.visible = v; }
 
   // R : la rue ; s : notre distance sur le trajet ; v : notre vitesse ; amis : [{ s, sens, v, l }] ; notre : bande où nous sommes, 0 sauf si nous dépassons
-  avance(dt, R, s, v, moi, nuit, amis, notre = 0) {
+  avance(dt, R, s, v, moi, nuit, amis, notre = 0, oeil = null) {
     const ch = R.chemin, re = R.retour; if (!ch) return this.vide();
     this.peuple(dt, R, ch, s, v, amis);
     const meme = this.l.filter((c) => c.sens > 0), nous = { s, v, l: notre, b: notre, long: 4.2, nous: true }, copains = amis.filter((o) => o.sens > 0).map((o) => ({ ...o, b: o.l, long: 4.2, ami: true })), autour = [...meme, nous, ...copains];
@@ -101,14 +101,14 @@ export class Trafic {
       if (c.sens < 0) for (const o of meme) if (o.p && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 6.5) ecarte(c.p, o.p);
       ecarte(c.p, moi, c);
     }
-    this.dessine(nuit);
+    this.dessine(nuit, oeil);
   }
 
   // Dans notre sens : chacune garde ses distances, dépasse par la gauche s'il y a la place et se rabat ensuite. Rend la vitesse voulue.
   memeSens(dt, ch, c, s, v, lim, autour) {
     const devant = c.s > s; let but = lim * (c.b ? 1 + 0.06 * c.b : c.double ? 1.02 : 0.84) * c.allure;
-    if (c.b || c.double) but = Math.max(but, v * 1.05 + 0.8 + c.b * 1.6); else if (devant) but = Math.max(but, v + 0.4);
-    but = Math.min(but, Math.max(this.virage(ch, c.s), devant ? v + 0.4 : 0));
+    if (c.b || c.double) but = Math.max(but, v * 1.05 + 0.8 + c.b * 1.6); else if (devant) but = c.s - s > 55 + v * 1.6 ? v * 0.9 : Math.max(but, v + 0.4); // jamais rattrapée, jamais perdue de vue
+    but = Math.min(but, Math.max(this.virage(ch, c.s), devant && c.s - s < 60 ? v + 0.4 : 0));
     let lent = null; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = o.s - c.s - (o.long + c.long) / 2 + 4.2; if (e < 45 && o.v < but - 1) lent = o; but = this.suit(but, e, o.v); }
     c.pause = (c.pause || 0) - dt;
     if (c.b > 0) {
@@ -149,6 +149,7 @@ export class Trafic {
     let loin = 0; for (const c of this.l) if (c.vis) loin = Math.max(loin, c.s); if (s + 480 - loin > (this.trou || 40)) { this.trou = this.vide1(R, s + 480); this.autreChaussee(R, s + 480); }
     this.essai -= dt; if (this.essai > 0) return; this.essai = 0.9 + this.hasard() * 3;
     if (this.l.filter((c) => c.sens < 0 && !c.vis).length < 9) this.enFace(R, s, s + 400 + this.hasard() * 110, amis);
+    if (v > 6 && !this.l.some((c) => c.sens > 0 && !c.b && c.s > s) && ch.fin - s > 700 && R.memeSens(s, s + 330)) this.ajoute(this.auto(1, s + 290 + this.hasard() * 40));
     if (v > 8 && this.l.filter((c) => c.sens > 0).length < 10) this.double(R, ch, s, s - 40 - this.hasard() * 12, v);
   }
   vide1(R, s) { const a = this.hasard(); return 9 + (R.limite(s) / 3.6) * (0.5 + 2.6 * a * a); } // mètres jusqu'à la suivante, tous genres de circulation confondus
@@ -180,12 +181,13 @@ export class Trafic {
     if (this.l.some((c) => c.sens < 0 && !c.vis && Math.abs(c.s - ou) < 32) || amis.some((o) => o.sens < 0 && Math.abs(o.s - ou) < 36)) return;
     const c = this.auto(-1, ou), re = R.retour, u = R.chemin.fin - ou; if (re.nb[clamp(Math.round(u / PAS), 0, re.n - 1)] > 1 && re.libre(u, 1, 200) >= 200 && this.hasard() < 0.4) c.b = c.l = 1; this.ajoute(c);
   }
-  dessine(nuit) {
+  dessine(nuit, oeil) {
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), po = this.feux.geometry.attributes.position, co = this.feux.geometry.attributes.color, N = [0, 0, 0];
-    this.l.forEach((c, i) => {
+    const vues = oeil ? this.l.filter((c) => Math.hypot(c.p.x - oeil.x, c.p.z - oeil.z) > 3.2) : this.l; // jamais une carrosserie collée à la caméra
+    vues.forEach((c, i) => {
       const a = c.p.cap * RAD, fx = Math.sin(a), fz = -Math.cos(a), m = this.m[c.genre], n = N[c.genre]++; Q.setFromEuler(E.set(0, -a, 0)); P.set(c.p.x, 0, c.p.z); K.setScalar(c.taille); M.compose(P, Q, K); m.setMatrixAt(n, M); m.setColorAt(n, c.teinte);
       const av = (c.long / 2 + 0.1) * (c.sens < 0 ? 1 : -1); for (const [j, d] of [[0, -0.62], [1, 0.62]]) { po.setXYZ(i * 2 + j, c.p.x + fx * av - fz * d, 0.68, c.p.z + fz * av + fx * d); if (c.sens < 0) co.setXYZ(i * 2 + j, 1, 0.93, 0.8); else co.setXYZ(i * 2 + j, 0.75, 0.05, 0.03); }
     });
-    this.m.forEach((m, g) => { m.count = N[g]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, this.l.length * 2); this.feux.material.opacity = nuit * 0.95;
+    this.m.forEach((m, g) => { m.count = N[g]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, vues.length * 2); this.feux.material.opacity = nuit * 0.95;
   }
 }

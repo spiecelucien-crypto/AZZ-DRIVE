@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { buildCar, animateCar, disposeCar, environmentFor } from '../car3d.js';
 import { texturesMurs, texturesSols, TAILLE_SOL, textureHalo, texturePhares, textureTexte } from './textures.js';
-import { arbres, lampadaires, garees, TEINTES_AUTO, poste, chevrons, panneauVitesse } from './objets.js';
+import { arbres, lampadaires, garees, TEINTES_AUTO, poste, chevrons, panneauVitesse, panneauDirection } from './objets.js';
 import { dome, soleil, ambiance } from './ciel.js';
 import { SOL } from './couches.js';
 import { Chemin } from './chemin.js';
@@ -116,7 +116,7 @@ export class Rue {
     const A = [], L = [], V = [];
     for (const c of this.cellules.values()) {
       for (let i = 0; i < c.arbres.length; i += 4) { const d = (c.arbres[i] - x) ** 2 + (c.arbres[i + 1] - z) ** 2; if (d < 160000) A.push([d, c.arbres, i]); }
-      for (let i = 0; i < c.lampes.length; i += 3) { const d = (c.lampes[i] - x) ** 2 + (c.lampes[i + 1] - z) ** 2; if (d < 90000) L.push([d, c.lampes, i]); }
+      for (let i = 0; i < c.lampes.length; i += 4) { const d = (c.lampes[i] - x) ** 2 + (c.lampes[i + 1] - z) ** 2; if (d < 90000) L.push([d, c.lampes, i]); }
       for (let i = 0; i < c.autos.length; i += 4) { const d = (c.autos[i] - x) ** 2 + (c.autos[i + 1] - z) ** 2; if (d < 40000) V.push([d, c.autos, i]); }
     }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new V3(), K = new V3(), C = new THREE.Color(), tri = (a, b) => a[0] - b[0];
@@ -125,7 +125,7 @@ export class Rue {
     for (const [, a, i] of A) { const s = a[i + 2], con = a[i + 3] === 1, haie = a[i + 3] === 2; Q.setFromEuler(E.set(0, a[i] * 1.7 + a[i + 1], 0)); P.set(a[i], haie ? -3 * s : 0, a[i + 1]); K.set(s, s * (0.92 + ((a[i] * 7.3) % 1 + 1) % 1 * 0.2), s); M.compose(P, Q, K); if (con ? ns < this.sapins.instanceMatrix.count : nf < this.nA) { const m = con ? this.sapins : this.feuilles, n = con ? ns++ : nf++; m.setMatrixAt(n, M); const t = ((a[i + 1] * 3.7) % 1 + 1) % 1; m.setColorAt(n, C.setRGB(0.82 + t * 0.35, 0.86 + t * 0.2, 0.78 + (1 - t) * 0.2)); if (!haie && nt < this.troncs.instanceMatrix.count) this.troncs.setMatrixAt(nt++, M); } }
     this.feuilles.count = nf; this.sapins.count = ns; this.troncs.count = nt; K.set(1, 1, 1);
     const nl = Math.min(L.length, this.nL), pp = this.points.geometry.attributes.position;
-    for (let n = 0; n < nl; n++) { const [, a, i] = L[n]; const o = a[i + 2]; Q.setFromEuler(E.set(0, -o, 0)); P.set(a[i], 0, a[i + 1]); M.compose(P, Q, K); this.mats.setMatrixAt(n, M); this.tetes.setMatrixAt(n, M); const hx = a[i] + Math.cos(o) * 1.45, hz = a[i + 1] + Math.sin(o) * 1.45; pp.setXYZ(n, hx, 6.4, hz); M.makeScale(15, 1, 15).setPosition(hx, 0.02, hz); this.flaques.setMatrixAt(n, M); }
+    for (let n = 0; n < nl; n++) { const [, a, i] = L[n]; const o = a[i + 2], e = a[i + 3]; Q.setFromEuler(E.set(0, -o, 0)); P.set(a[i], 0, a[i + 1]); M.compose(P, Q, K.setScalar(e)); this.mats.setMatrixAt(n, M); this.tetes.setMatrixAt(n, M); const hx = a[i] + Math.cos(o) * 1.45 * e, hz = a[i + 1] + Math.sin(o) * 1.45 * e; pp.setXYZ(n, hx, 6.4 * e, hz); M.makeScale(15 * e * e, 1, 15 * e * e).setPosition(hx, 0.02, hz); this.flaques.setMatrixAt(n, M); }
     this.mats.count = this.tetes.count = this.flaques.count = nl; this.points.geometry.setDrawRange(0, nl); pp.needsUpdate = true;
     const nv = Math.min(V.length, this.nV);
     for (let n = 0; n < nv; n++) { const [, a, i] = V[n]; Q.setFromEuler(E.set(0, -a[i + 2] + (a[i + 3] > 0.8 ? Math.PI : 0), 0)); P.set(a[i], 0, a[i + 1]); K.setScalar(0.94 + a[i + 3] * 0.12); M.compose(P, Q, K); this.garees.setMatrixAt(n, M); this.garees.setColorAt(n, TEINTES_AUTO[Math.floor(a[i + 3] * 997) % TEINTES_AUTO.length]); }
@@ -206,16 +206,17 @@ export class Rue {
   memeSens(a, b) { return this.partout(a, b, () => true) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
   limite(s) { const l = this.tr && this.tr.r.limits, c = this.tr && this.tr.cum; if (!l) return 50; let i = 0, j = c.length - 2; while (i < j) { const m = (i + j + 1) >> 1; if (c[m] <= s) i = m; else j = m - 1; } return l[i] || 50; }
   circulation(oui) { this.trafic = oui; if (oui && !this.autres) this.autres = new Trafic(this.scene, this.halo); if (this.autres) { this.autres.vide(); this.autres.voit(oui); } }
-  // Panneaux C43 là où la limitation change, d'après les limitations d'OpenStreetMap le long du trajet
+  // Panneaux C43 là où la limitation change, et panneaux des sorties, d'après OpenStreetMap le long du trajet
   metsPanneaux() {
-    for (const p of this.panneaux || []) this.scene.remove(p.G); this.panneaux = []; const l = this.tr && this.tr.r.limits; if (!l) return;
-    const { coords, cum } = this.tr; let avant = l[0], dernier = -1e9;
+    for (const p of this.panneaux || []) this.scene.remove(p.G); this.panneaux = []; if (!this.tr) return; const { coords, cum, r } = this.tr, l = r.limits;
+    for (const m of r.maneuvers || []) if (m.panneau && /left|right/.test(m.kind)) for (const d of m.highway || m.kind.startsWith('exit') ? [420, 45] : [70]) if (m.along > d + 60) this.panneaux.push({ s: m.along - d, dir: { ...m.panneau, gauche: /left/.test(m.kind) }, G: null });
+    if (!l) return; let avant = l[0], dernier = -1e9;
     for (let i = 1; i < coords.length - 1; i++) if (l[i] > 0 && l[i] !== avant) { avant = l[i]; const s = cum[i] + 14; if (s - dernier < 60 || this.panneaux.length > 400) continue; dernier = s; this.panneaux.push({ s, v: l[i], G: null }); }
   }
   majPanneaux(along) {
     for (const p of this.panneaux || []) {
-      const pres = along != null && p.s > along - 40 && p.s < along + 260; if (!pres) { if (p.G) p.G.visible = false; continue; }
-      if (!p.G) { const q = this.chemin.base(Math.round(p.s / 2.5)), g = this.segProche(q[0], q[1], 9); if (!g) continue; const d = g.w + 0.75; p.G = panneauVitesse(p.v); p.G.position.set(q[0] - q[3] * d, 0, q[1] + q[2] * d); p.G.rotation.y = Math.atan2(-q[2], -q[3]); this.scene.add(p.G); }
+      const pres = along != null && p.s > along - 40 && p.s < along + (p.dir ? 380 : 260); if (!pres) { if (p.G) p.G.visible = false; continue; }
+      if (!p.G) { const q = this.chemin.base(Math.round(p.s / 2.5)), g = this.segProche(q[0], q[1], 9); if (!g) continue; const d = g.w + (p.dir ? 3.6 : 0.75); p.G = p.dir ? panneauDirection(p.dir) : panneauVitesse(p.v); p.G.position.set(q[0] - q[3] * d, 0, q[1] + q[2] * d); p.G.rotation.y = Math.atan2(-q[2], -q[3]); this.scene.add(p.G); }
       p.G.visible = true;
     }
   }
@@ -277,7 +278,12 @@ export class Rue {
       if (this.cockpit) { this.cockpit.userData.lueur.intensity = nuit * 0.5; const vo = this.cockpit.userData.volant; vo.rotation.z += (-clamp(taux * 2.6, -2.2, 2.2) - vo.rotation.z) * (1 - Math.exp(-dt * 6)); }
     } else {
       const c = this.capCam * RAD, L = (this.auto && this.auto.userData.spec.L) || 4.2, rec = (por ? 5.9 : 5.2) + L * 0.36 + vs * 1.5, ht = (por ? 2.35 : 2.0) + vs * 0.35;
-      C.position.set(x - Math.sin(c) * rec, ht, z + Math.cos(c) * rec); C.lookAt(x + Math.sin(c) * 9, por ? 1.55 : 1.35, z - Math.cos(c) * 9); f += vs * 7;
+      let ox = -Math.sin(c) * rec, oz = Math.cos(c) * rec;
+      if (this.placeAvant && e.along > rec) { // sur un trajet, la caméra reste dans notre bande derrière nous : dans un virage, celles d'en face ne la traversent pas
+        const q = this.chemin.pose(e.along - rec), n = this.ecartMoi, qx = q.x + q.uz * n - x, qz = q.z - q.ux * n - z, l = Math.hypot(qx, qz); if (l > rec * 0.72 && l < rec * 1.5) { ox = qx; oz = qz; }
+      }
+      const o = this.recul, i = o && dt < 0.09 ? 1 - Math.exp(-dt * 9) : 1; if (i < 1) { ox = o[0] + (ox - o[0]) * i; oz = o[1] + (oz - o[1]) * i; } this.recul = [ox, oz];
+      C.position.set(x + ox, ht, z + oz); C.lookAt(x + Math.sin(c) * 9, por ? 1.55 : 1.35, z - Math.cos(c) * 9); f += vs * 7;
     }
     if (Math.abs(C.fov - f) > 0.05) { C.fov += (f - C.fov) * Math.min(1, dt * 3 + (this.camPos ? 0 : 1)); C.updateProjectionMatrix(); } this.camPos = true;
     this.ciel.position.copy(C.position); this.u.axe.value.set(C.position.x, C.position.z, x, z);
@@ -287,7 +293,7 @@ export class Rue {
     // Phares
     this.faisceau.position.set(x, 0, z); this.faisceau.rotation.y = -a; this.faisceau.material.opacity = nuit * 0.5; this.phare.intensity = nuit * 90; this.phare.visible = nuit > 0.05; this.phare.position.set(x + dx * 2, 0.75, z + dz * 2); this.phare.target.position.set(x + dx * 22, 0.4, z + dz * 22);
     this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, { x, z, cap, v: e.vitesse }, nuit, this.tr ? e.along : null);
-    if (this.trafic && this.tr && e.along != null) { this.autres.voit(!this.dansTunnel); this.autres.avance(dt, this, e.along, e.vitesse, { x, z, cap }, nuit, [...this.amis.values()].filter((q) => q.sens).map((q) => ({ s: q.sens > 0 ? q.vu : this.chemin.fin - q.vu, sens: q.sens, v: q.a.vitesse || 0, l: q.sens > 0 && q.pa ? q.pa.g : 0 })), (this.ecartMoi || 0) / 3.2); }
+    if (this.trafic && this.tr && e.along != null) { this.autres.voit(!this.dansTunnel); this.autres.avance(dt, this, e.along, e.vitesse, { x, z, cap }, nuit, [...this.amis.values()].filter((q) => q.sens).map((q) => ({ s: q.sens > 0 ? q.vu : this.chemin.fin - q.vu, sens: q.sens, v: q.a.vitesse || 0, l: q.sens > 0 && q.pa ? q.pa.g : 0 })), (this.ecartMoi || 0) / 3.2, this.cam.position); }
     for (const s of this.reperes.values()) { const [px, pz] = this.local(s.userData.c), d = Math.hypot(px - x, pz - z); s.position.set(px, 3.4 + Math.min(4, d * 0.012), pz); s.visible = d < 420; }
     if (this.butC) { const [bx, bz] = this.local(this.butC); this.but.position.set(bx, 0, bz); this.but.visible = Math.hypot(bx - x, bz - z) < 500; } else this.but.visible = false;
   }

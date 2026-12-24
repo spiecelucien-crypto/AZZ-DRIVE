@@ -71,6 +71,13 @@ const VTYPE = {
   26: 'roundabout', 27: 'roundabout', 28: 'ferry', 29: 'ferry', 37: 'merge', 38: 'merge',
 };
 
+// Ce qu'indique le vrai panneau d'une sortie ou d'une bifurcation : numéro, routes, destinations
+function panneauDe(s) {
+  if (!s) return null;
+  const l = (k, n) => (s[k] || []).slice(0, n).map((e) => e.text).filter(Boolean), vers = l('exit_toward_elements', 3), p = { numero: l('exit_number_elements', 1)[0] || '', routes: l('exit_branch_elements', 3), vers: vers.length ? vers : l('exit_name_elements', 2) };
+  return p.numero || p.routes.length || p.vers.length ? p : null;
+}
+
 function normalizeValhalla(trip, idx) {
   const leg = trip.legs[0];
   const coords = decodePolyline(leg.shape, 6);
@@ -83,6 +90,7 @@ function normalizeValhalla(trip, idx) {
     verbalShort: m.verbal_transition_alert_instruction || '',
     street: (m.street_names && m.street_names[0]) || (m.begin_street_names && m.begin_street_names[0]) || '',
     exit: m.roundabout_exit_count || 0,
+    panneau: panneauDe(m.sign),
     along: cum[Math.min(m.begin_shape_index, cum.length - 1)],
     idx: m.begin_shape_index,
     time: m.time,

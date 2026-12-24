@@ -107,3 +107,20 @@ export function panneauVitesse(v) {
   const b = new THREE.Mesh(new THREE.CircleGeometry(0.36, 32), gris); b.rotation.y = Math.PI; b.position.set(0, 2.45, 0.04);
   G.add(m, d, b); return G;
 }
+
+// Panneau bleu de sortie ou de bifurcation, face vers +z : numéro, routes, destinations et flèche
+export function panneauDirection({ numero, routes, vers, gauche }) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), L = [...(routes.length ? [routes.join('  ')] : []), ...vers].slice(0, 4), police = (t) => `600 ${t}px "Overpass","Arial Narrow",Arial,sans-serif`;
+  g.font = police(62); const large = Math.max(numero ? 330 : 240, ...L.map((t) => g.measureText(t).width)) + 210, haut = 60 + L.length * 82 + (numero ? 84 : 0); c.width = Math.min(1024, Math.ceil(large)); c.height = Math.max(200, haut);
+  const W = c.width, H = c.height; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(0, 0, W, H, 26); g.fill(); g.fillStyle = '#0a4aa3'; g.beginPath(); g.roundRect(8, 8, W - 16, H - 16, 20); g.fill();
+  g.fillStyle = '#fff'; g.textBaseline = 'middle'; const x0 = gauche ? 170 : 44; let y = 71;
+  if (numero) { g.lineWidth = 5; g.strokeStyle = '#fff'; g.font = police(50); const t = `Sortie ${numero}`; g.beginPath(); g.roundRect(x0, y - 36, g.measureText(t).width + 40, 70, 14); g.stroke(); g.fillText(t, x0 + 20, y + 1); y += 88; }
+  g.font = police(62); for (const t of L) { g.fillText(t, x0, y, W - 200); y += 82; }
+  g.save(); g.translate(gauche ? 92 : W - 88, H / 2); g.rotate(gauche ? -Math.PI / 4 : Math.PI / 4); g.lineWidth = 19; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(0, 58); g.lineTo(0, -54); g.moveTo(-36, -18); g.lineTo(0, -56); g.lineTo(36, -18); g.stroke(); g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const w = W * 0.0068, h = H * 0.0068, G = new THREE.Group(), gris = new THREE.MeshStandardMaterial({ color: 0x9aa1a7, roughness: 0.5, metalness: 0.5 }), y0 = 2.1 + h / 2;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.2, alphaTest: 0.5 })); f.position.set(w / 2, y0, 0.07);
+  const dos = new THREE.Mesh(new THREE.BoxGeometry(w - 0.04, h - 0.04, 0.04), gris); dos.position.set(w / 2, y0, 0.03); dos.castShadow = true; G.add(f, dos);
+  for (const x of [w * 0.2, w * 0.8]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, y0 + h / 2 - 0.1, 10), gris); m.position.set(x, (y0 + h / 2 - 0.1) / 2, 0); m.castShadow = true; G.add(m); }
+  return G;
+}
