@@ -687,6 +687,9 @@ function cellule(T, ci, cj) {
   for (const l of R) if (l.eau) ruban(l.d, -l.w, l.w, SOL.eau, ici, fond, true);
   const auto = R.filter((l) => !l.eau && !l.rail && !l.tunnel && !l.haut);
   for (const l of T.routes) if (l.haut) pont(T, l, ici, B);
+  // Sans trottoir : accotement d'herbe, puis un liseré de gravier contre la chaussée
+  for (const l of auto) if (!l.tr && !l.pieton && !l.non && l.cls !== 'track') { const h = l.w + (l.cls === 'motorway' || l.cls === 'trunk' ? 4.5 : 1.8); ruban(l.d, -h, h, SOL.herbe, ici, bas, h); }
+  for (const l of auto) if (!l.tr && !l.pieton && !l.non && l.cls !== 'track') ruban(l.d, -l.w - 0.2, l.w + 0.2, SOL.gravier, ici, bas, l.w + 0.2);
   for (const l of auto) if (l.tr) { if (!l.tg) bordsTrottoir(T, l); ruban(l.e, l.tg, l.td, dense ? SOL.dalle : SOL.trottoir, ici, bas, l.w + 1.4); }
   for (const l of auto) if (l.tr && dense) ruban(l.d, -l.w - l.pg - 1.5, l.w + l.pd + 1.5, SOL.trottoir, ici, bas, l.w + 1.2);
   for (const l of auto) if (l.tr) ruban(l.d, -l.w - l.pg - 0.16, l.w + l.pd + 0.16, SOL.bordure, ici, bas, l.w + 0.16);

@@ -46,7 +46,7 @@ export class Arbres {
     const n = Math.min(l.length, LOIN);
     for (let i = 0; i < n; i++) {
       const [ax, az, s, genre] = l[i], a = Math.abs((ax * 7.31 + az * 3.17) % 1), b = Math.abs((ax * 2.7 + az * 9.1) % 1), e = genre === 1 ? 3 : genre === 2 ? 4 : genre === 3 ? 2 : a < 0.45 ? 0 : a < 0.75 ? 1 : 2;
-      const k = (genre === 2 ? 1.5 : genre === 3 ? 0.78 : 0.86) * s, h = k * (0.92 + b * 0.18), c = [0.86 + a * 0.24, 0.9 + b * 0.16, 0.82 + (1 - a) * 0.2]; this.t.push({ x: ax, z: az, e, k, h, r: a * 6.283, c });
+      const k = (genre === 2 ? 2.15 : genre === 3 ? 0.78 : 0.86) * s, h = k * (genre === 2 ? 0.66 : 0.92 + b * 0.18), c = [0.86 + a * 0.24, 0.9 + b * 0.16, 0.82 + (1 - a) * 0.2]; this.t.push({ x: ax, z: az, e, k, h, r: a * 6.283, c });
       this.tui.setXY(i, e / 5, b < 0.5 ? 0 : 0.5); M.compose(P.set(ax, 0, az), Q, K.set(k * this.d[e].cote, h * this.d[e].cote, k * this.d[e].cote)); this.loin.setMatrixAt(i, M); this.loin.setColorAt(i, C.setRGB(...c));
     }
     this.loin.count = n; this.tui.needsUpdate = true; this.loin.instanceColor.needsUpdate = true; this.pres = []; this.ax = null; this.bouge(x, z);
