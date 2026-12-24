@@ -50,6 +50,21 @@ export function garees(max) { // berline compacte simplifiée, avant vers -z
   const m = new THREE.InstancedMesh(fusion(l), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25 }), max);
   return m;
 }
+const roues = (l, z, r, x = 0.82) => { for (const u of [-x, x]) for (const w of z) { const g = new THREE.CylinderGeometry(r, r, 0.24, 14); g.rotateZ(Math.PI / 2); g.translate(u, r, w); l.push([g, 0x0c0d0f]); const j = new THREE.CylinderGeometry(r * 0.58, r * 0.58, 0.02, 10); j.rotateZ(Math.PI / 2); j.translate(u + Math.sign(u) * 0.125, r, w); l.push([j, 0x9aa0a6]); } };
+const bloc = (l, w, h, d, x, y, z, c) => l.push([pose(new THREE.BoxGeometry(w, h, d), x, y, z), c]);
+const teinte = (l, max, dur) => new THREE.InstancedMesh(fusion(l), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: dur, metalness: 0.15 }), max);
+export function camionnettes(max) { // fourgon tôlé de 5,4 m, avant vers -z
+  const l = [[profil([[-2.6, 0.34], [2.65, 0.34], [2.65, 2.3], [2.5, 2.42], [-0.75, 2.42], [-1.45, 1.42], [-2.5, 1.12], [-2.65, 0.8]], 1.78), 0xffffff], [profil([[-0.86, 2.18], [-1.5, 1.42], [-1.42, 1.38], [-0.72, 2.18]], 1.66), 0x11161c]];
+  for (const x of [-0.96, 0.96]) bloc(l, 0.02, 0.62, 0.95, x, 1.72, -0.62, 0x11161c);
+  bloc(l, 1.5, 0.55, 0.02, 0, 1.75, 2.72, 0x11161c); for (const x of [-0.68, 0.68]) { bloc(l, 0.36, 0.2, 0.06, x, 0.92, -2.66, 0xf2f4f6); bloc(l, 0.16, 0.5, 0.05, x * 1.2, 1.05, 2.72, 0x7a1016); }
+  bloc(l, 1.8, 0.22, 0.1, 0, 0.45, -2.68, 0x24282d); roues(l, [-1.65, 1.6], 0.35, 0.84); return teinte(l, max, 0.42);
+}
+export function camions(max) { // semi-remorque de 12,5 m : cabine de couleur, caisse claire
+  const l = []; bloc(l, 2.45, 2.75, 9.3, 0, 2.42, 1.6, 0xf4f4f1); bloc(l, 2.35, 0.16, 9.2, 0, 0.98, 1.6, 0x2b2f34); bloc(l, 2.47, 0.3, 9.32, 0, 1.2, 1.6, 0xffffff);
+  bloc(l, 2.4, 2.35, 1.85, 0, 1.85, -4.85, 0xffffff); bloc(l, 2.3, 0.6, 1.5, 0, 3.25, -4.6, 0xffffff); bloc(l, 2.2, 0.85, 0.04, 0, 2.35, -5.79, 0x11161c); for (const x of [-1.21, 1.21]) { bloc(l, 0.02, 0.7, 0.85, x, 2.35, -5.05, 0x11161c); bloc(l, 0.12, 0.5, 0.18, x * 1.12, 2.35, -5.7, 0x1b1e22); }
+  bloc(l, 2.4, 0.5, 0.1, 0, 0.65, -5.8, 0x24282d); for (const x of [-0.92, 0.92]) { bloc(l, 0.42, 0.2, 0.06, x, 0.78, -5.86, 0xf2f4f6); bloc(l, 0.4, 0.16, 0.05, x, 0.82, 6.27, 0x7a1016); }
+  roues(l, [-4.75, -2.3, 3.4, 4.5, 5.6], 0.5, 1.08); return teinte(l, max, 0.6);
+}
 export const TEINTES_AUTO = [0x15171a, 0x2a2e33, 0x6b7178, 0xa9aeb4, 0xe8e9ea, 0xd7d9da, 0x1c2f55, 0x5a1518, 0x2f4a3a, 0x8f9499].map((c) => new THREE.Color(c));
 
 // Poste de conduite : capot, planche de bord et volant, fixés à la caméra

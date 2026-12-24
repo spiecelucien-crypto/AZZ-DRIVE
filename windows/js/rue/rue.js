@@ -7,7 +7,8 @@ import { dome, soleil, ambiance } from './ciel.js';
 import { SOL } from './couches.js';
 import { Chemin } from './chemin.js';
 import { construitTunnel } from './tunnel.js';
-import { Trafic, surTrajet, ecarte } from './autres.js';
+import { EnVis } from './vis.js';
+import { Trafic, surTrajet, ecarte, passage } from './autres.js';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, RAD = Math.PI / 180;
 const RAYON = 620;
@@ -107,7 +108,7 @@ export class Rue {
     PLANS.forEach((n, i) => { const p = c[n]; if (!p.idx.length) return; const g = new THREE.BufferGeometry(), nb = p.c.length, no = new Int8Array(nb * 4); for (let k = 0; k < nb; k++) no[k * 4 + 1] = 127; g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setAttribute('couche', new THREE.BufferAttribute(p.c, 1)); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.boundingSphere = boule; const m = new THREE.Mesh(g, this.matSol); m.receiveShadow = true; m.renderOrder = -20 + i; G.add(m); });
     G.traverse((o) => { o.matrixAutoUpdate = false; });
     G.visible = !this.dansTunnel; this.scene.add(G); this.cellules.set(c.cle, { G, x: c.x, z: c.z, segs: c.segs, noms: c.noms, arbres: c.arbres, lampes: c.lampes, autos: c.autos, poi: c.poi });
-    this.mobilier = true; if (this.chemin) { const tout = this.voiesNeuves > 0 && this.voiesNeuves--; this.chemin.rafraichit(tout); this.retour.rafraichit(tout); }
+    this.mobilier = true; if (this.chemin) { const tout = this.voiesNeuves > 0 && this.voiesNeuves--; this.chemin.rafraichit(tout); this.retour.rafraichit(tout); this.vis.rafraichit(tout); }
   }
   retire(k) { const c = this.cellules.get(k); if (!c) return; this.scene.remove(c.G); c.G.traverse((o) => o.geometry && o.geometry.dispose()); this.cellules.delete(k); this.mobilier = true; }
   remplit(x, z) { // place le mobilier le plus proche dans les réserves d'instances
@@ -135,12 +136,27 @@ export class Rue {
     let d = r, best = null;
     for (const c of this.cellules.values()) {
       if (Math.abs(c.x - x) > 160 || Math.abs(c.z - z) > 160) continue; const s = c.segs;
-      for (let i = 0; i < s.length; i += 10) {
+      for (let i = 0; i < s.length; i += 11) {
         if (s[i + 7] !== sous) continue;
         const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], L = dx * dx + dz * dz || 1; let t = ((x - s[i]) * dx + (z - s[i + 1]) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
         let e = Math.hypot(x - s[i] - dx * t, z - s[i + 1] - dz * t);
         if (cap != null) { const a = Math.atan2(dx, -dz) / RAD; const q = Math.abs(angle(a, cap)); e += (s[i + 5] ? q : Math.min(q, 180 - q)) * 0.09; } // une rue à sens unique ne se prend que dans son sens
-        if (e < d) { d = e; best = { w: s[i + 4], un: s[i + 5], nom: s[i + 6] >= 0 ? c.noms[s[i + 6]] : '', tunnel: s[i + 7], dec: s[i + 8], gau: s[i + 9], x: s[i] + dx * t, z: s[i + 1] + dz * t, cap: (Math.atan2(dx, -dz) / RAD + 360) % 360 }; }
+        if (e < d) { d = e; best = { w: s[i + 4], un: s[i + 5], nom: s[i + 6] >= 0 ? c.noms[s[i + 6]] : '', tunnel: s[i + 7], dec: s[i + 8], gau: s[i + 9], nb: s[i + 10], x: s[i] + dx * t, z: s[i + 1] + dz * t, cap: (Math.atan2(dx, -dz) / RAD + 360) % 360 }; }
+      }
+    }
+    return best;
+  }
+
+  // L'autre chaussée d'une route à terre-plein : à gauche, dans l'autre sens, au moins deux bandes, pas plus de seize mètres entre les deux
+  enVis(x, z, ux, uz, w) {
+    let d = 1e9, best = null;
+    for (const c of this.cellules.values()) {
+      if (Math.abs(c.x - x) > 190 || Math.abs(c.z - z) > 190) continue; const s = c.segs;
+      for (let i = 0; i < s.length; i += 11) {
+        if (!s[i + 5] || s[i + 7] || s[i + 10] < 2) continue;
+        const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], L = Math.hypot(dx, dz) || 1; if ((dx * ux + dz * uz) / L > -0.9) continue;
+        const t = clamp(((x - s[i]) * dx + (z - s[i + 1]) * dz) / L / L, 0, 1), px = s[i] + dx * t, pz = s[i + 1] + dz * t, e = Math.hypot(px - x, pz - z), g = (px - x) * uz - (pz - z) * ux;
+        if (e < d && g > e * 0.9 && e - w - s[i + 4] < 16) { d = e; best = { x: px, z: pz, ux: dx / L, uz: dz / L, dec: s[i + 8], nb: s[i + 10], lb: (s[i + 8] - s[i + 9]) / (s[i + 10] - 1) }; }
       }
     }
     return best;
@@ -158,7 +174,7 @@ export class Rue {
   metsTunnels() {
     for (const t of this.tunnels || []) if (t.o) { this.scene.remove(t.o.G, t.o.E); t.o.jette(); } this.tunnels = []; const v = this.tr && this.tr.r.tunnels; if (!v) return; const c = this.tr.cum;
     for (let i = 0; i < v.length; i++) if (v[i]) { const d = this.tunnels[this.tunnels.length - 1]; if (d && c[i] - d.a < 25) d.a = c[i + 1]; else this.tunnels.push({ de: c[i], a: c[i + 1], o: null }); } // deux morceaux presque collés : un seul tunnel
-    this.tunnels = this.tunnels.filter((t) => t.a - t.de > 30); if (this.chemin) { this.chemin.rafraichit(true); this.retour.rafraichit(true); } // sous un simple pont, on reste à l'air libre
+    this.tunnels = this.tunnels.filter((t) => t.a - t.de > 30); if (this.chemin) { this.chemin.rafraichit(true); this.retour.rafraichit(true); this.vis.rafraichit(true); } // sous un simple pont, on reste à l'air libre
   }
   tunnelEn(s) { for (const t of this.tunnels || []) if (s >= t.de - 1 && s <= t.a) return t; return null; }
   majTunnels(along, dt) {
@@ -181,14 +197,13 @@ export class Rue {
   }
   prepareChemin() {
     if (!this.trLoc) { const { coords, cum, r } = this.tr; this.trLoc = coords.map((c) => this.local(c)); this.trAt = -1e9; this.chemin = new Chemin(this.trLoc, cum, (r.maneuvers || []).filter((m) => /left|uturn/.test(m.kind)).map((m) => m.along), (x, z, cap, s) => { const t = this.tunnelEn(s) ? 1 : 0; return this.segProche(x, z, 9, cap, t) || (t ? this.segProche(x, z, 9, cap) : null); });
-      const fin = this.chemin.fin; this.retour = new Chemin(this.trLoc.slice().reverse(), Array.from(cum, (c) => fin - c).reverse(), [], (x, z, cap) => this.segProche(x, z, 9, cap), 9); } // le même trajet vu par ceux d'en face
+      const fin = this.chemin.fin; this.vis = new EnVis(this.chemin, (x, z, ux, uz, w) => this.enVis(x, z, ux, uz, w)); this.retour = new Chemin(this.trLoc.slice().reverse(), Array.from(cum, (c) => fin - c).reverse(), [], (x, z, cap) => this.segProche(x, z, 9, cap), 9); } // le même trajet vu par ceux d'en face
     return this.chemin;
   }
   // Ce que l'on sait de la route entre deux points du trajet ; faux tant que le décor n'est pas chargé jusque-là
   partout(a, b, f) { const ch = this.chemin; if (!ch) return false; for (let k = Math.max(0, Math.floor(a / 2.5)), n = Math.min(ch.n - 1, Math.ceil(b / 2.5)); k <= n; k += 2) if (ch.sens(k) < 0 || !f(ch, k)) return false; return true; }
   doubleSens(a, b) { return this.partout(a, b, (ch, k) => ch.croise(k) && this.retour.sens(ch.n - 1 - k) >= 0) && !this.tunnelEn(a) && !this.tunnelEn(b) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
   memeSens(a, b) { return this.partout(a, b, () => true) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
-  plusieursBandes(a, b) { return this.partout(a, b, (ch, k) => ch.dec[k] - ch.gau[k] > 2.5) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
   limite(s) { const l = this.tr && this.tr.r.limits, c = this.tr && this.tr.cum; if (!l) return 50; let i = 0, j = c.length - 2; while (i < j) { const m = (i + j + 1) >> 1; if (c[m] <= s) i = m; else j = m - 1; } return l[i] || 50; }
   circulation(oui) { this.trafic = oui; if (oui && !this.autres) this.autres = new Trafic(this.scene, this.halo); if (this.autres) { this.autres.vide(); this.autres.voit(oui); } }
   // Panneaux C43 là où la limitation change, d'après les limitations d'OpenStreetMap le long du trajet
@@ -245,6 +260,9 @@ export class Rue {
       const c = Math.cos(cap * RAD), q = Math.sin(cap * RAD); if (this.placeAvant && dt < 0.09) { const lat = (this.placeAvant[0] - x) * c + (this.placeAvant[1] - z) * q, reste = Math.abs(lat) < 9 ? lat * Math.exp(-dt * 5) : 0; x += c * reste; z += q * reste; }
       this.placeAvant = [x, z];
     } else this.placeAvant = null;
+    { // nous dépassons un ami : notre voiture se décale à gauche, passe à côté de lui et se rabat
+      const g = this.ecartMoi || 0, d = clamp((this.ecartVoulu || 0) - g, -3.2 * dt, 3.2 * dt), c = cap * RAD; this.ecartMoi = g + d; x -= Math.cos(c) * this.ecartMoi; z -= Math.sin(c) * this.ecartMoi; if (dt > 0.001) cap -= Math.atan(d / dt / Math.max(7, e.vitesse)) / RAD;
+    }
     const a = cap * RAD, dx = Math.sin(a), dz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a);
     this.moi.position.set(x, 0, z); this.moi.rotation.y = -a;
     const A = this.regleLumiere(e.date || Date.now(), dt), nuit = A.nuit;
@@ -268,8 +286,8 @@ export class Rue {
     const cx = Math.round((x + dx * 34) / 3) * 3, cz = Math.round((z + dz * 34) / 3) * 3; this.sol.target.position.set(cx, 0, cz); this.sol.position.set(cx, 0, cz).addScaledVector(this.dirS, 160);
     // Phares
     this.faisceau.position.set(x, 0, z); this.faisceau.rotation.y = -a; this.faisceau.material.opacity = nuit * 0.5; this.phare.intensity = nuit * 90; this.phare.visible = nuit > 0.05; this.phare.position.set(x + dx * 2, 0.75, z + dz * 2); this.phare.target.position.set(x + dx * 22, 0.4, z + dz * 22);
-    this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, { x, z, cap }, nuit, this.tr ? e.along : null);
-    if (this.trafic && this.tr && e.along != null) { this.autres.voit(!this.dansTunnel); this.autres.avance(dt, this, e.along, e.vitesse, { x, z, cap }, nuit, [...this.amis.values()].filter((q) => q.sens).map((q) => ({ s: q.sens > 0 ? q.d : this.chemin.fin - q.d, sens: q.sens, v: q.a.vitesse || 0 }))); }
+    this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, { x, z, cap, v: e.vitesse }, nuit, this.tr ? e.along : null);
+    if (this.trafic && this.tr && e.along != null) { this.autres.voit(!this.dansTunnel); this.autres.avance(dt, this, e.along, e.vitesse, { x, z, cap }, nuit, [...this.amis.values()].filter((q) => q.sens).map((q) => ({ s: q.sens > 0 ? q.vu : this.chemin.fin - q.vu, sens: q.sens, v: q.a.vitesse || 0, l: q.sens > 0 && q.pa ? q.pa.g : 0 })), (this.ecartMoi || 0) / 3.2); }
     for (const s of this.reperes.values()) { const [px, pz] = this.local(s.userData.c), d = Math.hypot(px - x, pz - z); s.position.set(px, 3.4 + Math.min(4, d * 0.012), pz); s.visible = d < 420; }
     if (this.butC) { const [bx, bz] = this.local(this.butC); this.but.position.set(bx, 0, bz); this.but.visible = Math.hypot(bx - x, bz - z) < 500; } else this.but.visible = false;
   }
@@ -300,27 +318,34 @@ export class Rue {
     this.fleches.children.forEach((c, i) => { c.material.side = THREE.DoubleSide; c.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 5 - i * 0.9)); });
   }
   majAmis(dt, moi, nuit, along) {
-    const { x, z } = moi, k = 1 - Math.exp(-dt * 4), ch = along != null ? this.chemin : null;
+    const { x, z } = moi, k = 1 - Math.exp(-dt * 4), ch = along != null ? this.chemin : null; let notre = 0;
     for (const q of this.amis.values()) {
       const a = q.a; let [ax, az] = this.local(a.coord); const age = Math.min(4, (performance.now() - q.recu) / 1000), c = (a.cap || 0) * RAD, av = (a.vitesse || 0) * age; ax += Math.sin(c) * av; az -= Math.cos(c) * av;
       const avant = q.p, t = ch && Math.hypot(ax - x, az - z) < 560 ? surTrajet(ch, ax, az, a.cap || 0, along) : null; let p, mode;
       if (t && (t.sens > 0 || ch.croise(Math.round(t.s / 2.5)))) { // sur notre trajet : la courbe exacte de sa bande, dans son sens
-        const voie = t.sens > 0 ? ch : this.retour; let s = t.sens > 0 ? t.s : ch.fin - t.s; if (q.sens === t.sens && Math.abs(s - q.d) < 60) s = q.d + (s - q.d) * k;
-        const o = voie.pose(s); q.d = s; q.sens = mode = t.sens; p = { x: o.x, z: o.z, cap: Math.atan2(o.ux, -o.uz) / RAD };
+        const voie = t.sens > 0 ? ch : this.retour; let s = t.sens > 0 ? t.s : ch.fin - t.s; const suite = q.sens === t.sens && q.d != null ? q.d + (a.vitesse || 0) * dt : 0; if (suite && Math.abs(s - suite) < 60) s = suite + (s - suite) * k;
+        q.d = q.vu = s; q.sens = mode = t.sens; let o;
+        if (mode > 0) { const m = passage((q.pa = q.pa || {}), s - along, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), j = Math.round(along / 2.5), l = ch.nb[j] > 1 ? ch.largeur(j) : 2.9; q.vu = along + m.da; o = ch.pose(q.vu); o.x += o.uz * m.g * l; o.z -= o.ux * m.g * l; notre = Math.max(notre, m.n * l); } else o = voie.pose(s);
+        p = { x: o.x, z: o.z, cap: Math.atan2(o.ux, -o.uz) / RAD };
       } else { // ailleurs : la bande de droite de la rue où elle roule ; à l'arrêt loin d'une rue, elle reste où elle est
         q.sens = 0; mode = 0; const s = this.segProche(ax, az, a.vitesse > 1 ? 13 : 5, a.cap); let cap = a.cap || 0;
         if (s) { cap = Math.abs(angle(s.cap, cap)) > 90 ? s.cap + 180 : s.cap; ax = s.x + Math.cos(cap * RAD) * s.dec; az = s.z + Math.sin(cap * RAD) * s.dec; }
         const l = q.l && Math.hypot(q.l[0] - ax, q.l[1] - az) < 60 ? q.l : [ax, az, cap]; l[0] += (ax - l[0]) * k; l[1] += (az - l[1]) * k; l[2] += angle(l[2], cap) * k; q.l = l; p = { x: l[0], z: l[1], cap: l[2] };
       }
       if (mode) q.l = null;
+      else { // sans trajet commun, dans la même rue et le même sens : on dépasse aussi à côté
+        const c = moi.cap * RAD, f = (p.x - x) * Math.sin(c) - (p.z - z) * Math.cos(c), l = (p.x - x) * Math.cos(c) + (p.z - z) * Math.sin(c) - (this.ecartMoi || 0);
+        if (Math.abs(angle(moi.cap, p.cap)) < 30 && Math.abs(l) < 4 && Math.abs(f) < 60) { const m = passage((q.pa = q.pa || {}), f, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), g = (p.cap || 0) * RAD; p.x += Math.sin(c) * (m.da - f) - Math.cos(g) * m.g * 2.9; p.z -= Math.cos(c) * (m.da - f) + Math.sin(g) * m.g * 2.9; notre = Math.max(notre, m.n * 2.9); }
+      }
       // Passage d'une façon de la placer à l'autre : elle glisse, elle ne saute pas
       if (avant && q.mode !== mode) { const e = [avant[0] - p.x, avant[1] - p.z]; q.e = Math.hypot(...e) < 25 ? e : null; } q.mode = mode;
       if (q.e) { q.e[0] *= 1 - k; q.e[1] *= 1 - k; p.x += q.e[0]; p.z += q.e[1]; }
-      ecarte(p, moi, (q.pres = q.pres || {})); q.p = [p.x, p.z, p.cap];
+      q.pres = q.pres || {}; q.pres.cotes = q.pa && (q.pa.g > 0.6 || q.pa.n > 0.6); ecarte(p, moi, q.pres); q.p = [p.x, p.z, p.cap];
       const dist = Math.hypot(q.p[0] - x, q.p[1] - z), vis = dist < 480 && (!this.dansTunnel || q.sens > 0); q.G.visible = vis && Math.hypot(q.p[0] - this.cam.position.x, q.p[1] - this.cam.position.z) > 3.4; q.s.visible = vis; q.G.position.set(q.p[0], 0, q.p[1]); q.G.rotation.y = -q.p[2] * RAD; animateCar(q.G, { speed: a.vitesse || 0, turnRate: 0, night: nuit > 0.5, dt });
       const h = q.h * clamp(dist / 13, 1, 22); q.s.scale.set(h * q.r, h, 1); q.s.position.set(q.p[0], 2.3 + h * 0.7, q.p[1]); q.dist = dist;
       const f = a.salut && Date.now() - a.salut < 2600; if (q.G.userData.beam) q.G.userData.beam.material.opacity = f ? (Math.sin(performance.now() / 70) > 0 ? 0.9 : 0) : nuit > 0.5 ? 0.3 : 0;
     }
+    this.ecartVoulu = notre;
   }
   image() { this.rendu.render(this.scene, this.cam); }
   mesure(dt) { // baisse la finesse si le téléphone ne suit pas, la remonte ensuite

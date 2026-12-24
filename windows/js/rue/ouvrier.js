@@ -29,7 +29,7 @@ function bandes(li, cls, un, ramp, connu, long, place) {
   let lb = b[0], nb = un ? b[1] : b[2], bau = ramp ? 0 : b[3];
   if (un && !voie && long < 60) nb = 1; // courte branche autour d'un îlot
   if (ramp) nb = 1;
-  if (connu) nb = Math.max(1, Math.min(4, connu));
+  if (connu) nb = Math.max(1, Math.min(6, connu));
   if (un && nb === 1) lb = ramp ? 4 : 3.5;
   const md = voie && !ramp ? 0.55 : 0.35, na = un ? 0 : nb; let n = nb + na, w = (n * lb + 2 * md + bau) / 2;
   const max = Math.max(1.5, place);
@@ -43,11 +43,33 @@ function bandes(li, cls, un, ramp, connu, long, place) {
 }
 // Bandes connues le long du trajet (Valhalla) : Float32Array de cinq valeurs par tronçon, x0 z0 x1 z1 n
 let trajetVoies = null;
-function nbVoies(p) {
+// Bandes du trajet à cet endroit ; oppose : on cherche l'autre chaussée d'une route à terre-plein, qui longe le trajet en sens inverse
+function voiesEn(x, z, ux, uz, oppose) {
+  let d = oppose ? 45 : 5, n = 0;
+  trajetVoies.autour(x, z, d, (s) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, c = ((s[2] - s[0]) * ux + (s[3] - s[1]) * uz) / L; if (oppose ? c > -0.9 : Math.abs(c) < 0.8) return; const e = dSeg(x, z, s[0], s[1], s[2], s[3]); if (e < d) { d = e; n = s[4]; } });
+  return n;
+}
+function nbVoies(p, separee) {
   if (!trajetVoies) return 0;
-  const c = [0, 0, 0, 0, 0, 0, 0, 0, 0]; let vus = 0;
-  parcours(p, 14, 7, (x, z, ux, uz) => { let d = 5, n = 0; trajetVoies.autour(x, z, 5, (s) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1; if (Math.abs(((s[2] - s[0]) * ux + (s[3] - s[1]) * uz) / L) < 0.8) return; const e = dSeg(x, z, s[0], s[1], s[2], s[3]); if (e < d) { d = e; n = s[4]; } }); if (n) { c[Math.min(8, n)]++; vus++; } });
-  return vus < 2 ? 0 : c.findIndex((k) => k >= vus * 0.35); // le plus petit nombre courant : les bandes en plus ne servent souvent qu'à tourner
+  for (const oppose of separee ? [false, true] : [false]) {
+    const c = [0, 0, 0, 0, 0, 0, 0, 0, 0]; let vus = 0;
+    parcours(p, 14, 7, (x, z, ux, uz) => { const n = voiesEn(x, z, ux, uz, oppose); if (n) { c[Math.min(8, n)]++; vus++; } });
+    if (vus > 1) return c.findIndex((k) => k >= vus * 0.35); // le plus petit nombre courant : les bandes en plus ne servent souvent qu'à tourner
+  }
+  return 0;
+}
+// Une grande route change de nombre de bandes en chemin : un morceau par nombre, s'il dure au moins 70 mètres
+const PAS_VOIES = 14;
+function parVoies(p, separee) {
+  const v = []; if (!trajetVoies) return [p]; parcours(p, PAS_VOIES, 0, (x, z, ux, uz) => v.push(voiesEn(x, z, ux, uz, false) || (separee ? voiesEn(x, z, ux, uz, true) : 0)));
+  const runs = []; for (const n of v) { const d = runs[runs.length - 1]; if (d && (d.n === n || !n)) d.c++; else runs.push({ n, c: 1 }); }
+  for (let i; runs.length > 1 && (i = runs.findIndex((q) => q.c < 5 || !q.n)) >= 0;) { const g = runs[i - 1], d = runs[i + 1], a = !g ? d : !d ? g : g.n < d.n ? g : d; a.c += runs[i].c; runs.splice(i, 1); for (let j = runs.length - 1; j > 0; j--) if (runs[j].n === runs[j - 1].n) { runs[j - 1].c += runs[j].c; runs.splice(j, 1); } }
+  if (runs.length < 2) return [p];
+  const o = []; let reste = p; for (const u of runs.slice(0, -1)) { const [a, b] = coupeLigne(reste, u.c * PAS_VOIES); if (!b) break; o.push(a); reste = b; } o.push(reste); return o;
+}
+function coupeLigne(p, d) { // deux morceaux, coupés à d mètres du début
+  let s = 0; for (let i = 2; i < p.length; i += 2) { const L = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); if (s + L > d) { const t = Math.max(0.02, Math.min(0.98, (d - s) / L)), x = p[i - 2] + (p[i] - p[i - 2]) * t, z = p[i - 1] + (p[i + 1] - p[i - 1]) * t; return [[...p.slice(0, i), x, z], [x, z, ...p.slice(i)]]; } s += L; }
+  return [p, null];
 }
 const longueur = (p) => { let L = 0; for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return L; };
 const tourne = (p) => { let t = 0; for (let i = 4; i < p.length; i += 2) { const a = Math.atan2(p[i - 1] - p[i - 3], p[i - 2] - p[i - 4]), b = Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]); let d = Math.abs(b - a); if (d > Math.PI) d = 2 * Math.PI - d; t += d; } return t; }; // somme des virages, en radians
@@ -184,26 +206,32 @@ function prepare(tx, ty, octets) {
       let p = nettoie(conv(g, f.e));
       if (p.length < 4) continue;
       if (f.p.oneway === -1) p = retourne(p); // le tracé suit toujours le sens de circulation
-      const LT = longueur(p), tunnel = sousTerre && LT > 35, li = { p, LT, cls, marche: cls === 'path' && f.p.subclass === 'footway' || zone, w: w / 2, un, rail, tram, pieton, zone, tunnel, ramp: !!f.p.ramp, pont: f.p.brunnel === 'bridge', non: f.p.surface === 'unpaved' };
-      if (!rail && !tunnel) {
-        const s = []; let urbain = 0, nb = 0;
-        parcours(p, 9, 4, (x, z) => { const d = T.libre(x, z, 14); s.push(d); nb++; if (d < 13) urbain++; });
-        s.sort((a, b) => a - b);
-        const c = s.length ? s[Math.floor(s.length * 0.2)] : 14;
-        li.urbain = nb ? urbain / nb : 0;
-        li.c = c;
-        if (pieton) li.w = Math.max(0.8, Math.min(li.w, c)); else if (w) li.w = Math.max(1.5, Math.min(li.w, c - 0.75)); else bandes(li, cls, un, f.p.ramp, nbVoies(p), LT, li.urbain > 0.2 ? c - 0.75 : 99);
-        const trot = !pieton && li.urbain > 0.25 && !/motorway|trunk|service|track/.test(cls);
-        li.tr = trot ? Math.max(0.6, c < 6.5 ? c - li.w + 0.4 : 1.9) : 0;
-        // Bandes de stationnement, seulement s'il reste la place entre la chaussée et les façades
-        const ou = trot && LT > 34 && !(un && LT / (tourne(p) || 0.01) < 45) && // jamais sur un rond-point
-          /minor|tertiary/.test(cls) && c > li.w + 3.4;
-        li.pd = ou ? 2.05 : 0; li.pg = ou && hasard(Math.round(p[0] * 3), Math.round(p[1] * 3)) < (un ? 0.7 : 0.5) ? 2.05 : 0;
-      } else { li.urbain = 0; if (!rail && !pieton && !w) bandes(li, cls, un, f.p.ramp, nbVoies(p), LT, 99); }
-      T.routes.push(li);
-      for (let i = 2; i < p.length; i += 2) {
-        const seg = [p[i - 2], p[i - 1], p[i], p[i + 1], li];
-        if (!tunnel || !rail) gR.ajoute(Math.min(p[i], p[i - 2]), Math.min(p[i + 1], p[i - 1]), Math.max(p[i], p[i - 2]), Math.max(p[i + 1], p[i - 1]), seg);
+      const grande = /motorway|trunk|primary|secondary/.test(cls), separee = grande && un && !f.p.ramp;
+      let avant = null;
+      for (p of grande && !f.p.ramp ? parVoies(p, separee) : [p]) {
+        const LT = longueur(p), tunnel = sousTerre && LT > 35, li = { p, LT, cls, marche: cls === 'path' && f.p.subclass === 'footway' || zone, w: w / 2, un, rail, tram, pieton, zone, tunnel, ramp: !!f.p.ramp, pont: f.p.brunnel === 'bridge', non: f.p.surface === 'unpaved' };
+        if (!rail && !tunnel) {
+          const s = []; let urbain = 0, nb = 0;
+          parcours(p, 9, 4, (x, z) => { const d = T.libre(x, z, 14); s.push(d); nb++; if (d < 13) urbain++; });
+          s.sort((a, b) => a - b);
+          const c = s.length ? s[Math.floor(s.length * 0.2)] : 14;
+          li.urbain = nb ? urbain / nb : 0;
+          li.c = c;
+          if (pieton) li.w = Math.max(0.8, Math.min(li.w, c)); else if (w) li.w = Math.max(1.5, Math.min(li.w, c - 0.75)); else bandes(li, cls, un, f.p.ramp, nbVoies(p, separee), LT, li.urbain > 0.2 ? c - 0.75 : 99);
+          const trot = !pieton && li.urbain > 0.25 && !/motorway|trunk|service|track/.test(cls);
+          li.tr = trot ? Math.max(0.6, c < 6.5 ? c - li.w + 0.4 : 1.9) : 0;
+          // Bandes de stationnement, seulement s'il reste la place entre la chaussée et les façades
+          const ou = trot && LT > 34 && !(un && LT / (tourne(p) || 0.01) < 45) && // jamais sur un rond-point
+            /minor|tertiary/.test(cls) && c > li.w + 3.4;
+          li.pd = ou ? 2.05 : 0; li.pg = ou && hasard(Math.round(p[0] * 3), Math.round(p[1] * 3)) < (un ? 0.7 : 0.5) ? 2.05 : 0;
+        } else { li.urbain = 0; if (!rail && !pieton && !w) bandes(li, cls, un, f.p.ramp, nbVoies(p, separee), LT, 99); }
+        T.routes.push(li);
+        for (let i = 2; i < p.length; i += 2) {
+          const seg = [p[i - 2], p[i - 1], p[i], p[i + 1], li];
+          if (!tunnel || !rail) gR.ajoute(Math.min(p[i], p[i - 2]), Math.min(p[i + 1], p[i - 1]), Math.max(p[i], p[i - 2]), Math.max(p[i + 1], p[i - 1]), seg);
+        }
+        if (avant && Math.abs(avant.w - li.w) > 0.5) { if (avant.w < li.w) avant.apres = li.w; else li.avant = avant.w; } // la chaussée s'élargit ou se resserre en biseau
+        avant = li;
       }
     }
   }
@@ -556,6 +584,12 @@ function glissieres(T, l, ici, B) {
   }
 }
 
+// Du bitume en plus sur soixante mètres, là où une bande commence ou finit
+function biseau(l, p, large, ici, route) {
+  const [a] = coupeLigne(p, 60), e = decoupe(a, 6), g = [], d = []; let s = 0; for (let i = 0; i < e.length; i += 2) { if (i) s += Math.hypot(e[i] - e[i - 2], e[i + 1] - e[i - 1]); const w = l.w + (large - l.w) * Math.max(0, 1 - s / 60); g.push(-w); d.push(w); }
+  ruban(e, g, d, SOL.bitume, ici, route, false);
+}
+
 function cellule(T, ci, cj) {
   const dx = (T.X1 - T.X0) / DIV, dz = (T.Z1 - T.Z0) / DIV, x0 = T.X0 + ci * dx, z0 = T.Z0 + cj * dz, x1 = x0 + dx, z1 = z0 + dz;
   const ici = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1;
@@ -586,6 +620,7 @@ function cellule(T, ci, cj) {
   for (const l of auto) { if (l.pd) ruban(l.d, l.w - 0.1, l.w + l.pd, SOL.bitume, ici, bas, false); if (l.pg) ruban(l.d, -l.w - l.pg, -l.w + 0.1, SOL.bitume, ici, bas, false); }
   auto.sort((a, b) => (rang[a.cls] ?? 3) - (rang[b.cls] ?? 3));
   for (const l of auto) ruban(l.d, -l.w, l.w, l.non || l.cls === 'track' ? SOL.terre : l.zone ? SOL.paves : l.pieton ? SOL.sentier : SOL.bitume, ici, route, true);
+  for (const l of auto) { if (l.avant) biseau(l, l.p, l.avant, ici, route); if (l.apres) biseau(l, retourne(l.p), l.apres, ici, route); }
   for (const l of R) if (l.rail && !l.tunnel) { if (!l.tram) ruban(l.d, -1.7, 1.7, SOL.gravier, ici, route, false); ruban(l.d, -0.78, -0.68, SOL.metal, ici, traits, false); ruban(l.d, 0.68, 0.78, SOL.metal, ici, traits, false); }
   for (const l of auto) {
     if (l.pieton || /service|track/.test(l.cls)) continue;
@@ -622,7 +657,7 @@ function cellule(T, ci, cj) {
     for (let o = -r.w + 0.55; o <= r.w - 0.5; o += 1) { const ax = x - uz * o, az = z + ux * o, e = 0.25, m = 1.5; traits.quad(ax - ux * m - uz * -e, az - uz * m + ux * -e, ax + ux * m - uz * -e, az + uz * m + ux * -e, ax + ux * m - uz * e, az + uz * m + ux * e, ax - ux * m - uz * e, az - uz * m + ux * e, SOL.blanc); }
   });
   // Tronçons pour savoir sur quelle rue on roule
-  for (const l of R) { if (l.eau || l.rail || (l.pieton && !l.zone)) continue; const p = l.d; for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2, mz = (p[i + 1] + p[i - 1]) / 2; if (ici(mx, mz)) segs.push(p[i - 2], p[i - 1], p[i], p[i + 1], l.w, l.un ? 1 : 0, T.nomEn(mx, mz), l.tunnel ? 1 : 0, l.dec || 0, l.gau || 0); } }
+  for (const l of R) { if (l.eau || l.rail || (l.pieton && !l.zone)) continue; const p = l.d; for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2, mz = (p[i + 1] + p[i - 1]) / 2; if (ici(mx, mz)) segs.push(p[i - 2], p[i - 1], p[i], p[i + 1], l.w, l.un ? 1 : 0, T.nomEn(mx, mz), l.tunnel ? 1 : 0, l.dec || 0, l.gau || 0, l.nb || 1); } }
   const poi = T.poi.filter((p) => ici(p.x, p.z) && p.r < 30);
   return { cle: `${T.tx}/${T.ty}/${ci}/${cj}`, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(dx, dz) / 2, bat: B.fini(), fond: fond.fini(), bas: bas.fini(), route: route.fini(), traits: traits.fini(), arbres: new Float32Array(arbres), lampes: new Float32Array(lampes), autos: new Float32Array(autos), segs: new Float32Array(segs), noms: T.noms, poi };
 }

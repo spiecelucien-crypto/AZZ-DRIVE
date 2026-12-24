@@ -10,7 +10,7 @@ export class Chemin {
     this.ecart = ecart;
     this.P = P; this.cum = cum; this.fin = cum[cum.length - 1]; this.gauches = gauches; this.ou = ou;
     const n = (this.n = Math.ceil(this.fin / PAS) + 1);
-    this.dec = new Float32Array(n).fill(TROU); this.gau = new Float32Array(n); this.un = new Int8Array(n).fill(-1); this.X = new Float32Array(n).fill(NaN); this.Z = new Float32Array(n); this.B = new Map(); this.M = new Map(); this.version = 0;
+    this.dec = new Float32Array(n).fill(TROU); this.gau = new Float32Array(n); this.nb = new Uint8Array(n).fill(1); this.un = new Int8Array(n).fill(-1); this.X = new Float32Array(n).fill(NaN); this.Z = new Float32Array(n); this.B = new Map(); this.M = new Map(); this.version = 0;
   }
   // Le décor a changé : on garde les places connues, on recalcule les courbes
   rafraichit(tout) { this.version++; this.X.fill(NaN); if (tout) { this.dec.fill(TROU); this.un.fill(-1); } }
@@ -23,7 +23,7 @@ export class Chemin {
   }
   place(k) {
     k = Math.max(0, Math.min(this.n - 1, k));
-    if (this.dec[k] === TROU) { const b = this.base(k), s = this.ou(b[0], b[1], (Math.atan2(b[2], -b[3]) * 180) / Math.PI, k * PAS); if (!s) return null; let l = (s.z - b[1]) * b[2] - (s.x - b[0]) * b[3]; if (Math.abs(l) > this.ecart) l = 0; this.dec[k] = s.dec + l; this.gau[k] = s.gau + l; this.un[k] = s.un ? 1 : 0; }
+    if (this.dec[k] === TROU) { const b = this.base(k), s = this.ou(b[0], b[1], (Math.atan2(b[2], -b[3]) * 180) / Math.PI, k * PAS); if (!s) return null; let l = (s.z - b[1]) * b[2] - (s.x - b[0]) * b[3]; if (Math.abs(l) > this.ecart) l = 0; this.dec[k] = s.dec + l; this.gau[k] = s.gau + l; this.nb[k] = s.nb || 1; this.un[k] = s.un ? 1 : 0; }
     const s = k * PAS; let g = 0; for (const v of this.gauches) if (s > v - 120 && s < v + 60) g = Math.max(g, s < v ? adouci((s - v + 118) / 48) : 1 - adouci((s - v - 6) / 48));
     return this.dec[k] + (this.gau[k] - this.dec[k]) * g;
   }
@@ -35,7 +35,16 @@ export class Chemin {
     while (i < 20 && this.sens(k - i) === 1 && k - i > 0) i++; while (j < 20 && this.sens(k + j) === 1 && k + j < this.n - 1) j++;
     return i + j < 20 && this.sens(k - i) === 0 && this.sens(k + j) === 0;
   }
-  decal(k) { let t = 0, n = 0; for (let i = -4; i <= 4; i++) { const p = this.place(k + i); if (p !== null) { t += p; n++; } } return n ? t / n : 0; }
+  largeur(k) { return this.nb[k] > 1 ? (this.dec[k] - this.gau[k]) / (this.nb[k] - 1) : 0; } // d'une bande, quand il y en a plusieurs dans notre sens
+  // Demi-longueur du lissage, en pas : à 120 km/h, une bande de plus ou de moins se prend en douceur
+  etale(k) { let r = 0; for (let i = -10; i <= 10; i += 5) { const j = Math.max(0, Math.min(this.n - 1, k + i)); if (this.un[j] === 1 && this.largeur(j) > 3.3) r++; } return 4 + Math.round(r * 1.6); }
+  decal(k) { let t = 0, n = 0; for (let e = this.etale(k), i = -e; i <= e; i++) { const p = this.place(k + i); if (p !== null) { t += p; n++; } } return n ? t / n : 0; }
+  // De notre place à la bande b, en mètres vers la gauche (0 : la plus à droite) ; b peut tomber entre deux bandes
+  versBande(k, b) {
+    let t = 0, n = 0; for (let i = -4; i <= 4; i++) { const j = Math.max(0, Math.min(this.n - 1, k + i)), p = this.place(j); if (p !== null) { t += p - this.dec[j] + Math.min(b, this.nb[j] - 1) * this.largeur(j); n++; } } return n ? t / n : 0;
+  }
+  // Sur combien de mètres la bande b reste-t-elle libre devant s ? Elle s'arrête là où la route se resserre ou quand nous passons à gauche pour tourner
+  libre(s, b, max) { for (let k = Math.max(0, Math.floor(s / PAS)), f = Math.min(this.n - 1, Math.ceil((s + max) / PAS)); k <= f; k += 2) { const p = this.place(k); if (p !== null && (this.nb[k] <= b || Math.abs(p - this.dec[k]) > 0.3)) return Math.max(0, k * PAS - s); } return max; }
   milieu(k) { // axe de la rue, moyenne sur vingt mètres : la courbe d'un vrai virage, la même dans les deux sens
     k = Math.max(0, Math.min(this.n - 1, k)); let m = this.M.get(k); if (m) return m; let x = 0, z = 0, w = 0;
     for (let i = -4; i <= 4; i++) { const b = this.base(Math.max(0, Math.min(this.n - 1, k + i))), q = 5 - Math.abs(i); x += b[0] * q; z += b[1] * q; w += q; }
@@ -45,6 +54,11 @@ export class Chemin {
     k = Math.max(0, Math.min(this.n - 1, k));
     if (Number.isNaN(this.X[k])) { const m = this.milieu(k), a = this.milieu(k - 1), b = this.milieu(k + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = this.decal(k); this.X[k] = m[0] - ((b[1] - a[1]) / L) * d; this.Z[k] = m[1] + ((b[0] - a[0]) / L) * d; }
     return k;
+  }
+  // La même route suivie dans la bande b ; à 0, on suit notre propre ligne
+  bande(s, b) {
+    const p = this.pose(s), u = Math.max(0, Math.min(this.n - 1.001, s / PAS)), k = Math.floor(u), q = Math.min(1, b), a = q * this.versBande(k, Math.max(1, b)), c = q * this.versBande(k + 1, Math.max(1, b)), g = a + (c - a) * (u - k), e = (c - a) / PAS, x = p.ux + p.uz * e, z = p.uz - p.ux * e, L = Math.hypot(x, z);
+    return { x: p.x + p.uz * g, z: p.z - p.ux * g, ux: x / L, uz: z / L };
   }
   // Position et cap à s mètres du départ
   pose(s) {

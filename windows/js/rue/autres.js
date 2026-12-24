@@ -1,7 +1,7 @@
 // Les autres voitures : amis sur la route et circulation de la simulation.
-// Chacune roule dans la bande de droite de son propre sens, et deux voitures ne se touchent jamais à l'écran.
+// Chacune roule dans une vraie bande de son propre sens, dépasse par la gauche, et deux voitures ne se touchent jamais à l'écran.
 import * as THREE from 'three';
-import { garees, TEINTES_AUTO } from './objets.js';
+import { garees, camionnettes, camions, TEINTES_AUTO } from './objets.js';
 
 const RAD = Math.PI / 180, PAS = 2.5, clamp = THREE.MathUtils.clamp;
 const ecartCap = (a, b) => ((b - a + 540) % 360) - 180;
@@ -30,7 +30,7 @@ export function ecarte(p, moi, memoire = {}) {
   if (A > 12 || Math.abs(la) > 9) { memoire.cote = 0; return p; }
   if (face < -0.3) { // en face : elle passe toujours à notre gauche
     const manque = la + LARGEUR; if (manque > 0) la -= manque * clamp((12 - A) / 5, 0, 1);
-  } else if (Math.abs(la) < LARGEUR && A < LONGUEUR) { // même sens, ou rue qui coupe la nôtre : elle reste devant ou derrière
+  } else if (Math.abs(la) < (memoire.cotes ? 1.95 : LARGEUR) && A < LONGUEUR) { // même sens, ou rue qui coupe la nôtre : elle reste devant ou derrière
     if (!memoire.cote) memoire.cote = al >= 0 ? 1 : -1; al = memoire.cote * LONGUEUR;
   }
   p.x = moi.x + fx * al + rx * la; p.z = moi.z + fz * al + rz * la;
@@ -41,51 +41,127 @@ export function ecarte(p, moi, memoire = {}) {
   return p;
 }
 
+// Un ami qui nous dépasse, ou que nous dépassons : celui qui dépasse se décale d'abord à gauche, passe à côté, puis se rabat.
+// m : mémoire de cet ami ; al : son avance sur nous en mètres ; vr : sa vitesse moins la nôtre ; arret : l'un des deux est à l'arrêt.
+// Remplit m.da (avance montrée), m.g (son écart à gauche, de 0 à 1) et m.n (le nôtre).
+const LIBRE = 7.2;
+export function passage(m, al, vr, arret, dt) {
+  if (!m.c || Math.abs(al) > 60 || Math.abs(al - m.da) > 45) { m.c = al < 0 ? -1 : 1; m.da = al; m.en = false; m.t = m.g = m.n = 0; }
+  const passe = !arret && (m.c < 0 ? al > 1 || (vr > 1.5 && al > -16) : al < -1 || (vr < -1.5 && al < 16));
+  m.t = passe ? m.t + dt : Math.max(0, m.t - 2 * dt); if (m.t > 0.35) m.en = true;
+  const qui = m.c < 0 ? 'g' : 'n', autre = m.c < 0 ? 'n' : 'g'; m[autre] = Math.max(0, m[autre] - dt / 1.2);
+  m[qui] = m.en ? Math.min(1, m[qui] + dt / 1.2) : Math.max(0, m[qui] - dt / 1.2);
+  const but = m.en && m[qui] > 0.92 ? al : m.c < 0 ? Math.min(al, -LIBRE) : Math.max(al, LIBRE), pas = (4 + Math.abs(vr) * 1.4) * dt;
+  m.da += clamp((but - m.da) * Math.min(1, dt * 5), -pas, pas);
+  if (m.en && m.da * m.c < -9) { m.c = -m.c; m.en = false; m.t = 0; } // passé : il se rabat
+  else if (m.en && !passe && m.t === 0 && al * m.c > 9 && m.da * m.c >= LIBRE) m.en = false; // il a renoncé
+  return m;
+}
+
 // Circulation d'exemple, seulement quand le trajet est simulé : en conduite réelle, l'écran ne montre que de vraies voitures.
-const MAX = 22;
+// Bande d'une voiture : 0, celle où nous roulons, puis 1, 2, 3 vers la gauche. vis : elle roule sur l'autre chaussée d'une autoroute.
+const MAX = 34, GENRES = [garees, camionnettes, camions], LONG = [4.2, 5.4, 12.5];
+const CAMIONS = [0xe9ebec, 0x2d4f86, 0xb8242b, 0xd8dadb, 0x3c6b4c, 0xe2a52c].map((c) => new THREE.Color(c));
 export class Trafic {
   constructor(scene, halo) {
-    this.l = []; this.m = garees(MAX); this.m.count = 0; this.m.frustumCulled = false; this.m.castShadow = true; scene.add(this.m);
+    this.l = []; this.m = GENRES.map((f) => { const m = f(MAX); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 6), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX * 6), 3)); g.setDrawRange(0, 0);
     this.feux = new THREE.Points(g, new THREE.PointsMaterial({ map: halo, vertexColors: true, size: 1.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.feux.frustumCulled = false; scene.add(this.feux);
     this.graine = 7;
   }
   hasard() { this.graine = (this.graine * 16807) % 2147483647; return this.graine / 2147483647; }
-  vide() { this.l.length = 0; this.m.count = 0; this.feux.geometry.setDrawRange(0, 0); this.pret = false; }
-  voit(v) { this.m.visible = this.feux.visible = v; }
+  vide() { this.l.length = 0; for (const m of this.m) m.count = 0; this.feux.geometry.setDrawRange(0, 0); this.pret = false; }
+  voit(v) { for (const m of [...this.m, this.feux]) m.visible = v; }
 
-  // R : la rue ; s : notre distance sur le trajet ; v : notre vitesse ; amis : [{ s, sens, v }]
-  avance(dt, R, s, v, moi, nuit, amis) {
+  // R : la rue ; s : notre distance sur le trajet ; v : notre vitesse ; amis : [{ s, sens, v, l }] ; notre : bande où nous sommes, 0 sauf si nous dépassons
+  avance(dt, R, s, v, moi, nuit, amis, notre = 0) {
     const ch = R.chemin, re = R.retour; if (!ch) return this.vide();
-    const face = this.l.filter((c) => c.sens < 0), devant = this.l.filter((c) => c.sens > 0);
-    // En face : seulement si toute la rue entre elle et nous est à double sens
-    if (!this.pret && R.complet) { this.pret = true; for (const d of [70, 150, 235, 330, 430]) this.enFace(R, s, s + d + this.hasard() * 30, amis); if (R.memeSens(s, s + 320) && ch.fin - s > 500) for (const d of [48, 140]) this.l.push(this.auto(1, s + d + this.hasard() * 20)); this.essai = 0; }
-    this.essai = (this.essai || 0) - dt;
-    if (this.pret && this.essai <= 0) {
-      this.essai = 1.2 + this.hasard() * 3.4;
-      if (face.length < 9) this.enFace(R, s, s + 400 + this.hasard() * 110, amis);
-      // Route à plusieurs bandes : on se fait dépasser par la gauche
-      if (v > 17 && devant.length < 7 && this.hasard() < 0.6 && R.plusieursBandes(s - 40, s + 130) && !devant.some((c) => Math.abs(c.s - s + 34) < 26)) { const c = this.auto(1, s - 34); c.double = true; c.v = v * 1.14 + 1; this.l.push(c); }
-    }
+    this.peuple(dt, R, ch, s, v, amis);
+    const meme = this.l.filter((c) => c.sens > 0), nous = { s, v, l: notre, b: notre, long: 4.2, nous: true }, copains = amis.filter((o) => o.sens > 0).map((o) => ({ ...o, b: o.l, long: 4.2, ami: true })), autour = [...meme, nous, ...copains];
     for (const c of this.l) {
-      const sens = c.sens, chemin = sens > 0 ? ch : re, u = sens > 0 ? c.s : ch.fin - c.s;
-      const p = chemin.pose(u), q = chemin.pose(u + 14), virage = Math.abs(ecartCap(Math.atan2(p.ux, -p.uz) / RAD, Math.atan2(q.ux, -q.uz) / RAD));
-      let but = (R.limite(c.s) / 3.6) * (c.double ? 1.1 : 0.84) * c.allure; if (virage > 12) but = Math.min(but, clamp(15 - virage * 0.17, 4.5, 13));
-      if (c.double) but = Math.max(but, v * 1.06 + 0.6); else if (sens > 0) but = Math.max(but, v + 0.4); // celles de devant ne se font jamais rattraper
-      // La distance avec la voiture qui précède
-      for (const o of this.l) if (o !== c && o.sens === sens && o.double === c.double) but = this.suit(but, (o.s - c.s) * sens, o.v);
-      if (sens < 0 && c.s - s < 160) but = Math.min(but, this.attend(ch, c, s, v, devant, amis));
-      for (const o of amis) if (o.sens === sens && !c.double) { but = this.suit(but, (o.s - c.s) * sens, o.v); if ((c.s - o.s) * sens > 0 && (c.s - o.s) * sens < 13) but = Math.max(but, o.v + 1); }
-      c.v += clamp(but - c.v, -5 * dt, 2.4 * dt); c.s += sens * c.v * dt;
-      if (sens > 0 && !c.double) c.s = Math.max(c.s, s + 9 + v * 0.35);
-      c.p = c.double ? this.aGauche(ch, c.s) : { x: p.x, z: p.z, cap: Math.atan2(p.ux, -p.uz) / RAD };
+      const lim = R.limite(c.s) / 3.6; let but;
+      if (c.sens > 0) but = this.memeSens(dt, ch, c, s, v, lim, autour);
+      else {
+        const u = ch.fin - c.s; but = lim * (c.vis ? 0.88 + 0.09 * c.b : 0.84) * c.allure; if (c.genre === 2) but = Math.min(but, 25);
+        const nb = c.vis ? (R.vis.pose(c.s - 70, c.b) || { nb: 9 }).nb : re.libre(u, c.b, 70) < 70 ? c.b : 9; if (c.b > nb - 1) c.b = Math.max(0, nb - 1);
+        if (!c.vis) but = Math.min(but, this.virage(re, u), c.s - s < 160 ? this.attend(ch, c, s, v, meme, amis) : 99);
+        for (const o of this.l) if (o !== c && o.sens < 0 && o.vis === c.vis && this.memeBande(c, o)) but = this.suit(but, c.s - o.s - (o.long + c.long) / 2 + 4.2, o.v);
+        if (!c.vis) for (const o of amis) if (o.sens < 0) but = this.suit(but, c.s - o.s, o.v);
+      }
+      c.pousse = c.vis ? 0 : this.poussee(c, amis);
+      but = Math.max(but, c.pousse); c.v += clamp(but - c.v, -5 * dt, 2.4 * dt); c.s += c.sens * c.v * dt;
+      if (c.sens > 0 && c.l < 0.7 && c.s > s && notre < 0.5) c.s = Math.max(c.s, s + 9 + v * 0.35); // jamais rattrapée
+      const avant = c.l; c.l += clamp(c.b - c.l, -0.45 * dt, 0.45 * dt);
+      const p = c.vis ? R.vis.pose(c.s, c.l) : c.sens > 0 ? ch.bande(c.s, c.l) : re.bande(ch.fin - c.s, c.l); if (!p) { c.fini = true; continue; }
+      c.p = { x: p.x, z: p.z, cap: Math.atan2(p.ux, -p.uz) / RAD - (dt > 0.001 ? Math.atan(((c.l - avant) / dt) * 3.4 / Math.max(6, c.v)) / RAD : 0) };
     }
+    this.l = this.l.filter((c) => !c.fini && (c.sens < 0 ? c.s > s - 40 : c.s > s - 70 && c.s < s + 470 && c.s < ch.fin - 4));
     for (const c of this.l) {
-      if (c.sens < 0) for (const o of devant) if (Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 6.5) ecarte(c.p, o.p);
+      if (c.vis) continue;
+      if (c.sens < 0) for (const o of meme) if (o.p && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 6.5) ecarte(c.p, o.p);
       ecarte(c.p, moi, c);
     }
-    this.l = this.l.filter((c) => (c.sens < 0 ? c.s > s - 40 : c.s > s - 45 && c.s < s + 470 && c.s < ch.fin - 4));
     this.dessine(nuit);
+  }
+
+  // Dans notre sens : chacune garde ses distances, dépasse par la gauche s'il y a la place et se rabat ensuite. Rend la vitesse voulue.
+  memeSens(dt, ch, c, s, v, lim, autour) {
+    const devant = c.s > s; let but = lim * (c.b ? 1 + 0.06 * c.b : c.double ? 1.02 : 0.84) * c.allure;
+    if (c.b || c.double) but = Math.max(but, v * 1.05 + 0.8 + c.b * 1.6); else if (devant) but = Math.max(but, v + 0.4);
+    but = Math.min(but, Math.max(this.virage(ch, c.s), devant ? v + 0.4 : 0));
+    let lent = null; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = o.s - c.s - (o.long + c.long) / 2 + 4.2; if (e < 45 && o.v < but - 1) lent = o; but = this.suit(but, e, o.v); }
+    c.pause = (c.pause || 0) - dt;
+    if (c.b > 0) {
+      const portee = 70 + c.v * 4, reste = ch.libre(c.s, c.b, portee), voisines = this.genent(c, c.b - 1, autour), pret = Math.abs(c.l - c.b) < 0.5;
+      if (reste < portee) { // sa bande s'arrête bientôt : elle le montre, prend ses distances, puis se rabat quand la place y est
+        c.veut = c.b - 1; if (!voisines.length && pret) { c.b--; c.veut = -1; }
+        for (const o of voisines) if (o.s > c.s) { if (!devant) but = this.suit(but, o.s - c.s, o.v); } else if (o.nous || o.ami || devant) but = Math.max(but, o.v + 4);
+        if (!devant) but = Math.min(but, Math.sqrt(6 * Math.max(0, reste - 14)));
+      } else { c.veut = -1; if (c.pause < 0 && devant && c.s - s > c.rentre && pret && !voisines.length) { c.b--; c.pause = 5; } }
+    } else if (lent && c.double && c.pause < 0 && devant && ch.libre(c.s, 1, 260) >= 260 && !this.genent(c, 1, autour).length) { c.b = 1; c.pause = 5; }
+    for (const o of autour) if (o !== c && o.veut === c.b) { // on laisse entrer celle dont la bande s'arrête
+      if (devant) { if (o.s < c.s + 1 && c.s - o.s < 25) but = Math.max(but, o.v + 2.5); } else if (o.s > c.s - 1 && o.s - c.s < 30) but = this.suit(but, Math.max(0.1, o.s - c.s), o.v);
+    }
+    return but;
+  }
+  // Un ami arrive derrière, on ne peut pas le ralentir : elle avance, et celles de devant aussi. Rend la vitesse à tenir, 0 si personne ne pousse.
+  poussee(c, amis) {
+    let p = 0; const derriere = (o) => { const e = (c.s - o.s) * c.sens; return o !== c && o.sens === c.sens && e > 0 && e < 13; };
+    for (const o of amis) if (derriere(o) && Math.abs(c.l - o.l) < 0.72) p = Math.max(p, o.v + 1);
+    for (const o of this.l) if (!o.vis && o.pousse && derriere(o) && this.memeBande(c, o)) p = Math.max(p, o.pousse);
+    return p;
+  }
+  memeBande(c, o) { return Math.abs(c.l - o.l) < 0.72 || Math.abs(c.b - o.l) < 0.5 || Math.abs(c.l - o.b) < 0.5; }
+  // Celles qui empêchent de passer dans la bande b
+  genent(c, b, autour) {
+    return autour.filter((o) => { if (o === c || (Math.abs(o.l - b) > 0.6 && Math.abs(o.b - b) > 0.4)) return false; const e = o.s - c.s, suivante = e < 0 ? o.v : c.v, rapproche = suivante - (e < 0 ? c.v : o.v); return Math.abs(e) < 10 + (o.long + c.long) / 2 - 4.2 + suivante * 0.33 + Math.max(0, rapproche) * 1.6; });
+  }
+  virage(chemin, u) { const p = chemin.pose(u), q = chemin.pose(u + 14), a = Math.abs(ecartCap(Math.atan2(p.ux, -p.uz) / RAD, Math.atan2(q.ux, -q.uz) / RAD)); return a > 12 ? clamp(15 - a * 0.17, 4.5, 13) : 99; }
+
+  // De nouvelles voitures apparaissent au loin ou derrière nous, là où elles ont vraiment la place
+  peuple(dt, R, ch, s, v, amis) {
+    if (!this.pret && R.complet) {
+      this.pret = true; this.essai = 0; for (const d of [70, 150, 235, 330, 430]) this.enFace(R, s, s + d + this.hasard() * 30, amis);
+      if (R.memeSens(s, s + 320) && ch.fin - s > 500) { for (const d of [48, 140]) this.ajoute(this.auto(1, s + d + this.hasard() * 20)); for (const d of [26, 85, 150, 240]) this.double(R, ch, s, s + d + this.hasard() * 25, v); }
+      for (let d = 20; d < 470;) { d += this.vide1(R, s + d); this.autreChaussee(R, s + d); }
+    }
+    if (!this.pret) return;
+    let loin = 0; for (const c of this.l) if (c.vis) loin = Math.max(loin, c.s); if (s + 480 - loin > (this.trou || 40)) { this.trou = this.vide1(R, s + 480); this.autreChaussee(R, s + 480); }
+    this.essai -= dt; if (this.essai > 0) return; this.essai = 0.9 + this.hasard() * 3;
+    if (this.l.filter((c) => c.sens < 0 && !c.vis).length < 9) this.enFace(R, s, s + 400 + this.hasard() * 110, amis);
+    if (v > 8 && this.l.filter((c) => c.sens > 0).length < 10) this.double(R, ch, s, s - 40 - this.hasard() * 12, v);
+  }
+  vide1(R, s) { const a = this.hasard(); return 9 + (R.limite(s) / 3.6) * (0.5 + 2.6 * a * a); } // mètres jusqu'à la suivante, tous genres de circulation confondus
+  ajoute(c) { if (this.l.length < MAX) this.l.push(c); }
+  double(R, ch, s, ou, v) {
+    if (!R.memeSens(Math.min(s, ou) - 6, s + 130)) return; const nb = ch.nb[clamp(Math.round(ou / PAS), 0, ch.n - 1)]; if (nb < 2) return;
+    const b = 1 + Math.floor(this.hasard() * (nb - 1)), c = this.auto(1, ou); if (ch.libre(ou, b, 60 + v * 5) < 60 + v * 5) return;
+    c.double = true; c.b = c.l = b; c.v = v * 1.08 + 1 + b * 1.6; c.rentre = 35 + this.hasard() * 160; if (this.l.some((o) => o.sens > 0 && this.memeBande(c, o) && Math.abs(o.s - ou) < 16 + v * 0.35)) return; this.ajoute(c);
+  }
+  autreChaussee(R, ou) {
+    const p = R.vis.pose(ou, 0); if (!p) return; const r = this.hasard(), c = this.auto(-1, ou); c.vis = true; c.b = c.l = Math.min(p.nb - 1, r < 0.5 ? 0 : r < 0.85 ? 1 : 2 + Math.floor(this.hasard() * 2));
+    if (!c.b && R.limite(ou) > 80 && this.hasard() < 0.4) { c.genre = 2; c.long = LONG[2]; c.taille = 1; c.teinte = CAMIONS[Math.floor(this.hasard() * CAMIONS.length)]; } c.v = (R.limite(ou) / 3.6) * 0.85; if (c.genre === 2) c.v = Math.min(c.v, 25);
+    if (!this.l.some((o) => o.vis && this.memeBande(c, o) && Math.abs(o.s - ou) < 14 + (o.long + c.long) / 2)) this.ajoute(c);
   }
   // Virage serré : celle d'en face laisse passer avant de s'y engager. Rend la vitesse à ne pas dépasser.
   attend(ch, c, s, v, devant, amis) {
@@ -97,22 +173,19 @@ export class Trafic {
     }
     return 99;
   }
-  suit(but, ecart, v) { return ecart > 0 && ecart < 9 + v * 1.1 ? Math.min(but, Math.max(0, v - (ecart < 9 ? 2 : 0))) : but; }
-  auto(sens, s) { return { sens, s, v: 9, allure: 0.92 + this.hasard() * 0.16, double: false, teinte: TEINTES_AUTO[Math.floor(this.hasard() * TEINTES_AUTO.length)], taille: 0.95 + this.hasard() * 0.11 }; }
+  suit(but, ecart, v) { return ecart > 0 ? Math.min(but, Math.max(0, v + (ecart - 7 - 0.8 * v) * 0.4)) : but; } // freine en douceur jusqu'à sept mètres plus 0,8 seconde
+  auto(sens, s) { const genre = this.hasard() < 0.16 ? 1 : 0; return { sens, s, v: 9, b: 0, l: 0, vis: false, genre, long: LONG[genre], allure: 0.92 + this.hasard() * 0.16, double: false, teinte: TEINTES_AUTO[genre ? 3 + Math.floor(this.hasard() * 3) : Math.floor(this.hasard() * TEINTES_AUTO.length)], taille: genre ? 1 : 0.95 + this.hasard() * 0.11 }; }
   enFace(R, s, ou, amis) {
     if (ou > R.chemin.fin - 6 || !R.doubleSens(s, ou)) return;
-    if (this.l.some((c) => c.sens < 0 && Math.abs(c.s - ou) < 32) || amis.some((o) => o.sens < 0 && Math.abs(o.s - ou) < 36)) return;
-    this.l.push(this.auto(-1, ou));
-  }
-  aGauche(ch, s) { // même courbe que la nôtre, une bande plus à gauche
-    const p = ch.pose(s), k = clamp(Math.round(s / PAS), 0, ch.n - 1); ch.place(k); const g = Math.max(0, ch.dec[k] - ch.gau[k]); return { x: p.x + p.uz * g, z: p.z - p.ux * g, cap: Math.atan2(p.ux, -p.uz) / RAD };
+    if (this.l.some((c) => c.sens < 0 && !c.vis && Math.abs(c.s - ou) < 32) || amis.some((o) => o.sens < 0 && Math.abs(o.s - ou) < 36)) return;
+    const c = this.auto(-1, ou), re = R.retour, u = R.chemin.fin - ou; if (re.nb[clamp(Math.round(u / PAS), 0, re.n - 1)] > 1 && re.libre(u, 1, 200) >= 200 && this.hasard() < 0.4) c.b = c.l = 1; this.ajoute(c);
   }
   dessine(nuit) {
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), po = this.feux.geometry.attributes.position, co = this.feux.geometry.attributes.color; const n = Math.min(MAX, this.l.length);
-    for (let i = 0; i < n; i++) {
-      const c = this.l[i], a = c.p.cap * RAD, fx = Math.sin(a), fz = -Math.cos(a); Q.setFromEuler(E.set(0, -a, 0)); P.set(c.p.x, 0, c.p.z); K.setScalar(c.taille); M.compose(P, Q, K); this.m.setMatrixAt(i, M); this.m.setColorAt(i, c.teinte);
-      const av = c.sens < 0 ? 2.2 : -2.15; for (const [j, d] of [[0, -0.62], [1, 0.62]]) { po.setXYZ(i * 2 + j, c.p.x + fx * av - fz * d, 0.68, c.p.z + fz * av + fx * d); if (c.sens < 0) co.setXYZ(i * 2 + j, 1, 0.93, 0.8); else co.setXYZ(i * 2 + j, 0.75, 0.05, 0.03); }
-    }
-    this.m.count = n; this.m.instanceMatrix.needsUpdate = true; if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true; po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, n * 2); this.feux.material.opacity = nuit * 0.95;
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), po = this.feux.geometry.attributes.position, co = this.feux.geometry.attributes.color, N = [0, 0, 0];
+    this.l.forEach((c, i) => {
+      const a = c.p.cap * RAD, fx = Math.sin(a), fz = -Math.cos(a), m = this.m[c.genre], n = N[c.genre]++; Q.setFromEuler(E.set(0, -a, 0)); P.set(c.p.x, 0, c.p.z); K.setScalar(c.taille); M.compose(P, Q, K); m.setMatrixAt(n, M); m.setColorAt(n, c.teinte);
+      const av = (c.long / 2 + 0.1) * (c.sens < 0 ? 1 : -1); for (const [j, d] of [[0, -0.62], [1, 0.62]]) { po.setXYZ(i * 2 + j, c.p.x + fx * av - fz * d, 0.68, c.p.z + fz * av + fx * d); if (c.sens < 0) co.setXYZ(i * 2 + j, 1, 0.93, 0.8); else co.setXYZ(i * 2 + j, 0.75, 0.05, 0.03); }
+    });
+    this.m.forEach((m, g) => { m.count = N[g]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, this.l.length * 2); this.feux.material.opacity = nuit * 0.95;
   }
 }
