@@ -1,4 +1,5 @@
 // Partage du trajet en direct (côté conducteur) + signalements communautaires.
+import { ESSAI } from './plan.js';
 import { live, ROOT } from './live.js';
 import { uid, simplify, encodePolyline, dist } from './geo.js';
 import { REPORT_TYPES } from './icons.js';
@@ -111,6 +112,7 @@ export class Reports {
 
   // S'abonne aux zones (≈5 km) autour de la position
   async watch(c) {
+    if (ESSAI) return; // l'essai ne roule pas pour de vrai
     const [ty, tx] = tileOf(c).split('_').map(Number);
     const wanted = new Set();
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) wanted.add(`${ty + dy}_${tx + dx}`);

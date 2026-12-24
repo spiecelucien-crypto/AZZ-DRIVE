@@ -2,11 +2,12 @@
 // Optimisations : pixel ratio adaptatif, anticrénelage conditionnel sur mobile et repeinture regroupée par frame.
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
 import { CarLayer } from './car3d.js';
-import { PLAN } from './plan.js';
+import { PLAN, ESSAI, tuileEssai } from './plan.js';
 import { soleil } from './soleil.js';
 import { metersPerPixel, clamp, lerp, lerpAngle, angleDiff, bbox } from './geo.js';
 
 window.maplibregl = maplibregl;
+if (ESSAI) maplibregl.addProtocol('essai', async ({ url }) => { const [, x, y] = url.slice(8).split('/'); return { data: ((await tuileEssai(x, y)) || new Uint8Array(0)).buffer }; });
 const EMPTY = { type: 'FeatureCollection', features: [] };
 let baseStylePromise = null;
 function baseStyle() {

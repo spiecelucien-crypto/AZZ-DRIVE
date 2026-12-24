@@ -3,6 +3,7 @@
 import earcut from '../../vendor/earcut.js';
 import { decode } from './tuiles.js';
 import { MUR, SOL, STYLES } from './couches.js';
+import { tuileEssai } from '../plan.js';
 
 const Z = 14, N = 2 ** Z, DIV = 6;
 const COUCHES = ['building', 'transportation', 'transportation_name', 'landcover', 'landuse', 'park', 'water', 'waterway', 'poi'];
@@ -55,6 +56,7 @@ function aire(r) { let s = 0; for (let i = 0, j = r.length - 2; i < r.length; j 
 
 // ---------- Préparation d'une tuile ----------
 async function charge(x, y) {
+  if (source.startsWith('essai:')) return tuileEssai(x, y);
   const url = source.replace('{z}', Z).replace('{x}', x).replace('{y}', y);
   for (let essai = 0; ; essai++) {
     try {

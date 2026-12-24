@@ -1,5 +1,5 @@
 // Service worker AZZ DRIVE : ouverture instantanée et fonctionnement de base hors ligne.
-const V = 'azz-v6';
+const V = 'azz-v7';
 const TILES = 'azz-tiles';
 const MAX_TILES = 2500;
 let puts = 0;
