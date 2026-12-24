@@ -7,18 +7,28 @@ const DEFAULTS = {
   car: { model: 'citadine', vid: '', color: '#0d0f13', plate: 'AZZ-DRIVE', nick: 'Ma voiture' },
   mapStyle: 'auto', // auto | nuit | jour | satellite
   voice: true,
+  voix: 'jeanne', // personnalité du guidage (js/voix.js)
+  voixSysteme: '', // voix de l'appareil choisie pour les personnalités lues
+  voixForte: false, // iPhone : parler même en mode silencieux
+  mesVoix: [], // voix enregistrées par l'utilisateur
   voiceRate: 1.0,
   showLimits: true,
   limitTolerance: 5,
   avoidTolls: false,
   avoidHighways: false,
   autoShare: false,
-  camera: 'chase', // chase | overview
+  vue: 'derriere', // derriere | conducteur | carte | ensemble
   simSpeed: 1,
   spotifyClientId: '',
   favorites: { home: null, work: null },
   recents: [],
   contacts: [],
+  avisSuivi: true, // joindre le suivi en direct au message de départ
+  avisBut: true, // écrire la destination dans le message de départ
+  amis: [], demandes: [], envoyees: [], moi: null,
+  visible: 'toujours', // toujours (application ouverte) | conduite | jamais
+  alertesAmis: true,
+  musiques: [], // liens Spotify enregistrés
   reportsEnabled: true,
   radarsEnabled: true,
   radarZone: false,
@@ -30,6 +40,8 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (!raw) return structuredClone(DEFAULTS);
     const d = JSON.parse(raw);
+    if (d.camera === 'overview' && !d.vue) d.vue = 'ensemble';
+    delete d.camera;
     return { ...structuredClone(DEFAULTS), ...d, car: { ...DEFAULTS.car, ...(d.car || {}) }, favorites: { ...DEFAULTS.favorites, ...(d.favorites || {}) } };
   } catch { return structuredClone(DEFAULTS); }
 }

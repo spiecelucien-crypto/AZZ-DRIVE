@@ -6,29 +6,35 @@ import { NavEngine, maneuverTitle, maneuverStreet } from './nav.js';
 import { Simulator } from './sim.js';
 import { GPS, Compass, makeRoadSnapper } from './locate.js';
 const compass = new Compass();
-import { Voice } from './voice.js';
-import { Spotify, redirectUri } from './spotify.js';
-import { TripShare, Reports, appBase } from './share.js';
+import { Voice, VOIX } from './voice.js';
+import { Spotify } from './spotify.js';
+import { TripShare, Reports } from './share.js';
 import { live } from './live.js';
 import { icon, maneuverIcon, REPORT_TYPES } from './icons.js';
 import { MODELS, COLORS, Garage } from './car3d.js';
 import { VEHICLES, BRANDS, TYPE_LABEL, vehicleLabel, searchVehicles } from './vehicles.js';
 import * as G from './geo.js';
 import { Radars, beep, unlockAudio } from './radars.js';
+import { $, $$, esc, toast, openSheet, closeSheet, seg, sw, avatar } from './ui.js';
+import { vue, VUES } from './vue.js';
+import { ESSAI, trajetEssai } from './plan.js';
+import { amis } from './amis.js';
+import { avertir } from './avertir.js';
+import { brancheAmisCarte } from './amis-carte.js';
+import { brancheCercle, openCercle, accueilleAmi } from './ecran-cercle.js';
+import { openMusique, rendCarteMusique } from './ecran-musique.js';
+import { openVoix } from './ecran-voix.js';
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const params = new URLSearchParams(location.search);
 const DEMO = params.get('demo');
-const DEFAULT_CENTER = [4.4025, 51.2194]; // Anvers
+const MONS = [3.9523, 50.4546], DEFAULT_CENTER = MONS;
 const LOGO = '<svg class="logo-mark" viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"><path d="M17 2 3 28l14-7 14 7Z"/></svg>';
 
 const S = {
   screen: 'explore', pos: null, dest: null, routes: [], activeId: null, nav: null, sim: null, gps: null,
-  follow: true, cam: store.get('camera'), disp: { coord: null, heading: 0, along: 0 }, fixPerf: 0, speed: 0,
+  follow: true, disp: { coord: null, heading: 0, along: 0 }, fixPerf: 0, speed: 0,
   prevSpeed: 0, braking: false, tab: 'nav', arrived: false, searchMode: 'go', lastReportWatch: null,
-  rerouting: false, lastOverWarn: 0, alertedReports: new Set(), radar: null, radarAlerted: new Set(), dispSpeed: 0, wakeLock: null, userMovedAt: 0,
+  rerouting: false, lastOverWarn: 0, libre: null, rue: '', alertedReports: new Set(), radar: null, radarAlerted: new Set(), dispSpeed: 0, wakeLock: null, userMovedAt: 0,
 };
 
 const share = new TripShare();
@@ -50,17 +56,9 @@ function show(name) {
   S.screen = name;
   for (const id of ['explore', 'search', 'preview', 'drive']) $('#' + id).classList.toggle('hidden', id !== name);
   document.body.classList.toggle('drive', name === 'drive');
+  if (name === 'drive') vue.ouvre(); else vue.ferme();
   // En conduite, l'attribution de la carte se replie sur son bouton « i » (touchez-le pour l'afficher)
   if (name === 'drive') document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach((el) => el.classList.remove('maplibregl-compact-show'));
-}
-
-let toastTimer;
-function toast(msg, ms = 2600) {
-  const t = $('#toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 function greeting() {
@@ -87,6 +85,7 @@ function renderExplore() {
     <div class="ex-right">
       <button class="roundbtn" id="exStyle" aria-label="Style de carte : ${STYLE_LABEL[store.get('mapStyle')]}">${icon(STYLE_ICON[store.get('mapStyle')])}</button>
       <button class="roundbtn" id="exLocate" aria-label="Me localiser">${icon('locate')}</button>
+      <button class="roundbtn reportbtn" id="exReport" aria-label="Signaler">${icon('alert')}</button>
     </div>
     <div class="ex-speed hidden" id="exSpeed"><div class="speedpill card"><div class="sp-speed"><b class="num" id="exSpeedV">0</b><span>km/h</span></div></div></div>
     <div class="ex-sheet card">
@@ -96,17 +95,20 @@ function renderExplore() {
         ${chip('work', 'Travail', fav.work ? fav.work.title : 'Définir', `data-fav="work"`)}
         ${rec.map((r, i) => chip('clock', r.title, r.subtitle || '', `data-rec="${i}"`)).join('')}
       </div>
+      <button class="btn primary block ex-go" id="exRoule">${icon('wheel', 22)}${ESSAI ? 'Rouler dans Mons' : 'Rouler'}</button>
       <div class="ex-actions">
         <button class="act" id="exGarage">${icon('car')}<span>${esc(car.nick || 'Ma voiture')}</span></button>
-        <button class="act orange" id="exReport">${icon('alert')}<span>Signaler</span></button>
-        <button class="act" id="exPeople">${icon('users')}<span>Mes proches</span></button>
+        <button class="act" id="exPeople">${icon('users')}<span>Amis et proches</span>${amis.demandes.length ? `<i class="pastille">${amis.demandes.length}</i>` : ''}</button>
+        <button class="act" id="exMusic">${icon('music')}<span>Musique</span></button>
       </div>
     </div>`;
   $('#exSearch').onclick = () => openSearch('go');
   $('#exSettings').onclick = openSettings;
   $('#exGarage').onclick = openGarage;
   $('#exReport').onclick = openReport;
-  $('#exPeople').onclick = openContacts;
+  $('#exPeople').onclick = () => openCercle('amis');
+  $('#exMusic').onclick = () => openMusique(rienApres);
+  $('#exRoule').onclick = () => (ESSAI ? partEssai() : startLibre());
   $('#exLocate').onclick = () => { S.follow = true; if (!S.pos) startGPS(true); else flyToPos(); };
   $('#exStyle').onclick = cycleStyle;
   $$('[data-fav]').forEach((b) => b.onclick = () => {
@@ -125,7 +127,7 @@ function cycleStyle() {
   toast(`Carte : ${STYLE_LABEL[next]}`);
   if (S.screen === 'explore') renderExplore();
 }
-function applyStyle() { mapView.setMode(resolveStyleMode(store.get('mapStyle'))); }
+function applyStyle() { mapView.setMode(resolveStyleMode(store.get('mapStyle'), S.pos?.coord)); vue.lumiere(); }
 
 function flyToPos() {
   if (!S.pos) return;
@@ -134,7 +136,7 @@ function flyToPos() {
 
 function explorePadding() {
   const land = document.body.classList.contains('land');
-  return land ? { left: Math.min(440, innerWidth * 0.48), top: 60, right: 60, bottom: 20 } : { top: 80, bottom: 240, left: 0, right: 0 };
+  return land ? { left: Math.min(440, innerWidth * 0.48), top: 60, right: 60, bottom: 20 } : { top: 80, bottom: ($('.ex-sheet')?.offsetHeight || 220) + 20, left: 0, right: 0 };
 }
 
 // ---------------------------------------------------------------- Recherche
@@ -221,7 +223,7 @@ function bindResults(items) {
 async function goPreview(place) {
   S.dest = place;
   S.routes = [];
-  store.addRecent(place);
+  if (!place.ephemere) store.addRecent(place);
   show('preview');
   renderPreview(true);
   setDestMarker(place.coord);
@@ -273,7 +275,7 @@ function renderPreview(loading, error) {
       <div class="pv-opts">
         <button class="chip ${store.get('avoidTolls') ? 'on' : ''}" id="oTolls">Éviter les péages</button>
         <button class="chip ${store.get('avoidHighways') ? 'on' : ''}" id="oHw">Éviter les autoroutes</button>
-        <button class="chip ${store.get('autoShare') ? 'on' : ''}" id="oShare">${icon('users', 18)}Prévenir mes proches</button>
+        <button class="chip ${avertir.actifs.length ? 'on' : ''}" id="oShare">${icon('bell', 18)}${avertir.actifs.length ? 'Préviendra ' + esc(avertir.actifs.map((c) => c.name).join(', ')) : 'Prévenir un proche'}</button>
       </div>
       <div class="pv-go">
         <button class="btn primary" id="pvStart" ${loading || error ? 'disabled' : ''}>${icon('nav', 20)}Démarrer</button>
@@ -284,7 +286,7 @@ function renderPreview(loading, error) {
   $$('.rt').forEach((b) => b.onclick = () => selectRoute(b.dataset.id));
   $('#oTolls').onclick = () => { store.set('avoidTolls', !store.get('avoidTolls')); goPreview(S.dest); };
   $('#oHw').onclick = () => { store.set('avoidHighways', !store.get('avoidHighways')); goPreview(S.dest); };
-  $('#oShare').onclick = (e) => { store.set('autoShare', !store.get('autoShare')); e.currentTarget.classList.toggle('on', store.get('autoShare')); };
+  $('#oShare').onclick = () => openCercle('prevenir');
   $('#pvStart').onclick = () => startNav(false);
   $('#pvSim').onclick = () => startNav(true);
 }
@@ -320,17 +322,18 @@ async function startNav(simulate) {
   Voice.unlock(); unlockAudio();
   enableCompass();
   Voice.setEnabled(store.get('voice'));
-  S.arrived = false; S.follow = true; S.tab = 'nav'; S.cam = store.get('camera');
+  S.arrived = false; S.follow = true; S.tab = 'nav'; S.libre = null;
   S.routes = [r];
   mapView.setRoutes([r], r.id);
-  S.nav = new NavEngine(r, { onVoice: (t) => Voice.say(t), onReroute: reroute, onArrive: arrive });
+  S.nav = new NavEngine(r, { onVoice: (t, o) => Voice.say(t, o), onReroute: reroute, onArrive: arrive });
   S.disp.along = 0;
   S.alertedReports.clear();
+  vue.trajet(r);
   show('drive');
   renderDrive();
   requestWakeLock();
   if (!r.limits) speedLimits(r).then((l) => { if (l) r.limits = l; });
-  Voice.say(`C'est parti. ${S.nav.firstInstruction()}.`, { priority: true });
+  Voice.say(`C'est parti. ${S.nav.firstInstruction()}.`, { priority: true, cle: 'depart' });
   if (simulate) {
     S.simulating = true;
     S.sim = new Simulator(r, onFix, { multiplier: store.get('simSpeed'), getLimit: (i) => (r.limits ? r.limits[Math.min(i, r.limits.length - 1)] : 0) });
@@ -340,21 +343,47 @@ async function startNav(simulate) {
     startGPS(false);
   }
   if (Spotify.state.connected && !Spotify.state.demo) Spotify.startPolling();
-  if (store.get('autoShare') && !share.active) { await startShare(); openShare(); }
-  else if (share.active) share.setRoute(r);
+  if (share.active) share.setRoute(r); else await suiviAuto();
+}
+
+// Rouler sans destination : la rue en 3D, la vitesse, les radars, les amis
+async function startLibre() {
+  Voice.unlock(); unlockAudio(); enableCompass();
+  Voice.setEnabled(store.get('voice'));
+  Object.assign(S, { nav: null, dest: null, routes: [], arrived: false, follow: true, tab: 'nav', simulating: false, libre: { t: Date.now(), m: 0, c: null } });
+  vue.trajet(null); mapView.clearRoutes(); S.alertedReports.clear();
+  show('drive'); renderDrive(); requestWakeLock();
+  startGPS(false);
+  if (!S.pos) toast('Recherche de votre position…', 4000);
+  Voice.say('C\'est parti, bonne route !', { priority: true, cle: 'depart' });
+  if (Spotify.state.connected && !Spotify.state.demo) Spotify.startPolling();
+  await suiviAuto();
+}
+// Un proche sera prévenu : le lien du suivi doit exister avant le départ
+async function suiviAuto() { if (!S.simulating && !share.active && store.get('avisSuivi') && avertir.actifs.length) await startShare(); }
+const infosTrajet = () => ({ but: S.nav && S.dest ? S.dest.title : '', eta: S.nav?.state ? Date.now() + S.nav.state.remTime * 1000 : S.nav ? Date.now() + S.nav.route.duration * 1000 : 0, lien: share.active ? share.link : '', rue: S.rue });
+
+// Essai sans GPS : une boucle dans le vrai centre de Mons
+async function partEssai() {
+  try {
+    const r = await trajetEssai(); r.cum = G.cumulative(r.coords);
+    S.dest = { title: 'Rue de l\'Épargne', subtitle: 'Mons, essai simulé', coord: r.coords[r.coords.length - 1] };
+    S.routes = [r]; S.activeId = r.id; S.origin = r.coords[0]; S.pos = null; S.disp.coord = r.coords[0].slice();
+    setDestMarker(S.dest.coord); await startNav(true);
+  } catch (e) { console.error(e); toast('L\'essai ne se charge pas : vérifiez la connexion', 4000); }
 }
 
 async function reroute(fix) {
   if (S.rerouting || !S.dest) return;
   S.rerouting = true;
   showBanner('route', 'Recalcul de l\'itinéraire…');
-  Voice.say('Recalcul de l\'itinéraire');
+  Voice.say('Recalcul de l\'itinéraire', { cle: 'recalcul' });
   try {
     const rs = await fetchRoute(fix.coord, S.dest.coord, { alternates: 0, heading: fix.heading, avoidTolls: store.get('avoidTolls'), avoidHighways: store.get('avoidHighways') });
     const r = rs[0];
     S.routes = [r]; S.activeId = r.id;
     S.nav.setRoute(r);
-    S.disp.along = 0;
+    S.disp.along = 0; vue.trajet(r); S.manKey = null;
     mapView.setRoutes([r], r.id);
     if (share.active) share.setRoute(r);
     speedLimits(r).then((l) => { if (l) r.limits = l; });
@@ -366,7 +395,8 @@ async function reroute(fix) {
 
 function arrive() {
   S.arrived = true;
-  Voice.say('Vous êtes arrivé à destination', { priority: true });
+  Voice.say('Vous êtes arrivé à destination', { priority: true, cle: 'arrivee' });
+  if (!S.simulating) avertir.arrivee({ but: S.dest?.title });
   if (share.active) share.update({ coord: S.pos?.coord || S.dest.coord, heading: S.disp.heading, speed: 0, remaining: 0, remTime: 0, status: 'arrivé', force: true });
   if (share.active) setTimeout(() => share.stop('arrivé'), 1500);
   if (S.sim) { S.sim.stop(); }
@@ -380,10 +410,12 @@ function arrive() {
 
 function endNav() {
   if (S.sim) S.sim.stop();
-  S.sim = null; S.simulating = false; S.nav = null; S.arrived = false;
+  if (!S.simulating && (S.speed < 3 || performance.now() - S.fixPerf > 5000)) avertir.arrivee({ rue: S.rue });
+  S.sim = null; S.simulating = false; S.nav = null; S.arrived = false; S.libre = null; S.manKey = null;
+  vue.trajet(null); vue.rue?.manoeuvre(null);
   if (share.active) share.stop('terminé');
   Spotify.stopPolling();
-  speechSynthesis && speechSynthesis.cancel();
+  Voice.tais();
   releaseWakeLock();
   mapView.clearRoutes();
   setDestMarker(null);
@@ -392,7 +424,7 @@ function endNav() {
   show('explore'); renderExplore();
   S.follow = true;
   if (S.pos) { mapView.setCarPose(S.pos.coord, S.disp.heading, carPx(), null); flyToPos(); }
-  startGPS(false);
+  if (!ESSAI) startGPS(false);
 }
 
 function onFix(fix) {
@@ -403,7 +435,10 @@ function onFix(fix) {
   S.braking = dt > 0 && (S.prevSpeed - S.speed) / dt > 1.2 && S.speed > 0.5 || (S.speed < 0.3 && S.prevSpeed > 0.3);
   S.fixPerf = now;
   S.pos = fix;
-  if (fix.real) store.data.lastPos = fix.coord;
+  if (fix.real) { store.data.lastPos = fix.coord; avertir.suis(fix, infosTrajet); }
+  amis.position(S.nav?.state?.onRoute ? { ...fix, coord: S.nav.state.snapped } : fix, { conduite: S.screen === 'drive', essai: !fix.real });
+  if (store.get('alertesAmis')) amis.surveille(fix.coord, S.speed > 1 ? fix.heading : null);
+  if (S.libre) { if (S.libre.c && S.speed > 0.8) S.libre.m += Math.min(200, G.dist(S.libre.c, fix.coord)); S.libre.c = fix.coord; if (share.active) share.update({ coord: fix.coord, heading: S.disp.heading, speed: S.speed }); }
   if (!S.disp.coord) { S.disp.coord = fix.coord.slice(); S.disp.heading = fix.heading || 0; }
   if (S.nav && !S.arrived) {
     const st = S.nav.update(fix);
@@ -432,7 +467,7 @@ function checkSpeeding(st) {
   const kmh = S.speed * 3.6;
   if (kmh > st.limit + store.get('limitTolerance') && Date.now() - S.lastOverWarn > 60000) {
     S.lastOverWarn = Date.now();
-    Voice.say(`Attention, limitation à ${st.limit}`);
+    Voice.say(`Attention, limitation à ${st.limit}`, { cle: 'vite' });
   }
 }
 
@@ -443,6 +478,15 @@ function refreshRadarLayer() {
   const c = S.pos?.coord || store.get('lastPos');
   if (!mapView || !c) return;
   mapView.setRadars(store.get('radarsEnabled') && !store.get('radarZone') ? radars.geojson(c, 40000) : null);
+  reperesRue();
+}
+
+// Panneaux flottants dans la rue : signalements et radars à moins d'un kilomètre
+function reperesRue() {
+  const c = S.pos?.coord; if (!vue.rue || !c) return;
+  const l = reports.list().filter((r) => REPORT_TYPES[r.type] && G.dist(r.c, c) < 1000).map((r) => ({ id: r.id, c: r.c, texte: REPORT_TYPES[r.type].label, couleur: REPORT_TYPES[r.type].color }));
+  if (store.get('radarsEnabled') && !store.get('radarZone')) for (const f of radars.geojson(c, 1000).features) l.push({ id: 'r' + f.geometry.coordinates.join(), c: f.geometry.coordinates, texte: f.properties.max ? `Radar ${f.properties.max}` : 'Radar', couleur: '#a855f7' });
+  vue.rue.metsReperes(l);
 }
 
 function checkRadars(st) {
@@ -468,7 +512,7 @@ function checkRadars(st) {
     S.radarAlerted.add(r.id);
     beep();
     const what = store.get('radarZone') ? 'Zone de danger' : r.community ? 'Radar signalé' : 'Radar';
-    Voice.say(`${what} dans ${G.spokenDistance(Math.round(r.ahead / 10) * 10)}${max ? `, limité à ${max}` : ''}`, { priority: true });
+    Voice.say(`${what} dans ${G.spokenDistance(Math.round(r.ahead / 10) * 10)}${max ? `, limité à ${max}` : ''}`, { priority: true, cle: store.get('radarZone') ? 'danger' : 'radar' });
   }
   renderRadarCard();
 }
@@ -527,18 +571,19 @@ function checkReportsAhead(st) {
   if (r && !S.alertedReports.has(r.id) && r.ahead < 700) {
     S.alertedReports.add(r.id);
     const t = REPORT_TYPES[r.type];
-    Voice.say(`${t.label} signalé à ${G.spokenDistance(r.ahead)}`);
+    Voice.say(`${t.label} signalé à ${G.spokenDistance(r.ahead)}`, { cle: 'danger' });
     showBanner(r.type, `${t.label} signalé · ${G.fmtDistance(r.ahead)}`, 6000);
   }
 }
 
 let bannerTimer;
 function showBanner(kind, text, ms = 0) {
+  if (S.screen !== 'drive') { toast(text, ms || 3000); return; }
   let b = $('#banner');
   if (!b) { b = document.createElement('div'); b.id = 'banner'; b.className = 'banner card'; $('#drive').appendChild(b); }
   const rt = REPORT_TYPES[kind];
   b.className = 'banner card' + (rt || kind === 'alert' ? ' alert' : '');
-  b.innerHTML = `<span class="bi" style="background:${rt ? rt.color : kind === 'alert' ? '#ff9f0a' : '#0fb7c9'}">${icon(rt ? rt.icon : kind === 'alert' ? 'alert' : 'route', 20)}</span><span>${esc(text)}</span>`;
+  b.innerHTML = `<span class="bi" style="background:${rt ? rt.color : kind === 'alert' ? '#ff9f0a' : '#0fb7c9'}">${icon(rt ? rt.icon : kind === 'alert' ? 'alert' : kind === 'ami' ? 'users' : 'route', 20)}</span><span>${esc(text)}</span>`;
   b.classList.remove('hidden');
   clearTimeout(bannerTimer);
   if (ms) bannerTimer = setTimeout(() => b.classList.add('hidden'), ms);
@@ -554,7 +599,7 @@ function renderDrive() {
       <nav class="tabs card" aria-label="Onglets">
         <button class="tab ${S.tab === 'nav' ? 'on' : ''}" data-tab="nav">${icon('nav', 18)}Navigation</button>
         <button class="tab ${S.tab === 'music' ? 'on' : ''}" data-tab="music">${icon('music', 18)}Musique</button>
-        <button class="tab ${S.tab === 'trip' ? 'on' : ''}" data-tab="trip">${icon('users', 18)}Trajet</button>
+        <button class="tab ${S.tab === 'trip' ? 'on' : ''}" data-tab="trip">${icon('users', 18)}Amis</button>
       </nav>
       <div class="tb-right"><button id="dMute" aria-label="Voix">${icon(store.get('voice') ? 'volume' : 'mute', 24)}</button><span class="clock num" id="dClock">${G.fmtClock(new Date())}</span></div>
     </div>
@@ -566,11 +611,14 @@ function renderDrive() {
       <div class="m-stats num">
         <div>${icon('clock', 20)}<span id="mTime">–</span></div>
         <div>${icon('flag', 20)}<span id="mRem">–</span></div>
-        <div class="eta"><span id="mEta">–</span></div>
+        <div class="eta" ${S.nav ? '' : 'hidden'}><span id="mEta">–</span></div>
       </div>
       <div class="m-progress"><i id="mProg"></i></div>
     </div>
     <div class="m-then card hidden" id="mThen"></div>
+    <button class="mini" id="dMini" aria-label="Agrandir la carte"></button>
+    <div class="ruenom" id="dRue" hidden></div>
+    <a class="ruecredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>
     <div class="rcol">
       <div class="spcard card" id="spCard"></div>
       <button class="tripcard card" id="tripCard"></button>
@@ -586,7 +634,7 @@ function renderDrive() {
         <div class="vsep" id="limSep"></div>
         <div class="limit num" id="dLimit">50</div>
       </div>
-      <button class="stopbtn" id="dStop" aria-label="Arrêter la navigation"><i></i><span>Arrêter la navigation</span></button>
+      <button class="stopbtn" id="dStop" aria-label="${S.nav ? 'Arrêter la navigation' : 'Terminer'}"><i></i><span>${S.nav ? 'Arrêter la navigation' : 'Terminer'}</span></button>
     </div>`;
   if (arrived) $('#drive').appendChild(arrived);
   $$('.tab').forEach((b) => b.onclick = () => selectTab(b.dataset.tab));
@@ -596,14 +644,23 @@ function renderDrive() {
   $('#dReport2').onclick = openReport;
   $('#dCam').onclick = cameraButton;
   $('#tripCard').onclick = () => selectTab('trip');
-  renderSpotifyCard();
+  $('#dMini').onclick = () => { vue.prends('carte'); S.follow = true; toast('Carte en 3D. Le bouton en bas à gauche revient à la rue.', 3500); };
+  if (!S.nav) { const c = $('#mcard'); c.classList.add('libre'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = () => openSearch('go'); }
+  montreRue(S.rue);
+  rendCarteMusique();
   renderTripCard();
   updateCamButton();
   updateHUD(true);
 }
 
+// Nom de la rue où l'on roule (donné par le plan)
+function montreRue(n) {
+  S.rue = n || ''; const el = $('#dRue'); if (el) { el.hidden = !n; el.textContent = n || ''; }
+  if (S.screen === 'drive' && !S.nav) setText('mTitle', n || 'Prêt à rouler');
+}
+
 function confirmStop() {
-  if (S.arrived) return endNav();
+  if (S.arrived || !S.nav) return endNav();
   openSheet('Arrêter la navigation ?', `<p class="note" style="font-size:15px">Le guidage s'arrête${share.active ? ' et vos proches ne verront plus votre position' : ''}.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px"><button class="btn secondary" id="cNo">Continuer</button><button class="btn danger" id="cYes">Arrêter</button></div>`, (el) => {
     $('#cNo', el).onclick = closeSheet;
@@ -614,32 +671,38 @@ function confirmStop() {
 function selectTab(t) {
   S.tab = t;
   $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
-  if (t === 'music') openMusic();
-  else if (t === 'trip') openShare();
+  if (t === 'music') openMusique(retourOnglet);
+  else if (t === 'trip') openCercle(share.active && !amis.liste.length ? 'suivi' : 'amis');
   else closeSheet();
 }
 
+const rienApres = () => {};
+function retourOnglet() { if (S.tab === 'nav') return; S.tab = 'nav'; $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'nav')); }
+
 function cameraButton() {
-  if (!S.follow) { S.follow = true; updateCamButton(); return; }
-  S.cam = S.cam === 'chase' ? 'overview' : 'chase';
-  store.set('camera', S.cam);
-  if (S.cam === 'overview' && S.nav) {
-    const r = S.nav.route;
-    const along = S.nav.state ? S.nav.state.along : 0;
+  if (!S.follow && !vue.dansLaRue) { S.follow = true; updateCamButton(); return; }
+  vue.prends(vue.suite); S.follow = true;
+  toast(VUES[vue.choix]);
+}
+vue.surChoix = () => {
+  if (S.screen !== 'drive') return;
+  if (vue.choix === 'ensemble' && S.nav) {
+    const r = S.nav.route, along = S.nav.state ? S.nav.state.along : 0;
     const rest = r.coords.filter((_, i) => r.cum[i] >= along - 50);
     const land = document.body.classList.contains('land');
     map.fitBounds(G.bbox(rest.length > 1 ? rest : r.coords), { padding: land ? { left: Math.min(420, innerWidth * 0.36), right: Math.min(400, innerWidth * 0.33), top: 80, bottom: 90 } : { top: 230, bottom: 200, left: 40, right: 40 }, pitch: 30, bearing: 0, duration: 900, maxZoom: 17 });
   }
-  toast(S.cam === 'chase' ? 'Vue de poursuite' : 'Vue d\'ensemble');
+  camZoom = 17.6;
   updateCamButton();
-}
+};
 
 function updateCamButton() {
   const b = $('#dCam');
   if (!b) return;
-  b.innerHTML = !S.follow ? icon('locate', 26) : S.cam === 'chase' ? icon('nav', 26) : icon('route', 26);
-  b.setAttribute('aria-label', !S.follow ? 'Recentrer' : S.cam === 'chase' ? 'Passer en vue d\'ensemble' : 'Passer en vue de poursuite');
-  b.style.color = !S.follow ? 'var(--cyan)' : '';
+  const libre = !S.follow && !vue.dansLaRue;
+  b.innerHTML = libre ? icon('locate', 26) : vue.icone(26);
+  b.setAttribute('aria-label', libre ? 'Recentrer' : `${VUES[vue.choix]}. Changer de vue`);
+  b.style.color = libre ? 'var(--cyan)' : '';
 }
 
 let lastHud = {};
@@ -653,6 +716,13 @@ function updateHUD(force) {
   setText('dClock', G.fmtClock(new Date()));
   const kmh = Math.round(S.dispSpeed * 3.6);
   updateGpsBadge();
+  if (!S.nav) {
+    const l = S.libre || { t: Date.now(), m: 0 };
+    setHTML('mArrow', icon('search', 34)); setText('mDist', 'Où allez-vous ?'); setText('mTitle', S.rue || 'Prêt à rouler'); setText('mStreet', '');
+    setText('mTime', G.fmtDuration((Date.now() - l.t) / 1000)); setText('mRem', G.fmtDistance(l.m));
+    toggleLimit(S.radar?.max && !S.radar.community ? S.radar.max : 0, kmh);
+    return;
+  }
   if (!st) {
     const m0 = S.nav?.route.maneuvers[1] || S.nav?.route.maneuvers[0];
     if (m0) {
@@ -707,6 +777,7 @@ function updateManeuverArrow(st) {
   if (S.manKey === key) return;
   S.manKey = key;
   mapView.setManeuver(show ? sliceAlong(S.nav.route, m.along - 32, m.along + 20) : null);
+  const r = S.nav.route; vue.rue?.manoeuvre(show ? { coord: G.pointAlong(r.coords, r.cum, m.along).p, avant: G.headingAhead(r.coords, r.cum, Math.max(0, m.along - 18), 12), apres: G.headingAhead(r.coords, r.cum, Math.min(r.length - 1, m.along + 6), 14) } : null);
 }
 
 // Qualité du signal : prévient si le GPS est imprécis ou perdu (tunnel) — la position est alors estimée.
@@ -716,7 +787,7 @@ function updateGpsBadge() {
   let txt = '';
   if (!S.simulating && S.pos && S.pos.real) {
     const age = (performance.now() - S.fixPerf) / 1000;
-    if (age > 5) txt = 'Signal GPS perdu · position estimée';
+    if (age > 5 && S.speed > 1.5) txt = 'Signal GPS perdu · position estimée';
     else if ((S.pos.rawAccuracy || 0) > 50) txt = 'GPS imprécis';
   }
   b.classList.toggle('hidden', !txt);
@@ -732,121 +803,14 @@ function toggleLimit(limit, kmh) {
   pill.classList.toggle('over', has && kmh > limit + store.get('limitTolerance'));
 }
 
-// ---------------------------------------------------------------- Spotify (carte + feuille)
-function spArt(t, size) {
-  return t && t.art ? `<div class="sp-art" style="background-image:url('${esc(t.art)}')"></div>` : `<div class="sp-art">${icon('music', size || 24)}</div>`;
-}
-
-function renderSpotifyCard() {
-  const el = $('#spCard');
-  if (!el) return;
-  const s = Spotify.state;
-  if (!s.connected) {
-    el.innerHTML = `<div class="sp-head">${icon('spotify', 26)}Spotify</div><div class="sp-connect"><span>${Spotify.configured ? 'Contrôlez votre musique sans quitter la carte' : 'Branchez votre compte en 2 minutes'}</span><button class="btn green" style="height:42px;font-size:15px" id="spGo">${Spotify.configured ? 'Connecter' : 'Configurer'}</button></div>`;
-    $('#spGo').onclick = () => Spotify.configured ? Spotify.login().catch((e) => toast(e.message)) : openMusic();
-    return;
-  }
-  const t = s.track;
-  if (!t) {
-    el.innerHTML = `<div class="sp-head">${icon('spotify', 26)}Spotify</div><div class="sp-connect"><span>Aucune lecture en cours</span><a class="btn green" style="height:42px;font-size:15px" href="spotify:">Ouvrir Spotify</a></div>`;
-    return;
-  }
-  const pct = t.duration ? Math.min(100, ((t.progress + (s.playing ? Date.now() - t.at : 0)) / t.duration) * 100) : 0;
-  el.innerHTML = `<div class="sp-head">${icon('spotify', 26)}Spotify</div>
-    <div class="sp-body">${spArt(t)}<div class="sp-t"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></div>
-    <div class="sp-ctrl"><button data-c="prev" aria-label="Précédent">${icon('prev', 26)}</button><button class="pp" data-c="toggle" aria-label="${s.playing ? 'Pause' : 'Lecture'}">${icon(s.playing ? 'pause' : 'play', 26)}</button><button data-c="next" aria-label="Suivant">${icon('next', 26)}</button></div>
-    <div class="sp-bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
-  $$('[data-c]', el).forEach((b) => b.onclick = () => Spotify.command(b.dataset.c).catch((e) => toast(e.message, 4000)));
-}
-Spotify.on(() => { renderSpotifyCard(); if ($('#musicSheet')) renderMusicBody(); });
-
-function openMusic() {
-  openSheet('Musique', '<div id="musicSheet"></div>', () => renderMusicBody(), () => { if (S.tab === 'music') { S.tab = 'nav'; $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'nav')); } });
-}
-
-async function renderMusicBody() {
-  const el = $('#musicSheet');
-  if (!el) return;
-  const s = Spotify.state;
-  if (!s.connected) {
-    el.innerHTML = spotifySetupHTML();
-    bindSpotifySetup(el);
-    return;
-  }
-  const t = s.track;
-  el.innerHTML = `
-    <div class="group" style="padding:14px">
-      <div class="np">${spArt(t, 34)}<div style="min-width:0"><b>${esc(t ? t.title : 'Aucune lecture')}</b><span class="muted">${esc(t ? t.artist : (s.device ? 'Appareil : ' + s.device : 'Lancez Spotify sur ce téléphone'))}</span></div></div>
-      <div class="sp-ctrl" style="margin-top:12px"><button data-c="prev" aria-label="Précédent">${icon('prev', 28)}</button><button class="pp" data-c="toggle" aria-label="Lecture / pause">${icon(s.playing ? 'pause' : 'play', 28)}</button><button data-c="next" aria-label="Suivant">${icon('next', 28)}</button></div>
-    </div>
-    <label class="s-input" style="margin-bottom:12px">${icon('search', 20)}<input id="mSearch" type="search" placeholder="Titre, artiste, playlist…" autocomplete="off"></label>
-    <div id="mResults"></div>
-    <div class="group-t">Mes playlists</div>
-    <div class="pl-grid" id="mPlaylists"><div class="skel"></div></div>
-    <div style="display:flex;gap:10px;margin-top:16px"><a class="btn secondary" href="spotify:" style="flex:1">${icon('spotify', 20)}Ouvrir Spotify</a></div>`;
-  $$('[data-c]', el).forEach((b) => b.onclick = () => Spotify.command(b.dataset.c).catch((e) => toast(e.message, 4000)));
-  let tm;
-  $('#mSearch', el).oninput = (e) => {
-    clearTimeout(tm);
-    const q = e.target.value.trim();
-    tm = setTimeout(async () => {
-      if (q.length < 2 || s.demo) { $('#mResults').innerHTML = ''; return; }
-      try {
-        const res = await Spotify.search(q);
-        $('#mResults').innerHTML = `<div class="group">${res.map((r, i) => `<button class="row" data-u="${i}">${r.art ? `<span class="sp-art" style="width:44px;height:44px;background-image:url('${esc(r.art)}')"></span>` : `<span class="sp-art" style="width:44px;height:44px">${icon('music', 18)}</span>`}<span class="rl"><b>${esc(r.name)}</b><span>${esc(r.sub)}</span></span>${icon('play', 18)}</button>`).join('')}</div>`;
-        $$('#mResults [data-u]').forEach((b) => b.onclick = () => Spotify.play(res[+b.dataset.u].uri).then(() => toast('Lecture lancée')).catch((e) => toast(e.message, 4000)));
-      } catch (er) { $('#mResults').innerHTML = `<p class="note">${esc(er.message)}</p>`; }
-    }, 350);
-  };
-  if (s.demo) { $('#mPlaylists').innerHTML = ['Route de nuit', 'Trajet du matin', 'Classiques', 'Podcasts'].map((n) => `<div class="pl"><div class="pa">${icon('music', 30)}</div><b>${n}</b></div>`).join(''); return; }
-  try {
-    const pls = await Spotify.playlists();
-    const box = $('#mPlaylists');
-    if (!box) return;
-    box.innerHTML = pls.length ? pls.map((p, i) => `<button class="pl" data-p="${i}"><div class="pa" style="${p.art ? `background-image:url('${esc(p.art)}')` : ''}">${p.art ? '' : icon('music', 30)}</div><b>${esc(p.name)}</b></button>`).join('') : '<p class="note">Aucune playlist.</p>';
-    $$('[data-p]', box).forEach((b) => b.onclick = () => Spotify.play(pls[+b.dataset.p].uri).then(() => toast('Playlist lancée')).catch((e) => toast(e.message, 4000)));
-  } catch (e) { const box = $('#mPlaylists'); if (box) box.innerHTML = `<p class="note">${esc(e.message)}</p>`; }
-}
-
-function spotifySetupHTML() {
-  return `
-    <div class="group" style="padding:16px">
-      <div class="live-head">${icon('spotify', 26)}<span style="color:var(--green)">Connecter Spotify</span></div>
-      <p class="note" style="margin:10px 0 12px">Spotify demande une clé gratuite propre à votre compte (une seule fois, environ 2 minutes). Un compte Premium est nécessaire pour piloter la lecture.</p>
-      <ol class="steps">
-        <li>Ouvrez <b>developer.spotify.com/dashboard</b> et connectez-vous.</li>
-        <li><b>Create app</b> : nom « AZZ DRIVE », cochez <b>Web API</b>.</li>
-        <li>Dans <b>Redirect URIs</b>, collez exactement cette adresse :</li>
-      </ol>
-      <div class="code" style="margin:8px 0" id="spRedir">${esc(redirectUri())}</div>
-      <button class="btn secondary block" id="spCopy" style="height:44px;margin-bottom:12px">${icon('copy', 18)}Copier l'adresse</button>
-      <ol class="steps" start="4"><li>Enregistrez, puis copiez le <b>Client ID</b> ici :</li></ol>
-      <input class="field" id="spCid" placeholder="Client ID Spotify" value="${esc(store.get('spotifyClientId'))}" style="margin:8px 0 12px" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn green block" id="spLogin">${icon('spotify', 20)}Connecter mon compte</button>
-      ${Spotify.state.error ? `<p class="note" style="color:#ff8a80">${esc(Spotify.state.error)}</p>` : ''}
-    </div>
-    <a class="btn secondary block" href="spotify:">Ouvrir l'app Spotify</a>
-    <button class="btn secondary block" id="spDemo" style="margin-top:10px">Essayer en mode démo</button>`;
-}
-
-function bindSpotifySetup(el) {
-  $('#spCopy', el).onclick = () => copy(redirectUri(), 'Adresse copiée');
-  $('#spLogin', el).onclick = () => {
-    const v = $('#spCid', el).value.trim();
-    if (v.length < 20) { toast('Collez le Client ID Spotify (32 caractères)'); return; }
-    store.set('spotifyClientId', v);
-    Spotify.login().catch((e) => toast(e.message));
-  };
-  const d = $('#spDemo', el);
-  if (d) d.onclick = () => { Spotify.startDemo(); toast('Mode démo Spotify'); };
-}
-
 // ---------------------------------------------------------------- Partage avec les proches
 function renderTripCard() {
   const el = $('#tripCard');
   if (!el) return;
+  const enLigne = amis.proches(null).filter((a) => a.etat);
+  el.classList.toggle('vide', !share.active && !enLigne.length);
   if (!share.active) {
-    el.innerHTML = `<div class="tc-main"><div class="tc-title">${icon('users', 22)}<span class="t">Partager le trajet</span></div><div class="tc-sub">Vos proches suivent votre arrivée en direct</div></div>${icon('chevron', 22)}`;
+    el.innerHTML = `<div class="tc-main"><div class="tc-title">${icon('users', 22)}<span class="t">Amis et proches</span></div><div class="tc-sub">${enLigne.length ? `${enLigne.length} ami${enLigne.length > 1 ? 's' : ''} en ligne` : 'Voyez vos amis sur la route'}</div>${enLigne.length ? `<div class="avatars">${enLigne.slice(0, 5).map((a) => avatar({ name: a.nom, couleur: a.couleur })).join('')}</div>` : ''}</div>${icon('chevron', 22)}`;
     return;
   }
   const vs = share.activeViewers();
@@ -854,17 +818,8 @@ function renderTripCard() {
   el.innerHTML = `<div class="tc-main"><div class="tc-title">${icon('users', 22)}<span class="t">Trajet partagé</span><span class="pill-dot"></span></div><div class="tc-sub">${sub}</div>${vs.length ? `<div class="avatars">${vs.slice(0, 5).map(avatar).join('')}</div>` : ''}</div>${icon('chevron', 22)}`;
 }
 
-const AV_COLORS = ['#e07a5f', '#7b8cde', '#3fb6a8', '#d4a72c', '#c86bbf', '#5aa0e0'];
-function avatar(v) {
-  const n = (v.name || '?').trim();
-  const ini = n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `<span class="av" style="background:${AV_COLORS[h % AV_COLORS.length]}" title="${esc(n)}">${esc(ini)}</span>`;
-}
-
 share.on((ev) => {
   renderTripCard();
-  if ($('#shareSheet')) renderShareBody();
   if (ev.type === 'viewers' && ev.isNew) toast(`${ev.viewer.name || 'Un proche'} suit votre trajet`);
   if (ev.type === 'reaction') { toast(`${ev.reaction.name || 'Un proche'} : ${ev.reaction.text}`, 4500); Voice.say(`Message de ${ev.reaction.name || 'un proche'} : ${ev.reaction.text}`); }
 });
@@ -887,73 +842,21 @@ function shareText() {
   return `${n ? n + ' est' : 'Je suis'} en route${dest}.${eta} Suivez le trajet en direct : ${share.link}`;
 }
 
-function openShare() {
-  openSheet('Trajet partagé', '<div id="shareSheet"></div>', () => renderShareBody(), () => { if (S.tab === 'trip') { S.tab = 'nav'; $$('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'nav')); } });
-}
-
-function renderShareBody() {
-  const el = $('#shareSheet');
-  if (!el) return;
-  if (!share.active) {
-    el.innerHTML = `<div class="group" style="padding:16px">
-      <p class="note" style="font-size:15px;margin:0 0 14px">Envoyez un lien à vos proches : ils voient votre voiture avancer sur la carte, l'heure d'arrivée, et peuvent vous envoyer un petit message lu à voix haute. Le partage s'arrête tout seul à l'arrivée.</p>
-      <button class="btn primary block" id="shStart" ${S.nav ? '' : 'disabled'}>${icon('share', 20)}Partager mon trajet</button>
-      ${S.nav ? '' : '<p class="note">Lancez une navigation pour partager un trajet.</p>'}
-    </div>`;
-    const b = $('#shStart', el);
-    if (b) b.onclick = async () => { b.disabled = true; if (await startShare()) renderShareBody(); b.disabled = false; };
-    return;
-  }
-  const vs = share.activeViewers();
-  const contacts = store.get('contacts');
-  const txt = encodeURIComponent(shareText());
-  el.innerHTML = `
-    <div class="group" style="padding:16px">
-      <div class="live-head"><span class="pill-dot"></span>En direct · ${vs.length ? `${vs.length} personne${vs.length > 1 ? 's' : ''} sui${vs.length > 1 ? 'vent' : 't'}` : 'personne ne suit encore'}</div>
-      <div class="code" style="margin-top:12px">${esc(share.link)}</div>
-      <div class="share-btns">
-        <a class="wa" href="https://wa.me/?text=${txt}" target="_blank" rel="noopener">${icon('message', 22)}WhatsApp</a>
-        <a href="sms:&body=${txt}">${icon('phone', 22)}SMS</a>
-        <button id="shCopy">${icon('copy', 22)}Copier</button>
-        <button id="shMore">${icon('share', 22)}Plus…</button>
-      </div>
-    </div>
-    ${contacts.length ? `<div class="group-t">Mes proches</div><div class="group">${contacts.map((c) => `<div class="row"><span class="av" style="margin:0;background:#3a4a66">${esc((c.name || '?')[0].toUpperCase())}</span><span class="rl"><b>${esc(c.name)}</b><span>${esc(c.phone || '')}</span></span><a class="chip" href="https://wa.me/${esc((c.phone || '').replace(/[^0-9]/g, ''))}?text=${txt}" target="_blank" rel="noopener">WhatsApp</a><a class="chip" href="sms:${esc(c.phone || '')}&body=${txt}">SMS</a></div>`).join('')}</div>` : ''}
-    ${vs.length ? `<div class="group-t">Ils suivent</div><div class="group">${vs.map((v) => `<div class="row">${avatar(v)}<span class="rl"><b>${esc(v.name)}</b><span>connecté</span></span></div>`).join('')}</div>` : ''}
-    ${share.reactions.length ? `<div class="group-t">Messages</div><div class="group" style="padding:0 16px">${share.reactions.map((r) => `<div class="react">${avatar(r)}<span><b>${esc(r.name || 'Proche')}</b> · ${esc(r.text)}</span></div>`).join('')}</div>` : ''}
-    <button class="btn danger block" id="shStop" style="margin-top:6px">Arrêter le partage</button>
-    <p class="note">Toute personne qui a le lien voit votre position pendant ce trajet. Le lien ne fonctionne plus après l'arrivée ou l'arrêt du partage.</p>`;
-  $('#shCopy', el).onclick = () => copy(share.link, 'Lien copié');
-  $('#shMore', el).onclick = () => { if (navigator.share) navigator.share({ title: 'AZZ DRIVE', text: shareText(), url: share.link }).catch(() => {}); else copy(shareText(), 'Message copié'); };
-  $('#shStop', el).onclick = () => { share.stop('arrêté'); toast('Partage arrêté'); renderShareBody(); };
-}
-
-function openContacts() {
-  openSheet('Mes proches', '<div id="contactsSheet"></div>', renderContacts);
-}
-function renderContacts() {
-  const el = $('#contactsSheet');
-  if (!el) return;
-  const cs = store.get('contacts');
-  el.innerHTML = `
-    <p class="note" style="font-size:15px;margin-top:0">Pendant un trajet, envoyez le lien de suivi à vos proches en un geste (WhatsApp ou SMS). Activez « Prévenir mes proches » avant de démarrer.</p>
-    <div class="group">${cs.length ? cs.map((c, i) => `<div class="row"><span class="av" style="margin:0;background:#3a4a66">${esc((c.name || '?')[0].toUpperCase())}</span><span class="rl"><b>${esc(c.name)}</b><span>${esc(c.phone || 'Sans numéro')}</span></span><button class="sh-close" data-del="${i}" aria-label="Supprimer">${icon('trash', 18)}</button></div>`).join('') : '<div class="row"><span class="rl"><span>Aucun proche enregistré.</span></span></div>'}</div>
-    <div class="group" style="padding:14px;display:grid;gap:10px">
-      <input class="field" id="cName" placeholder="Prénom (ex. Maman)" autocomplete="off">
-      <input class="field" id="cPhone" type="tel" placeholder="Téléphone (ex. +32 470 12 34 56)" autocomplete="off">
-      <button class="btn primary" id="cAdd">${icon('plus', 20)}Ajouter</button>
-    </div>
-    <div class="row group" style="cursor:pointer" id="cAuto"><span class="rl"><b>Prévenir mes proches à chaque départ</b><span>Le lien de suivi est créé dès que la navigation démarre</span></span><span class="switch ${store.get('autoShare') ? 'on' : ''}"></span></div>`;
-  $$('[data-del]', el).forEach((b) => b.onclick = () => { const c = store.get('contacts').slice(); c.splice(+b.dataset.del, 1); store.set('contacts', c); renderContacts(); });
-  $('#cAdd', el).onclick = () => {
-    const name = $('#cName', el).value.trim();
-    const phone = $('#cPhone', el).value.trim();
-    if (!name) { toast('Indiquez un prénom'); return; }
-    store.set('contacts', [...store.get('contacts'), { name, phone }]);
-    renderContacts();
-  };
-  $('#cAuto', el).onclick = () => { store.set('autoShare', !store.get('autoShare')); renderContacts(); };
-}
+brancheCercle({
+  share, position: () => S.pos?.coord || null, enRoute: () => S.screen === 'drive', demarreSuivi: startShare,
+  texteSuivi: () => (share.active ? shareText() : `${store.get('name') || 'Je'} ${store.get('name') ? 'est' : 'suis'} en route.`),
+  vaVers: (l) => { if (S.screen === 'drive') endNav(); goPreview(l); },
+  apresFermeture: () => { retourOnglet(); if (S.screen === 'preview') renderPreview(!S.routes.length); if (S.screen === 'explore') renderExplore(); },
+});
+amis.sur((e) => {
+  if (e.type === 'demande') { toast(`${e.nom} veut rouler avec vous`, 4500); if (S.screen === 'explore' && !$('#sheet')) renderExplore(); }
+  if (e.type === 'nouveau') toast(`${e.nom} et vous roulez maintenant ensemble`, 4500);
+  if (e.type === 'salut') { showBanner('ami', `${e.nom} vous fait un appel de phares`, 5000); Voice.say(`Appel de phares de ${e.nom}`); }
+  if (e.type === 'pres') { showBanner('ami', `${e.nom} est à ${G.fmtDistance(e.d)}${e.ou ? ', ' + e.ou : ''}`, 7000); Voice.say(`${e.nom} est à ${G.spokenDistance(e.d)}${e.ou ? ', ' + e.ou : ''}`, { cle: 'ami' }); }
+  if (e.type === 'croise') { showBanner('ami', `Vous venez de croiser ${e.nom}`, 7000); Voice.say(`Vous venez de croiser ${e.nom}`, { cle: 'croise' }); }
+  if (e.type === 'positions' || e.type === 'liste') renderTripCard();
+});
+avertir.sur((e) => { if (e.ok.length) toast(`${e.type === 'depart' ? 'Départ annoncé' : 'Arrivée annoncée'} à ${e.ok.join(', ')}`, 3500); else if (e.attente.length) toast('Pas de réseau : l\'avis partira dès que possible', 4000); });
 
 // ---------------------------------------------------------------- Signalements
 function openReport() {
@@ -988,6 +891,7 @@ reports.on((list) => {
     markers.reports.set(r.id, new maplibregl.Marker({ element: el }).setLngLat(r.c).addTo(map));
   }
   for (const [id, m] of markers.reports) if (!seen.has(id)) { m.remove(); markers.reports.delete(id); }
+  reperesRue();
 });
 
 function reportPopup(r) {
@@ -1060,7 +964,7 @@ function openGarage() {
     $('#gPlate', el).oninput = (e) => { car.plate = e.target.value.toUpperCase(); clearTimeout(pt); pt = setTimeout(refresh, 300); };
     $('#gSave', el).onclick = () => {
       store.set('car', { ...car, nick: car.nick.trim() || 'Ma voiture', plate: (car.plate || 'AZZ-DRIVE').trim() });
-      mapView.setCar(store.get('car'));
+      mapView.setCar(store.get('car')); vue.voiture(store.get('car'));
       closeSheet();
       toast('Voiture enregistrée');
       if (S.screen === 'explore') renderExplore();
@@ -1072,13 +976,6 @@ function openGarage() {
 // ---------------------------------------------------------------- Réglages
 function openSettings() {
   openSheet('Réglages', '<div id="setSheet"></div>', renderSettings);
-}
-
-function seg(id, options, value) {
-  return `<div class="seg" id="${id}">${options.map(([v, l, ic]) => `<button data-v="${v}" class="${String(v) === String(value) ? 'on' : ''}">${ic ? icon(ic, 16) : ''}${l}</button>`).join('')}</div>`;
-}
-function sw(id, on, title, sub) {
-  return `<button class="row" id="${id}"><span class="rl"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</span><span class="switch ${on ? 'on' : ''}"></span></button>`;
 }
 
 function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
@@ -1104,9 +1001,10 @@ function renderSettings() {
     <div class="group-t">Navigation</div>
     <div class="group">
       ${sw('stVoice', store.get('voice'), 'Guidage vocal', 'Annonces en français')}
+      <button class="row" id="stVoix"><span class="rl"><b>Voix</b><span>${esc(Voice.choix.nom)} · ${VOIX.length} voix au choix, ou la vôtre</span></span>${icon('chevron', 20)}</button>
       ${sw('stLimits', store.get('showLimits'), 'Limitations de vitesse', 'Panneau et alerte en cas de dépassement')}
       <div class="row"><span class="rl"><b>Alerte au-delà de</b></span>${seg('stTol', [[0, '+0'], [5, '+5'], [10, '+10']], store.get('limitTolerance'))}</div>
-      <div class="row"><span class="rl"><b>Caméra</b></span>${seg('stCam', [['chase', 'Poursuite'], ['overview', 'Ensemble']], store.get('camera'))}</div>
+      <div class="row col"><span class="rl"><b>Vue au départ</b></span>${seg('stCam', [['derriere', 'Derrière'], ['conducteur', 'Au volant'], ['carte', 'Carte 3D']], vue.choix)}</div>
       <div class="row"><span class="rl"><b>Simulation</b><span>Vitesse du trajet simulé</span></span>${seg('stSim', [[1, '×1'], [2, '×2'], [4, '×4'], [8, '×8']], store.get('simSpeed'))}</div>
     </div>
     <div class="group-t">Itinéraire</div>
@@ -1114,41 +1012,43 @@ function renderSettings() {
       ${sw('stTolls', store.get('avoidTolls'), 'Éviter les péages')}
       ${sw('stHw', store.get('avoidHighways'), 'Éviter les autoroutes')}
     </div>
-    <div class="group-t">Proches et communauté</div>
+    <div class="group-t">Amis, proches et communauté</div>
     <div class="group">
-      ${sw('stAuto', store.get('autoShare'), 'Prévenir mes proches au départ', 'Crée le lien de suivi automatiquement')}
-      <button class="row" id="stContacts"><span class="rl"><b>Mes proches</b><span>${store.get('contacts').length} enregistré(s)</span></span>${icon('chevron', 20)}</button>
+      <button class="row" id="stAmis"><span class="rl"><b>Mes amis</b><span>${amis.liste.length ? `${amis.liste.length} ami${amis.liste.length > 1 ? 's' : ''}, visibles sur la route` : 'Voir leur voiture sur la route'}</span></span>${icon('chevron', 20)}</button>
+      <button class="row" id="stContacts"><span class="rl"><b>Prévenir au départ et à l'arrivée</b><span>${avertir.actifs.length ? esc(avertir.actifs.map((c) => c.name).join(', ')) : 'Personne pour le moment'}</span></span>${icon('chevron', 20)}</button>
       ${sw('stReports', store.get('reportsEnabled'), 'Signalements', 'Police, accidents, dangers signalés par les conducteurs')}
       ${sw('stRadars', store.get('radarsEnabled'), 'Alertes radars', 'Bip, voix et compte à rebours avant chaque radar fixe')}
       ${sw('stRadarZone', store.get('radarZone'), 'Mode zones de danger', 'Obligatoire en France : pas de position exacte des radars')}
     </div>
     <div class="group-t">Spotify</div>
     <div class="group">
-      <div class="row"><span style="color:var(--green)">${icon('spotify', 26)}</span><span class="rl"><b>${sp.connected ? (sp.demo ? 'Mode démo' : 'Connecté') : 'Non connecté'}</b><span>${sp.connected ? (sp.device ? 'Appareil : ' + esc(sp.device) : 'Commandes disponibles pendant la navigation') : 'Musique sans quitter la carte'}</span></span>${sp.connected ? '<button class="chip" id="stSpOut">Déconnecter</button>' : '<button class="chip" id="stSpIn">Connecter</button>'}</div>
+      <div class="row"><span style="color:var(--green)">${icon('spotify', 26)}</span><span class="rl"><b>${sp.connected ? (sp.demo ? 'Mode démo' : 'Connecté') : 'Non connecté'}</b><span>${sp.connected ? (sp.device ? 'Appareil : ' + esc(sp.device) : 'Commandes disponibles pendant la navigation') : 'Musique sans quitter la carte'}</span></span>${sp.connected ? '<button class="chip" id="stSpOut">Déconnecter</button>' : '<button class="chip" id="stSpIn">Ouvrir</button>'}</div>
     </div>
     <div class="group-t">À propos</div>
     <div class="group" style="padding:14px">
-      <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Temps réel par relais MQTT publics (${esc(live.url ? new URL(live.url).hostname : 'EMQX / HiveMQ')}).</p>
+      <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Voix enregistrées avec elevenlabs.io · Avis de départ et d'arrivée par ntfy.sh · Temps réel par relais MQTT publics (EMQX, HiveMQ).</p>
+      <p class="note">Dans la rue en 3D, l'emplacement, la forme et souvent la hauteur des bâtiments viennent d'OpenStreetMap. Quand la hauteur manque, elle est estimée. Les façades, les arbres et les lampadaires sont dessinés par AZZ DRIVE.</p>
       <p class="note">Vos réglages restent sur cet appareil. Respectez toujours le code de la route : ne manipulez pas le téléphone en conduisant.</p>
     </div>
     <button class="btn secondary block" id="stReset">Réinitialiser l'application</button>`;
   $('#stName', el).onchange = (e) => store.set('name', e.target.value.trim());
   $('#stGarage', el).onclick = () => { closeSheet(); setTimeout(openGarage, 220); };
-  $('#stContacts', el).onclick = () => { closeSheet(); setTimeout(openContacts, 220); };
+  $('#stContacts', el).onclick = () => { closeSheet(); setTimeout(() => openCercle('prevenir'), 220); };
+  $('#stAmis', el).onclick = () => { closeSheet(); setTimeout(() => openCercle('amis'), 220); };
+  $('#stVoix', el).onclick = () => { closeSheet(); setTimeout(openVoix, 220); };
   const bindSeg = (id, key, cast, after) => $$(`#${id} button`, el).forEach((b) => b.onclick = () => { store.set(key, cast(b.dataset.v)); $$(`#${id} button`, el).forEach((x) => x.classList.toggle('on', x === b)); after && after(); });
   bindSeg('stStyle', 'mapStyle', String, () => { applyStyle(); if (S.screen === 'explore') renderExplore(); });
   bindSeg('stTol', 'limitTolerance', Number);
-  bindSeg('stCam', 'camera', String, () => { S.cam = store.get('camera'); });
+  bindSeg('stCam', 'vue', String, () => vue.prends(store.get('vue')));
   bindSeg('stSim', 'simSpeed', Number, () => { if (S.sim) S.sim.multiplier = store.get('simSpeed'); });
   const bindSw = (id, key, after) => { $('#' + id, el).onclick = () => { store.set(key, !store.get(key)); $('#' + id + ' .switch', el).classList.toggle('on', store.get(key)); after && after(); }; };
   bindSw('stVoice', 'voice', () => Voice.setEnabled(store.get('voice')));
   bindSw('stLimits', 'showLimits');
   bindSw('stTolls', 'avoidTolls');
   bindSw('stHw', 'avoidHighways');
-  bindSw('stAuto', 'autoShare');
   bindSw('stReports', 'reportsEnabled');
   bindSw('stRadars', 'radarsEnabled', refreshRadarLayer); bindSw('stRadarZone', 'radarZone', refreshRadarLayer);
-  const spIn = $('#stSpIn', el); if (spIn) spIn.onclick = () => { closeSheet(); setTimeout(openMusic, 220); };
+  const spIn = $('#stSpIn', el); if (spIn) spIn.onclick = () => { closeSheet(); setTimeout(() => openMusique(rienApres), 220); };
   const spOut = $('#stSpOut', el); if (spOut) spOut.onclick = () => { Spotify.logout(); renderSettings(); };
   $('#stReset', el).onclick = () => { if (confirmInline(el, 'Effacer tous les réglages, favoris et la voiture ?')) { store.reset(); Spotify.logout(); location.reload(); } };
 }
@@ -1161,39 +1061,6 @@ function confirmInline(el, msg) {
   b.classList.add('danger');
   setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Réinitialiser l\'application'; b.classList.remove('danger'); } }, 4000);
   return false;
-}
-
-// ---------------------------------------------------------------- Feuilles génériques
-let sheetClose = null;
-function openSheet(title, body, onMount, onClose) {
-  closeSheet(true);
-  const wrap = document.createElement('div');
-  wrap.className = 'sheet-wrap';
-  wrap.id = 'sheet';
-  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-grab"></div><div class="sh-head"><h3>${esc(title)}</h3><button class="sh-close" aria-label="Fermer">${icon('x', 20)}</button></div><div class="sh-body">${body}</div></div>`;
-  document.body.appendChild(wrap);
-  requestAnimationFrame(() => wrap.classList.add('show'));
-  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeSheet(); });
-  $('.sh-close', wrap).onclick = () => closeSheet();
-  sheetClose = onClose || null;
-  onMount && onMount(wrap);
-}
-function closeSheet(immediate) {
-  const w = $('#sheet');
-  if (!w) return;
-  const cb = sheetClose; sheetClose = null;
-  w.id = '';
-  w.classList.remove('show');
-  setTimeout(() => w.remove(), immediate ? 0 : 220);
-  cb && cb();
-}
-
-function copy(text, msg) {
-  (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(msg)).catch(() => {
-    const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select();
-    try { document.execCommand('copy'); toast(msg); } catch { toast('Copie impossible'); }
-    t.remove();
-  });
 }
 
 // ---------------------------------------------------------------- Première ouverture
@@ -1209,12 +1076,12 @@ function onboarding() {
       if (step === 0) {
         el.innerHTML = `<div class="onb-card card"><div class="logo">${LOGO.replace('class="logo-mark"', 'style="color:var(--cyan);width:40px;height:34px"')}AZZ DRIVE</div>
           <h1>La route, en 3D.<br>Avec votre voiture.</h1>
-          <p>Navigation GPS guidée en français, votre musique Spotify sur l'écran, et vos proches qui suivent votre arrivée en direct.</p>
-          <div class="feat"><div>${icon('nav')}Guidage vocal, limitations, recalcul automatique</div><div>${icon('car')}Votre voiture en 3D : modèle, couleur, plaque</div><div>${icon('users')}Trajet partagé et signalements de la communauté</div></div>
+          <p>Roulez dans les vraies rues reconstruites en 3D, comme si vous les voyiez à travers le pare-brise.</p>
+          <div class="feat"><div>${icon('car')}Votre voiture en 3D : modèle, couleur, plaque</div><div>${icon('users')}Vos amis visibles sur la route et sur la carte</div><div>${icon('mic')}Douze voix, ou la vôtre</div><div>${icon('bell')}Un proche prévenu au départ et à l'arrivée</div></div>
           ${installHTML()}
           <button class="btn primary block" id="oNext">Commencer</button>${dots}</div>`;
       } else if (step === 1) {
-        el.innerHTML = `<div class="onb-card card"><h1>Comment vous appelez-vous ?</h1><p>Votre prénom s'affiche chez vos proches quand vous partagez un trajet.</p>
+        el.innerHTML = `<div class="onb-card card"><h1>Comment vous appelez-vous ?</h1><p>Vos amis et vos proches verront ce prénom, personne d'autre.</p>
           <input class="field" id="oName" placeholder="Votre prénom" maxlength="24" value="${esc(store.get('name'))}" style="height:54px;font-size:18px;margin-bottom:16px">
           <button class="btn primary block" id="oNext">Continuer</button>${dots}</div>`;
         setTimeout(() => $('#oName', el)?.focus(), 50);
@@ -1259,7 +1126,7 @@ function startGPS(fly) {
     if (first && S.screen === 'explore') flyToPos();
   }, (e) => {
     if (e.code === 1) toast('Localisation refusée : autorisez-la dans les réglages du téléphone', 4500);
-    else toast('Position GPS indisponible pour le moment');
+    else if (!S.pos) toast('Position GPS indisponible pour le moment');
   });
   // Hors navigation, la position est accrochée à la route affichée ; en navigation, le moteur accroche au trajet.
   const roadSnap = makeRoadSnapper(map);
@@ -1278,6 +1145,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------------------------------------------------------------- Boucle d'animation (caméra + voiture)
 function carPx() {
   const m = Math.min(innerWidth, innerHeight);
+  if (vue.affichee) return 30;
   return S.screen === 'drive' ? G.clamp(m * 0.36, 110, 300) : G.clamp(m * 0.2, 60, 160);
 }
 
@@ -1287,7 +1155,7 @@ let lastFrame = performance.now(), lastHudAt = 0, camZoom = 17.6, camPitch = 60,
 const PR_STEPS = [2, 1.75, 1.5, 1.25];
 let qEma = 16, qAt = 0, qLevel = -1;
 function adaptQuality(dt) {
-  if (!map || navigator.webdriver || document.hidden) return;
+  if (!map || navigator.webdriver || document.hidden || vue.affichee) return;
   const maxPR = Math.min(2, window.devicePixelRatio || 1);
   if (qLevel < 0) qLevel = PR_STEPS.findIndex((p) => p <= maxPR + 1e-6), qLevel = qLevel < 0 ? PR_STEPS.length - 1 : qLevel;
   qEma += (dt * 1000 - qEma) * 0.05;
@@ -1336,7 +1204,11 @@ function frame(now) {
     const turnRate = dt > 0 ? (G.angleDiff(prevH, S.disp.heading) * Math.PI / 180) / dt : 0;
     const anim = { speed: S.speed, turnRate, braking: S.braking };
 
-    if (S.screen === 'drive' && S.follow && S.cam === 'chase') {
+    if (S.screen === 'drive' && vue.affichee) {
+      vue.image(dt, { coord: S.disp.coord, cap: S.disp.heading, vitesse: S.dispSpeed, taux: turnRate, freine: S.braking, along: S.nav ? S.disp.along : null, date: new Date() });
+      if (vue.mini(now)) { map.jumpTo({ center: S.disp.coord, zoom: 15.4, pitch: 0, bearing: S.disp.heading, padding: { top: 0, bottom: 0, left: 0, right: 0 } }); mapView.setCarPose(S.disp.coord, S.disp.heading, 30, anim); }
+      camZoom = 17.6; camPitch = 60; camBearing = S.disp.heading;
+    } else if (S.screen === 'drive' && S.follow && vue.choix !== 'ensemble') {
       const kmh = S.speed * 3.6;
       const zT = 18.4 - G.clamp((kmh - 20) / 100, 0, 1) * 1.5;
       const pT = 66;
@@ -1357,7 +1229,7 @@ function frame(now) {
     } else {
       camZoom = map.getZoom(); camPitch = map.getPitch(); camBearing = map.getBearing();
     }
-    mapView.setCarPose(S.disp.coord, S.disp.heading, carPx(), anim);
+    if (!vue.affichee) mapView.setCarPose(S.disp.coord, S.disp.heading, carPx(), anim);
   }
   // Vitesse affichée lissée à 60 i/s (le GPS n'en donne qu'une par seconde) : pas de saut de chiffres.
   S.dispSpeed += (S.speed - S.dispSpeed) * (1 - Math.exp(-dt * 3.2));
@@ -1379,10 +1251,12 @@ async function boot() {
   const styleParam = params.get('style');
   if (styleParam && ['nuit', 'jour', 'satellite', 'auto'].includes(styleParam)) store.data.mapStyle = styleParam;
   const lp = store.get('lastPos');
-  mapView = new MapView($('#map'), { mode: resolveStyleMode(store.get('mapStyle')), center: lp || DEFAULT_CENTER, zoom: lp ? 15.5 : 13.5 });
+  mapView = new MapView($('#map'), { mode: resolveStyleMode(store.get('mapStyle'), lp), center: ESSAI ? MONS : lp || DEFAULT_CENTER, zoom: lp || ESSAI ? 15.5 : 13.5 });
   map = await mapView.ready;
+  vue.brancher({ mapView, surRue: montreRue });
+  brancheAmisCarte(map, () => openCercle('amis'));
   radars.loadStatic('data/radars.json');
-  window.__azz = { S, map, mapView, store, share, reports, Spotify };
+  window.__azz = { S, map, mapView, store, share, reports, Spotify, vue, amis, avertir, live, Voice };
   mapView.setCar(store.get('car'));
   const userMove = (e) => {
     if (!e.originalEvent) return;
@@ -1401,12 +1275,16 @@ async function boot() {
 
   show('explore'); renderExplore();
   requestAnimationFrame(frame);
-  setInterval(() => { if (S.screen === 'explore' && !document.querySelector('.sheet-wrap')) { const h2 = $('.ex-sheet h2'); if (h2) h2.innerHTML = greeting(); } if (store.get('mapStyle') === 'auto') { const m = resolveStyleMode('auto'); if (m !== mapView.mode) mapView.setMode(m); } store.save(); }, 60000);
+  setInterval(() => { if (S.screen === 'explore' && !document.querySelector('.sheet-wrap')) { const h2 = $('.ex-sheet h2'); if (h2) h2.innerHTML = greeting(); } if (store.get('mapStyle') === 'auto') { const m = resolveStyleMode('auto', S.pos?.coord); if (m !== mapView.mode) mapView.setMode(m); } store.save(); }, 60000);
 
   if (DEMO) return demo(DEMO);
+  if (ESSAI) store.data.onboarded = true;
   if (!store.get('onboarded')) await onboarding();
-  startGPS(true);
+  amis.demarre().then(() => amis.relance()).catch(() => {}); avertir.vide();
+  const inv = /^#ami=/.test(location.hash) ? location.href : ''; if (inv) { history.replaceState(null, '', location.pathname + location.search); accueilleAmi(inv); }
+  if (!ESSAI) startGPS(true);
 }
+addEventListener('hashchange', () => { if (/^#ami=/.test(location.hash)) { const u = location.href; history.replaceState(null, '', location.pathname + location.search); accueilleAmi(u); } });
 
 // Mode démonstration (captures, essais sans GPS) : ?demo=drive | ?demo=preview | ?demo=explore
 async function demo(kind) {
@@ -1418,7 +1296,7 @@ async function demo(kind) {
   mapView.setCar(store.data.car);
   const start = [4.41755, 51.21808];
   onFix({ coord: start, speed: 0, heading: 250, accuracy: 5, t: Date.now(), real: false });
-  const openDemoSheet = () => { const s = params.get('sheet'); if (!s) return; if (s === 'music') openMusic(); if (s === 'trip') openShare(); if (s === 'garage') openGarage(); if (s === 'report') openReport(); if (s === 'settings') openSettings(); };
+  const openDemoSheet = () => { const s = params.get('sheet'); if (!s) return; if (s === 'music') openMusique(rienApres); if (s === 'trip') openCercle('suivi'); if (s === 'amis') openCercle('amis'); if (s === 'prevenir') openCercle('prevenir'); if (s === 'voix') openVoix(); if (s === 'garage') openGarage(); if (s === 'report') openReport(); if (s === 'settings') openSettings(); };
   if (kind === 'explore') { flyToPos(); openDemoSheet(); return; }
   const dest = { title: 'Grote Markt', subtitle: '2000 Anvers', coord: [4.40035, 51.22117] };
   await goPreview(dest);

@@ -2,15 +2,31 @@
 // Optimisations : pixel ratio adaptatif, anticrénelage conditionnel sur mobile et repeinture regroupée par frame.
 import * as maplibregl from '../vendor/maplibre-gl.mjs';
 import { CarLayer } from './car3d.js';
+import { PLAN } from './plan.js';
+import { soleil } from './soleil.js';
 import { metersPerPixel, clamp, lerp, lerpAngle, angleDiff, bbox } from './geo.js';
 
 window.maplibregl = maplibregl;
-const OFM = 'https://tiles.openfreemap.org/styles/liberty';
 const EMPTY = { type: 'FeatureCollection', features: [] };
 let baseStylePromise = null;
 function baseStyle() {
-  if (!baseStylePromise) baseStylePromise = fetch(OFM).then((r) => r.json());
+  if (!PLAN.carte) return Promise.resolve(styleSimple());
+  if (!baseStylePromise) baseStylePromise = fetch(PLAN.carte, { signal: AbortSignal.timeout ? AbortSignal.timeout(9000) : undefined }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch((e) => { console.warn('style de carte', e); baseStylePromise = null; return styleSimple(); });
   return baseStylePromise;
+}
+// Carte réduite à l'essentiel, sans serveur de style ni polices : essai livré avec l'application, ou secours
+function styleSimple() {
+  const src = PLAN.source ? { type: 'vector', tiles: [PLAN.source], minzoom: 14, maxzoom: 14, bounds: PLAN.bornes || undefined, attribution: '© OpenStreetMap, Overture Maps' } : { type: 'vector', url: PLAN.tilejson };
+  const l = (id, type, sl, paint, plus = {}) => ({ id, type, source: 'openmaptiles', 'source-layer': sl, paint, ...plus });
+  const routes = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'street', 'service'], larg = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 12, a, 15.4, b, 19, b * 8];
+  const v = (id, cl, c, w) => l(id, 'line', 'transportation', { 'line-color': c, 'line-width': w }, { filter: ['in', ['get', 'class'], ['literal', cl]], layout: { 'line-cap': 'round', 'line-join': 'round' } });
+  return { version: 8, sources: { openmaptiles: src }, layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': '#ece8df' } },
+    l('landcover_grass', 'fill', 'landcover', { 'fill-color': '#cfe3b8' }), l('landuse', 'fill', 'landuse', { 'fill-color': '#e6e1d6' }), l('park', 'fill', 'park', { 'fill-color': '#c4deac' }), l('water', 'fill', 'water', { 'fill-color': '#9cc7e8' }),
+    v('road_path', ['path', 'pedestrian', 'track'], '#d9d2c5', larg(0.5, 1.4)), v('road_casing', routes, '#c9c1b3', larg(1.2, 7)), v('road_minor', routes.slice(4), '#ffffff', larg(0.8, 5)), v('road_major', routes.slice(0, 4), '#ffe2a0', larg(1.4, 6.4)),
+    v('road_rail', ['rail', 'transit'], '#b4afa8', larg(0.6, 1.6)), l('building', 'fill', 'building', { 'fill-color': '#d8d1c4' }, { maxzoom: 15 }),
+    l('building-3d', 'fill-extrusion', 'building', { 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-color': '#d8d1c4' }, { minzoom: 15 }),
+  ] };
 }
 
 const ROAD_NIGHT = {
@@ -110,10 +126,11 @@ function satellite(style) {
   return s;
 }
 
-export function resolveStyleMode(mode) {
+// « auto » : jour ou nuit selon le vrai soleil à cet endroit
+export function resolveStyleMode(mode, c) {
   if (mode !== 'auto') return mode;
-  const h = new Date().getHours();
-  return h >= 19 || h < 7 ? 'nuit' : 'jour';
+  const [lon, lat] = c || [4.4, 50.6];
+  return soleil(new Date(), lat, lon).alt < -1 ? 'nuit' : 'jour';
 }
 
 export class MapView {
@@ -155,7 +172,8 @@ export class MapView {
     });
     this.map.on('style.load', () => this.installLayers());
     this.map.on('styleimagemissing', (e) => { if (!this.map.hasImage(e.id)) this.map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array(4) }); });
-    await new Promise((res) => this.map.once('load', res));
+    // La carte n'attend pas un réseau lent pour laisser l'application s'ouvrir
+    await new Promise((res) => { this.map.once('load', res); this.map.once('style.load', () => setTimeout(res, 5000)); });
     return this.map;
   }
 

@@ -1,6 +1,7 @@
 // Spotify : connexion OAuth PKCE (sans serveur), titre en cours, commandes, playlists, recherche.
 // Il faut un « Client ID » gratuit créé sur developer.spotify.com (voir Réglages > Spotify).
 import { store } from './store.js';
+import { SPOTIFY_CLIENT_ID } from './config.js';
 
 const TOKEN_KEY = 'azzdrive.spotify';
 const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative';
@@ -25,7 +26,8 @@ class SpotifyClient {
   }
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit() { this.listeners.forEach((f) => f(this.state)); }
-  get clientId() { return (store.get('spotifyClientId') || '').trim(); }
+  get fourni() { return !!SPOTIFY_CLIENT_ID; }
+  get clientId() { return SPOTIFY_CLIENT_ID || (store.get('spotifyClientId') || '').trim(); }
   get configured() { return !!this.clientId; }
 
   async login() {

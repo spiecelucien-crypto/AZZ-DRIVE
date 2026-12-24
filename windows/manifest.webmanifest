@@ -1,7 +1,7 @@
 {
   "name": "AZZ DRIVE",
   "short_name": "AZZ DRIVE",
-  "description": "Navigation GPS 3D avec votre voiture, Spotify et le suivi de trajet par vos proches.",
+  "description": "Roulez dans les vraies rues en 3D, avec votre voiture, vos amis sur la route, douze voix et votre musique.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

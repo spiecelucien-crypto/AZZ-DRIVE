@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>AZZ DRIVE</title>
-<meta name="description" content="Navigation GPS 3D : votre voiture, votre musique Spotify et vos proches qui suivent le trajet en direct.">
+<meta name="description" content="Navigation dans les vraies rues en 3D : votre voiture, vos amis sur la route, douze voix, votre musique.">
 <meta name="theme-color" content="#0b1220">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,9 +16,12 @@
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/enhance.css">
+<link rel="stylesheet" href="css/rue.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body class="port">
+<div id="rue" aria-label="La rue en 3D"></div>
+<div class="rue-charge" id="rueCharge"><i></i><b>La rue se construit…</b></div>
 <div id="map" aria-label="Carte"></div>
 <div id="app">
   <section id="explore" class="screen hidden" aria-label="Explorer"></section>

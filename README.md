@@ -38,12 +38,15 @@ Installation comme une vraie app :
 Fonctions :
 - Recherche d'adresse (Photon), itinéraires alternatifs (Valhalla, secours OSRM), options éviter péages / autoroutes.
 - Guidage vocal en français, flèches de manœuvre, « Puis », recalcul automatique hors itinéraire, arrivée.
-- Vue de poursuite 3D derrière votre voiture (Three.js dans MapLibre), bâtiments 3D, styles Nuit / Jour / Satellite / Auto, portrait et paysage.
+- **La rue en 3D à hauteur de route** (`js/rue/`) : les bâtiments, rues, trottoirs, parcs et eau d'OpenStreetMap reconstruits autour de la voiture pendant qu'elle roule. Vue derrière la voiture, vue du conducteur, carte 3D ou trajet entier. Le ciel suit le vrai soleil du moment. « Rouler » marche aussi sans destination.
+- **Amis** (`js/amis.js`) : un lien ou un code QR, une demande, une acceptation, et chacun voit la voiture de l'autre dans la rue et sur la carte. Annonce quand un ami est à moins de 500 m, puis quand on le croise. Positions chiffrées de bout en bout (ECDH P-256, AES-GCM) ; retirer un ami change la clé.
+- **Prévenir au départ et à l'arrivée** (`js/avertir.js`) : notification automatique sur le téléphone du proche par [ntfy](https://ntfy.sh), avec l'heure d'arrivée et le lien de suivi. Le proche se relie une seule fois avec `proche.html`.
+- **Douze voix** (`js/voice.js`) : six voix enregistrées, six personnalités lues par le téléphone, et l'enregistrement de sa propre voix (28 phrases, gardées sur l'appareil).
 - Garage : plus de 100 vrais modèles de 25 marques (Peugeot, Renault, Citroën, Dacia, Volkswagen, BMW, Mercedes, Audi, Tesla, Toyota, Ford, Fiat, Mini, Kia, Hyundai, Škoda, Seat, Cupra, Opel, Nissan, Volvo, Land Rover, Porsche, Ferrari, Lamborghini), avec recherche. Chaque modèle reprend ses vraies dimensions et sa signature : phares, calandre, feux arrière (griffes, bandeau, verticaux…), jantes, toit noir, électrique sans échappement. Silhouettes génériques toujours disponibles, couleur libre, nom et plaque.
 - Radars fixes : base OpenStreetMap embarquée (mise à jour chaque semaine par `.github/workflows/radars.yml`) complétée en direct autour de vous. Bip, annonce vocale (« Radar dans 400 mètres, limité à 70 »), carte avec compte à rebours fluide qui passe au rouge et pulse en cas d'excès, icône sur la carte, prise en compte du sens de contrôle, radars signalés par la communauté. Mode « zones de danger » pour la France.
 - Limitations de vitesse (OpenStreetMap) avec alerte de dépassement ; vitesse affichée lissée à 60 images/s, qualité de rendu adaptative si l'appareil ralentit.
-- Spotify : lecture en cours, pause, suivant, playlists, recherche.
-- Prévenir ses proches : lien de suivi envoyé par WhatsApp / SMS / partage. Le proche voit la voiture en direct, l'heure d'arrivée, et peut envoyer un message lu à voix haute dans la voiture.
+- Spotify : vos playlists enregistrées par leur lien, ouvertes d'un geste dans l'application Spotify ; avec un compte connecté (Premium), lecture en cours, pause, suivant, playlists et recherche sur l'écran de conduite.
+- Suivi en direct : lien envoyé par WhatsApp / SMS / partage. Le proche voit la voiture en direct, l'heure d'arrivée, et peut envoyer un message lu à voix haute dans la voiture.
 - Signalements communautaires (police, accident, danger, bouchon, travaux, radar).
 - Mode simulation pour tester un trajet sans rouler, écran maintenu allumé, cache hors ligne de l'app et des tuiles.
 - Géolocalisation précise : filtre de Kalman (position + vitesse), rejet des points aberrants, vitesse Doppler du GPS, boussole quand on est à l'arrêt, accrochage à la route, estimation de position dans les tunnels (jusqu'à 30 s) et badge « GPS imprécis / signal perdu ».
@@ -54,9 +57,15 @@ Brancher Spotify (une fois) :
 2. Redirect URI : `https://spiecelucien-crypto.github.io/AZZ-DRIVE/`
 3. Copier le Client ID dans AZZ DRIVE, onglet Musique. Compte Premium requis pour piloter la lecture ; en mode développement, ajouter jusqu'à 5 utilisateurs dans le tableau de bord.
 
-Limites : pas de trafic en temps réel ; la base radars OpenStreetMap peut être incomplète (la signalisation prime) ; sur iPhone, le GPS d'une app web ne fonctionne que l'écran allumé et l'app au premier plan ; le partage passe par des relais MQTT publics (le lien aléatoire fait office de clé, ne le diffusez qu'à vos proches).
+Une clé commune à tous les utilisateurs peut être placée dans `windows/js/config.js` (`SPOTIFY_CLIENT_ID`).
+
+Essai sans GPS ni réseau de cartes : `?essai=mons` roule dans le centre de Mons, livré avec l'application (`data/mons`).
+
+Limites : façades, arbres et lampadaires sont dessinés par l'application, et la hauteur d'un bâtiment est estimée quand OpenStreetMap ne la donne pas ; une application web ne peut pas envoyer de SMS toute seule ; pas de trafic en temps réel ; la base radars OpenStreetMap peut être incomplète (la signalisation prime) ; sur iPhone, le GPS d'une app web ne fonctionne que l'écran allumé et l'app au premier plan ; le partage passe par des relais MQTT publics (le lien aléatoire fait office de clé, ne le diffusez qu'à vos proches).
 
 Code : dossier `windows/` (HTML/CSS/JS sans compilation), déployé automatiquement par `.github/workflows/pages.yml`.
+
+Crédits : données © OpenStreetMap (ODbL) par OpenFreeMap et OpenMapTiles ; essai de Mons par Overture Maps ; voix enregistrées avec [elevenlabs.io](https://elevenlabs.io) (offre gratuite, usage non commercial) ; MapLibre GL, Three.js, earcut, qrcode-generator (licences libres).
 
 ## Installer l'app iOS native sur iPhone (depuis Windows)
 

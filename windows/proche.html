@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Être prévenu · AZZ DRIVE</title>
+<meta name="description" content="Recevez une notification quand votre proche prend la route et quand il arrive.">
+<meta name="theme-color" content="#0b1220">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Être prévenu du départ et de l'arrivée · AZZ DRIVE">
+<meta property="og:description" content="Une notification au départ, une à l'arrivée. Deux minutes à installer, une seule fois.">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  html, body { height: auto; overflow: auto; position: static; }
+  body { background: var(--bg); min-height: 100dvh; -webkit-user-select: text; user-select: text; }
+  main { max-width: 540px; margin: 0 auto; padding: calc(var(--sat) + 22px) 18px calc(var(--sab) + 40px); }
+  h1 { font-size: 30px; line-height: 1.12; letter-spacing: -.4px; margin: 26px 0 10px; }
+  main > p { color: var(--muted); font-size: 17px; line-height: 1.5; margin: 0 0 22px; }
+  .pas { display: grid; grid-template-columns: 38px 1fr; gap: 4px 14px; padding: 18px 16px; }
+  .pas > i { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 800 17px/1 inherit; font-style: normal; font-weight: 800; background: rgba(39, 215, 232, .16); color: var(--cyan); }
+  .pas b { font-size: 18px; align-self: center; }
+  .pas p { grid-column: 2; margin: 2px 0 10px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .pas p b { font-size: inherit; color: var(--text); }
+  .pas .btn, .pas .code { grid-column: 2; text-decoration: none; }
+  .pas .code { font-size: 15px; margin-bottom: 8px; }
+  .autres { display: flex; gap: 8px; margin: 0 0 18px; }
+  .msg { padding: 14px 16px; }
+  .msg + .msg { border-top: 1px solid var(--line); }
+  .msg b { display: block; font-size: 16px; }
+  .msg span { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main id="page"></main>
+<div id="toast" class="toast card" role="status" aria-live="polite" style="position:fixed;bottom:40px"></div>
+<noscript><p style="padding:20px">Cette page a besoin de JavaScript.</p></noscript>
+<script type="module" src="js/proche.js"></script>
+</body>
+</html>

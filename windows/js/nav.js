@@ -1,4 +1,5 @@
 // Moteur de navigation : accrochage au trajet, progression, manœuvres, annonces, sortie de route, arrivée.
+import { clipsManoeuvre } from './voice.js';
 import { snapToLine, pointAlong, headingAhead, spokenDistance, dist, angleDiff, clamp } from './geo.js';
 
 export class NavEngine {
@@ -129,17 +130,17 @@ export class NavEngine {
 
     if (m.kind === 'arrive') {
       if (!done.has('mid') && toNext <= midDist && toNext > nowDist) {
-        done.add('mid'); this.onVoice(`Dans ${spokenDistance(toNext)}, vous serez arrivé à destination`);
+        done.add('mid'); this.onVoice(`Dans ${spokenDistance(toNext)}, vous serez arrivé à destination`, { cle: 'presque' });
       }
     } else if (!done.has('now') && toNext <= nowDist) {
       done.add('now'); done.add('mid'); done.add('far');
-      this.onVoice(capFirst(shortText(m)) + then);
+      this.onVoice(capFirst(shortText(m)) + then, { cle: 'virage', clips: clipsManoeuvre(m) });
     } else if (!done.has('mid') && toNext <= midDist && toNext > nowDist * 1.6) {
       done.add('mid'); done.add('far');
-      this.onVoice(`Dans ${spokenDistance(toNext)}, ${instr}`);
+      this.onVoice(`Dans ${spokenDistance(toNext)}, ${instr}`, { cle: 'virage', clips: clipsManoeuvre(m, toNext) });
     } else if (farDist && !done.has('far') && toNext <= farDist && toNext > midDist * 1.5) {
       done.add('far');
-      this.onVoice(`Dans ${spokenDistance(toNext)}, ${instr}`);
+      this.onVoice(`Dans ${spokenDistance(toNext)}, ${instr}`, { cle: 'virage', clips: clipsManoeuvre(m, toNext) });
     }
     this.announced.set(mi, done);
   }
