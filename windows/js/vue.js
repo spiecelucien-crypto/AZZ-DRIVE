@@ -49,7 +49,7 @@ class Vue {
   applique() {
     const r = this.actif && this.dansLaRue;
     const avant = document.body.classList.contains('rue');
-    document.body.classList.toggle('rue', r);
+    document.body.classList.toggle('rue', r); document.body.classList.toggle('volant', r && this.choix === 'conducteur');
     if (r) { this.charge(); if (this.rue) { this.rue.changeVue(this.choix); this.rue.taille(); } }
     if (avant !== r) this.mapView?.map?.resize();
   }

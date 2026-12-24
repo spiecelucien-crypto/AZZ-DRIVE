@@ -141,3 +141,5 @@ body.land:not(.wide) .ex-sheet, body.land:not(.wide) .pv-sheet { overflow: visib
   body.land:not(.wide) .ex-actions { gap: 6px; } body.land:not(.wide) .ex-actions .act { padding: 6px; gap: 6px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .splash::after, .rue-charge::after, .ex-auto img, .arrive { animation: none; } }
+/* Au volant, la petite carte laisse voir le compteur */
+body.port.volant.rue #map, body.port.volant .mini { width: 84px; height: 84px; }
