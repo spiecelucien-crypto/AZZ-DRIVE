@@ -1088,7 +1088,7 @@ function renderSettings() {
     <div class="group-t">À propos</div>
     <div class="group" style="padding:14px">
       <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Voix enregistrées avec elevenlabs.io · Temps réel par relais MQTT publics (EMQX, HiveMQ).</p>
-      <p class="note">Dans la rue en 3D, l'emplacement, la forme et souvent la hauteur des bâtiments viennent d'OpenStreetMap. Quand la hauteur manque, elle est estimée. Les façades, les arbres et les lampadaires sont dessinés par AZZ DRIVE.</p>
+      <p class="note">Dans la rue en 3D, l'emplacement, la forme et souvent la hauteur des bâtiments viennent d'OpenStreetMap. Quand la hauteur manque, elle est estimée. Les façades, les voitures et les lampadaires sont dessinés par AZZ DRIVE. Matières : ambientCG et Poly Haven (domaine public). Arbres faits avec EZ-Tree (Daniel Greenheck, licence MIT). Lettres : Rubik (licence OFL).</p>
       <p class="note">Vos réglages restent sur cet appareil. Respectez toujours le code de la route : ne manipulez pas le téléphone en conduisant.</p>
     </div>
     <button class="btn secondary block" id="stReset">Réinitialiser l'application</button>`;
