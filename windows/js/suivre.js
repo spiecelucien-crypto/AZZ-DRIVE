@@ -2,10 +2,16 @@
 import { MapView, resolveStyleMode, maplibregl } from './map.js';
 import { live, ROOT } from './live.js';
 import * as G from './geo.js';
+import { canal, ferme, ouvre, estSecret } from './cle.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const id = new URLSearchParams(location.search).get('t');
+// Le secret du trajet est derrière le # : il ne part jamais vers l'hébergeur du site
+const id = estSecret(location.hash.slice(1)) ? location.hash.slice(1) : null;
+addEventListener('hashchange', () => location.reload());
+let base = '', cle = null;
+const envoie = async (quoi, o) => live.publish(`${base}/${quoi}`, { x: await ferme(cle, o) });
+const ecoute = (quoi, f) => live.subscribe(`${base}/${quoi}`, async (t, m) => { const d = m && await ouvre(cle, m.x); if (d) f(d); });
 const VKEY = 'azzdrive.viewer';
 const me = JSON.parse(localStorage.getItem(VKEY) || 'null') || { id: G.uid(10), name: '' };
 
@@ -30,7 +36,7 @@ function render() {
   const ended = info.status && info.status !== 'en route';
   const name = esc(info.name);
   if (ended) {
-    p.innerHTML = `<div class="v-end"><h3>${info.status === 'arrivé' ? `${name} est bien arrivé` : `${name} a terminé le partage`}</h3><p class="muted">${info.dest ? esc(info.dest.title) + ' · ' : ''}${G.fmtClock(new Date(pos?.t || Date.now()))}</p></div>`;
+    p.innerHTML = `<div class="v-end"><h3>${info.status === 'arrivé' ? `${name} est à bon port` : `${name} a terminé le partage`}</h3><p class="muted">${info.dest ? esc(info.dest.title) + ' · ' : ''}${G.fmtClock(new Date(info.t || pos?.t || Date.now()))}</p></div>`;
     setLive('end');
     return;
   }
@@ -52,7 +58,7 @@ function render() {
 
 async function react(text) {
   try {
-    await live.publish(`${ROOT}/trip/${id}/react`, { id: me.id, name: me.name || 'Un proche', text, t: Date.now() });
+    await envoie('react', { id: me.id, name: me.name || 'Un proche', text, t: Date.now() });
     toast('Message envoyé');
   } catch { toast('Envoi impossible, réessayez'); }
 }
@@ -95,7 +101,7 @@ function askName() {
 
 function heartbeat() {
   if (!id || (info && info.status && info.status !== 'en route')) return;
-  live.publish(`${ROOT}/trip/${id}/viewer/${me.id}`, { id: me.id, name: me.name, t: Date.now() }).catch(() => {});
+  envoie(`viewer/${me.id}`, { id: me.id, name: me.name, t: Date.now() }).catch(() => {});
 }
 
 let last = performance.now();
@@ -132,8 +138,8 @@ async function boot() {
   render();
   if (!id) return;
   await askName();
-  live.subscribe(`${ROOT}/trip/${id}/info`, (t, d) => {
-    if (!d) return;
+  { const c = await canal(id); base = `${ROOT}/suivi/${c.sujet}`; cle = c.cle; }
+  ecoute('info', (d) => {
     const first = !info;
     info = d;
     if (d.car) mapView.setCar({ ...d.car });
@@ -141,8 +147,7 @@ async function boot() {
     if (first) { setTimeout(overview, 300); setLive(pos ? 'live' : 'wait'); }
     render();
   });
-  live.subscribe(`${ROOT}/trip/${id}/pos`, (t, d) => {
-    if (!d) return;
+  ecoute('pos', (d) => {
     if (d.status && d.status !== 'en route' && info) { info.status = d.status; render(); return; }
     if (!d.c) return;
     const first = !pos;

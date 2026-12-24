@@ -1,6 +1,7 @@
 // Partage du trajet en direct (côté conducteur) + signalements communautaires.
 import { ESSAI } from './plan.js';
 import { live, ROOT } from './live.js';
+import { nouveauSecret, canal, ferme, ouvre } from './cle.js';
 import { uid, simplify, encodePolyline, dist } from './geo.js';
 import { REPORT_TYPES } from './icons.js';
 
@@ -24,43 +25,51 @@ export class TripShare {
   on(f) { this.listeners.add(f); return () => this.listeners.delete(f); }
   emit(ev) { this.listeners.forEach((f) => f(ev, this)); }
   get active() { return !!this.id; }
-  get link() { return this.id ? `${appBase()}suivre.html?t=${this.id}` : ''; }
+  get link() { return this.id ? `${appBase()}suivre.html#${this.id}` : ''; }
   activeViewers() {
     const now = Date.now();
     return [...this.viewers.values()].filter((v) => now - v.t < 75000);
   }
 
+  async envoie(quoi, o) { const { base, cle } = this; await live.publish(`${base}/${quoi}`, { x: await ferme(cle, o) }, { retain: true }); }
+
   async start({ name, dest, car, route }) {
     if (this.id) return this.link;
-    this.id = uid(14);
-    this.base = `${ROOT}/trip/${this.id}`;
-    this.info = { name: name || 'Un proche', dest: dest ? { title: dest.title, coord: dest.coord } : null, car, startedAt: Date.now(), status: 'en route' };
-    this.setRoute(route);
-    this.unsubs.push(await live.subscribe(`${this.base}/viewer/+`, (t, d) => {
-      if (!d) return;
-      const isNew = !this.viewers.has(d.id);
-      this.viewers.set(d.id, { id: d.id, name: d.name || 'Proche', t: Date.now() });
-      this.emit({ type: 'viewers', isNew, viewer: d });
+    const id = nouveauSecret(), { sujet, cle } = await canal(id);
+    if (this.id) return this.link;
+    this.id = id; this.cle = cle; this.base = `${ROOT}/suivi/${sujet}`;
+    this.info = { name: name || 'Un proche', car, startedAt: Date.now(), status: 'en route' };
+    this.setRoute(route, dest);
+    this.unsubs.push(await live.subscribe(`${this.base}/viewer/+`, async (t, m) => {
+      const d = m && await ouvre(cle, m.x);
+      if (!d || !d.id) return;
+      const isNew = !this.viewers.has(d.id), v = { id: String(d.id).slice(0, 20), name: String(d.name || 'Proche').slice(0, 24), t: Date.now() };
+      this.viewers.set(d.id, v);
+      this.emit({ type: 'viewers', isNew, viewer: v });
     }));
-    this.unsubs.push(await live.subscribe(`${this.base}/react`, (t, d) => {
+    this.unsubs.push(await live.subscribe(`${this.base}/react`, async (t, m) => {
+      const d = m && await ouvre(cle, m.x);
       if (!d || !d.text) return;
-      this.reactions.unshift({ ...d, t: Date.now() });
+      const reaction = { name: String(d.name || 'Un proche').slice(0, 24), text: String(d.text).slice(0, 80), t: Date.now() };
+      this.reactions.unshift(reaction);
       this.reactions = this.reactions.slice(0, 20);
-      this.emit({ type: 'reaction', reaction: d });
+      this.emit({ type: 'reaction', reaction });
     }));
     this.emit({ type: 'started' });
     return this.link;
   }
 
-  setRoute(route) {
+  setRoute(route, dest) {
     if (!this.id || this.demo) return;
-    if (!route) { live.publish(`${this.base}/info`, this.info, { retain: true }).catch(() => {}); return; }
-    const simple = simplify(route.coords, 12);
-    const step = Math.max(1, Math.ceil(simple.length / 400));
-    const pts = simple.filter((_, i) => i % step === 0 || i === simple.length - 1);
-    this.info.route = encodePolyline(pts, 5);
-    this.info.length = route.length;
-    live.publish(`${this.base}/info`, this.info, { retain: true }).catch(() => {});
+    if (dest !== undefined) this.info.dest = dest ? { title: dest.title, coord: dest.coord } : null;
+    if (route) {
+      const simple = simplify(route.coords, 12);
+      const step = Math.max(1, Math.ceil(simple.length / 400));
+      const pts = simple.filter((_, i) => i % step === 0 || i === simple.length - 1);
+      this.info.route = encodePolyline(pts, 5);
+      this.info.length = route.length;
+    }
+    this.envoie('info', this.info).catch(() => {});
   }
 
   update(state) {
@@ -69,18 +78,19 @@ export class TripShare {
     if (now - this.lastPub < 2000 && !state.force) return;
     this.lastPub = now;
     const msg = { c: [Number(state.coord[0].toFixed(6)), Number(state.coord[1].toFixed(6))], h: Math.round(state.heading || 0), v: Math.round((state.speed || 0) * 3.6), rem: Math.round(state.remaining || 0), remT: Math.round(state.remTime || 0), eta: state.eta || null, t: now, status: state.status || 'en route' };
-    live.publish(`${this.base}/pos`, msg, { retain: true }).catch(() => {});
+    this.envoie('pos', msg).catch(() => {});
   }
 
   async stop(status = 'terminé') {
     if (!this.id) return;
     if (this.demo) { this.id = null; this.demo = false; this.viewers.clear(); this.reactions = []; this.emit({ type: 'stopped' }); return; }
-    this.info.status = status;
-    try { await live.publish(`${this.base}/info`, this.info, { retain: true }); } catch {}
-    try { await live.publish(`${this.base}/pos`, { status, t: Date.now() }, { retain: true }); } catch {}
+    const pos = `${this.base}/pos`;
+    // Il ne reste sur le relais que le mot de la fin : ni trajet, ni destination, ni position
+    const fin = this.envoie('info', { name: this.info.name, status, t: Date.now() }).then(() => live.publish(pos, null, { retain: true })).catch(() => {});
     this.unsubs.forEach((u) => u()); this.unsubs = [];
     this.id = null; this.viewers.clear(); this.reactions = [];
     this.emit({ type: 'stopped' });
+    await fin;
   }
 
   startDemo() {
@@ -132,9 +142,9 @@ export class Reports {
     }
   }
 
-  async add(type, c, heading, by) {
+  async add(type, c, heading) { // sans nom : un signalement est lu par tout le monde
     const id = uid(10);
-    const d = { type, c: [Number(c[0].toFixed(6)), Number(c[1].toFixed(6))], h: Math.round(heading || 0), t: Date.now(), by: by || '' };
+    const d = { type, c: [Number(c[0].toFixed(6)), Number(c[1].toFixed(6))], h: Math.round(heading || 0), t: Date.now() };
     const topic = `${ROOT}/reports/${tileOf(c)}/${id}`;
     this.items.set(id, { ...d, id, topic, mine: true });
     this.emit();

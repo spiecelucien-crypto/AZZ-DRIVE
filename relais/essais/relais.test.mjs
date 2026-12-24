@@ -43,8 +43,9 @@ test('téléphone désabonné : retiré du canal', async () => {
 });
 test('ce qui est refusé', async () => {
   const bon = telephone('cinq').abonne, c = '/c/' + 'd'.repeat(40);
-  assert.equal((await dem('/cle', 'GET', undefined, 'https://ailleurs.example')).status, 403);
-  assert.equal((await dem('/cle', 'GET', undefined, '')).status, 403);
+  assert.equal((await dem('/cle', 'GET', undefined, 'https://ailleurs.example')).headers.get('access-control-allow-origin'), null); // clé publique, mais pas pour un autre site
+  assert.equal((await dem('/c/' + 'a'.repeat(40), 'POST', { m: 'x'.repeat(30) }, 'https://ailleurs.example')).status, 403);
+  assert.equal((await dem('/c/' + 'a'.repeat(40), 'POST', { m: 'x'.repeat(30) }, '')).status, 403);
   for (const endpoint of ['https://exemple.com/x', 'https://fcm.googleapis.com.exemple.com/x', 'http://fcm.googleapis.com/x', 'https://moi@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x', 'file:///etc/passwd', 'x']) assert.equal((await dem(c, 'PUT', { ...bon, endpoint })).status, 400, endpoint);
   for (const endpoint of ['https://fcm.googleapis.com/fcm/send/x', 'https://web.push.apple.com/x', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://db5p.notify.windows.com/w/?token=x']) assert.equal((await dem(c, 'PUT', { ...bon, endpoint })).status, 200, endpoint);
   assert.equal((await dem(c, 'PUT', { ...bon, p256dh: 'court' })).status, 400);

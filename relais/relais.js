@@ -87,9 +87,9 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url), o = req.headers.get('origin') || '', permise = PERMISES.includes(o) || (env.APERCUS && new RegExp(env.APERCUS).test(o));
     const cors = permise ? { 'access-control-allow-origin': o, 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'origin' } : {};
+    if (u.pathname === '/cle' && req.method === 'GET') return rep({ cle: await env.CLES.get(env.CLES.idFromName('relais')).publique() }, 200, cors); // clé publique : sert aussi à voir que le relais répond
     if (!permise) return rep({ erreur: 'origine' }, 403, cors);
     if (req.method === 'OPTIONS') return rep(null, 204, cors);
-    if (u.pathname === '/cle' && req.method === 'GET') return rep({ cle: await env.CLES.get(env.CLES.idFromName('relais')).publique() }, 200, cors);
     const m = /^\/c\/([0-9a-f]{40})$/.exec(u.pathname); if (!m) return rep({ erreur: 'adresse' }, 404, cors);
     if (+(req.headers.get('content-length') || 0) > 4000) return rep({ erreur: 'taille' }, 413, cors);
     const texte = await req.text(); if (texte.length > 4000) return rep({ erreur: 'taille' }, 413, cors);

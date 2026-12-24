@@ -359,7 +359,7 @@ async function startNav(simulate) {
     startGPS(false);
   }
   if (Spotify.state.connected && !Spotify.state.demo) Spotify.startPolling();
-  if (share.active) share.setRoute(r); else await suiviAuto();
+  if (share.active) share.setRoute(r, S.dest); else await suiviAuto();
 }
 
 // Rouler sans destination : la rue en 3D, la vitesse, les radars, les amis
@@ -428,12 +428,13 @@ function arrive() {
 }
 
 function endNav() {
+  const arrivee = S.arrived;
   if (S.sim) S.sim.stop();
   if (S.simulating && !ESSAI && !DEMO) { S.pos = S.posAvant; if (S.pos) S.disp.coord = S.pos.coord.slice(); } // retour à la vraie position
   if (!S.simulating && (S.speed < 3 || performance.now() - S.fixPerf > 5000)) avertir.arrivee({ rue: S.rue });
   S.sim = null; S.simulating = false; S.nav = null; S.arrived = false; S.libre = null; S.manKey = null;
   vue.trajet(null); vue.circulation(false); vue.rue?.manoeuvre(null); arreteExemple();
-  if (share.active) share.stop('terminé');
+  if (share.active) share.stop(arrivee ? 'arrivé' : 'terminé');
   Spotify.stopPolling();
   Voice.tais();
   releaseWakeLock();
@@ -919,7 +920,7 @@ function openReport() {
       if (!c) { toast('Position inconnue'); return; }
       closeSheet();
       try {
-        await reports.add(b.dataset.r, c, S.disp.heading, store.get('name'));
+        await reports.add(b.dataset.r, c, S.disp.heading);
         toast(`Merci, ${REPORT_TYPES[b.dataset.r].label.toLowerCase()} signalé`);
       } catch { toast('Signalement non envoyé (hors ligne)'); }
     });
@@ -948,7 +949,7 @@ reports.on((list) => {
 function reportPopup(r) {
   const t = REPORT_TYPES[r.type];
   const mins = Math.max(1, Math.round((Date.now() - r.t) / 60000));
-  openSheet(t.label, `<p class="note" style="font-size:15px;margin-top:0">Signalé il y a ${mins} min${r.by ? ' par ' + esc(r.by) : ''}.</p>
+  openSheet(t.label, `<p class="note" style="font-size:15px;margin-top:0">Signalé il y a ${mins} min.</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn secondary" id="rpYes">Toujours là</button><button class="btn danger" id="rpNo">Plus là</button></div>`, (el) => {
     $('#rpYes', el).onclick = () => { closeSheet(); toast('Merci'); };
     $('#rpNo', el).onclick = () => { reports.remove(r.id); closeSheet(); toast('Signalement retiré'); };

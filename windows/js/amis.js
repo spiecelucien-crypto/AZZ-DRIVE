@@ -6,10 +6,8 @@ import { live, ROOT } from './live.js';
 import { store } from './store.js';
 import { appBase } from './share.js';
 import { dist, bearing, angleDiff } from './geo.js';
+import { b64, deb64, nouveauSecret, hache, hex, cleAES, ferme, ouvre, canal } from './cle.js';
 
-const enc = new TextEncoder(), dec = new TextDecoder();
-export const b64 = (u) => btoa(String.fromCharCode(...u)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export const deb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 const COULEURS = ['#30d158', '#ff9f0a', '#bf5af2', '#64d2ff', '#ff6482', '#ffd60a'];
 const COURBE = { name: 'ECDH', namedCurve: 'P-256' };
 const PRESENT = 75000; // sans nouvelle depuis ce délai, l'ami n'est plus affiché
@@ -17,21 +15,6 @@ const PRESENT = 75000; // sans nouvelle depuis ce délai, l'ami n'est plus affic
 const autoSure = (c) => (c && typeof c === 'object' ? { model: String(c.model || 'citadine').slice(0, 20), vid: String(c.vid || '').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#3a4a66', plate: String(c.plate || '').slice(0, 10) } : null);
 const nomCourt = (s) => String(s || '').trim().slice(0, 24) || 'Ami';
 
-const hache = async (...morceaux) => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(morceaux.flatMap((m) => [...(typeof m === 'string' ? enc.encode(m) : m)]))));
-const hex = (u, n) => [...u.slice(0, n)].map((x) => x.toString(16).padStart(2, '0')).join('');
-const cleAES = (octets) => crypto.subtle.importKey('raw', octets, 'AES-GCM', false, ['encrypt', 'decrypt']);
-async function ferme(cle, o) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  return b64(new Uint8Array([...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, cle, enc.encode(JSON.stringify(o))))]));
-}
-async function ouvre(cle, x) {
-  try { const b = deb64(x); return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, cle, b.slice(12)))); } catch { return null; }
-}
-const canaux = new Map();
-async function canal(secret) { // secret de position -> sujet du relais et clé de lecture
-  if (!canaux.has(secret)) { const s = deb64(secret); canaux.set(secret, { sujet: hex(await hache('azz-sujet', s), 12), cle: await cleAES(await hache('azz-cle', s)) }); }
-  return canaux.get(secret);
-}
 const idDe = async (pub) => hex(await hache('azz-id', deb64(pub)), 9);
 
 class Amis {
@@ -51,7 +34,7 @@ class Amis {
     if (!m) {
       const p = await crypto.subtle.generateKey(COURBE, true, ['deriveBits']);
       const pub = b64(new Uint8Array(await crypto.subtle.exportKey('raw', p.publicKey)));
-      m = { id: await idDe(pub), pub, prive: await crypto.subtle.exportKey('jwk', p.privateKey), secret: b64(crypto.getRandomValues(new Uint8Array(16))) };
+      m = { id: await idDe(pub), pub, prive: await crypto.subtle.exportKey('jwk', p.privateKey), secret: nouveauSecret() };
       store.set('moi', m);
     }
     this.prive = await crypto.subtle.importKey('jwk', m.prive, COURBE, false, ['deriveBits']);
@@ -112,7 +95,7 @@ class Amis {
   async retire(id) {
     await this.moi(); await this.publie({ fin: 1 });
     store.set('amis', this.liste.filter((x) => x.id !== id)); this.etats.delete(id);
-    this.id = { ...this.id, secret: b64(crypto.getRandomValues(new Uint8Array(16))) }; store.set('moi', this.id);
+    this.id = { ...this.id, secret: nouveauSecret() }; store.set('moi', this.id);
     for (const a of this.liste) this.ecris(a, { type: 'cle', secret: this.id.secret }).catch(() => {});
     await this.demarre(); this.dit({ type: 'liste' });
   }
