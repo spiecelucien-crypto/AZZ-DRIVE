@@ -1,0 +1,14 @@
+{
+  // Comptes gratuits d'AZZ DRIVE. Aucun secret : les clés d'accès restent dans les téléphones, la base n'a que leur partie publique.
+  "name": "azz-comptes",
+  "main": "comptes.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "BASE", "database_name": "azz-comptes", "database_id": "A_REMPLIR" }],
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMITE_ENTREE", "namespace_id": "4102", "simple": { "limit": 10, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 3 * * *"] },
+  // Aperçus du site, en plus de vitrioweb.be. Une clé d'accès créée sur un aperçu sert à tous les aperçus, pas à vitrioweb.be.
+  "vars": { "APERCUS": "^https://[0-9a-f]{8}-drop-c0356746-adc\\.relaispose\\.workers\\.dev$", "SITE_APERCU": "relaispose.workers.dev" }
+}

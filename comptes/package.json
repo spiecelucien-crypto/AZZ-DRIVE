@@ -1,0 +1,7 @@
+{
+  "name": "azz-comptes",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test essais/comptes.test.mjs" },
+  "devDependencies": { "miniflare": "^5.20261217.1" }
+}

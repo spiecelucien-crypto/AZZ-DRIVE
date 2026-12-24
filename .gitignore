@@ -12,3 +12,4 @@ Generated/
 Config/Secrets.xcconfig
 windows/_cartest.html
 relais/node_modules/
+comptes/node_modules
