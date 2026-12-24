@@ -24,8 +24,8 @@ function styleSimple() {
     { id: 'background', type: 'background', paint: { 'background-color': '#ece8df' } },
     l('landcover_grass', 'fill', 'landcover', { 'fill-color': '#cfe3b8' }), l('landuse', 'fill', 'landuse', { 'fill-color': '#e6e1d6' }), l('park', 'fill', 'park', { 'fill-color': '#c4deac' }), l('water', 'fill', 'water', { 'fill-color': '#9cc7e8' }),
     v('road_path', ['path', 'pedestrian', 'track'], '#d9d2c5', larg(0.5, 1.4)), v('road_casing', routes, '#c9c1b3', larg(1.2, 7)), v('road_minor', routes.slice(4), '#ffffff', larg(0.8, 5)), v('road_major', routes.slice(0, 4), '#ffe2a0', larg(1.4, 6.4)),
-    v('road_rail', ['rail', 'transit'], '#b4afa8', larg(0.6, 1.6)), l('building', 'fill', 'building', { 'fill-color': '#d8d1c4' }, { maxzoom: 15 }),
-    l('building-3d', 'fill-extrusion', 'building', { 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-color': '#d8d1c4' }, { minzoom: 15 }),
+    v('road_rail', ['rail', 'transit'], '#b4afa8', larg(0.6, 1.6)), l('building', 'fill', 'building', { 'fill-color': '#cbbfac' }),
+    l('building-3d', 'fill-extrusion', 'building', { 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 8], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-color': '#d2c7b6' }, { minzoom: 15 }),
   ] };
 }
 

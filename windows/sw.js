@@ -5,12 +5,14 @@ const MAX_TILES = 2500;
 let puts = 0;
 // Limite la taille du cache des tuiles (supprime les plus anciennes)
 async function trim(c) { const keys = await c.keys(); if (keys.length > MAX_TILES) await Promise.all(keys.slice(0, keys.length - MAX_TILES + 300).map((k) => c.delete(k))); }
-const SHELL = ['./', 'index.html', 'suivre.html', 'proche.html', 'css/app.css', 'css/enhance.css', 'css/rue.css', 'manifest.webmanifest',
-  'js/amis-carte.js', 'js/amis.js', 'js/api.js', 'js/avertir.js', 'js/car3d.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/geo.js', 'js/graphics.js', 'js/icons.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/nav.js', 'js/plan.js', 'js/proche.js', 'js/radars.js', 'js/rue/ciel.js', 'js/rue/couches.js', 'js/rue/fil.js', 'js/rue/objets.js', 'js/rue/ouvrier.js', 'js/rue/rue.js', 'js/rue/textures.js', 'js/rue/tuiles.js', 'js/share.js', 'js/sim.js', 'js/soleil.js', 'js/spotify.js', 'js/store.js', 'js/suivre.js', 'js/ui.js', 'js/vehicles.js', 'js/voice.js', 'js/vue.js',
+const SHELL = ['./', 'index.html', 'suivre.html', 'proche.html', 'essai.html', 'css/app.css', 'css/enhance.css', 'css/rue.css', 'manifest.webmanifest',
+  'js/amis-carte.js', 'js/amis.js', 'js/api.js', 'js/avertir.js', 'js/car3d.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/exemple.js', 'js/geo.js', 'js/graphics.js', 'js/icons.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/nav.js', 'js/plan.js', 'js/proche.js', 'js/radars.js', 'js/rue/ciel.js', 'js/rue/couches.js', 'js/rue/fil.js', 'js/rue/objets.js', 'js/rue/ouvrier.js', 'js/rue/rue.js', 'js/rue/textures.js', 'js/rue/tuiles.js', 'js/share.js', 'js/sim.js', 'js/soleil.js', 'js/spotify.js', 'js/store.js', 'js/suivre.js', 'js/ui.js', 'js/vehicles.js', 'js/voice.js', 'js/vue.js',
   'data/radars.json', 'voix/voix.json', 'vendor/maplibre-gl.mjs', 'vendor/maplibre-gl-worker.mjs', 'vendor/maplibre-gl.css', 'vendor/three.module.js', 'vendor/three.core.js', 'vendor/RoomEnvironment.js', 'vendor/mqtt.esm.js', 'vendor/earcut.js', 'vendor/qrcode.js',
   'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+// Certains hébergeurs redirigent « page.html » vers « page » : une réponse redirigée ne peut pas ouvrir une page hors ligne
+const nette = (r) => (r.redirected ? new Response(r.body, { status: r.status, headers: r.headers }) : r);
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((u) => fetch(u, { cache: 'reload' }).then((r) => { if (!r.ok) throw new Error(u); return c.put(u, nette(r)); })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== TILES && k.startsWith('azz-')).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
 self.addEventListener('fetch', (e) => {
@@ -31,7 +33,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return;
   // Application : réseau d'abord (toujours la dernière version), cache en secours hors ligne
   e.respondWith(fetch(req).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(V).then((c) => c.put(req, copy)); }
+    if (res.status === 200) { const copy = nette(res.clone()); caches.open(V).then((c) => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then((r) => r || caches.match('index.html'))));
 });

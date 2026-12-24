@@ -25,8 +25,7 @@ body.port .spcard.vide, body.port .tripcard.vide { display: none; }
 body.port .reportfab { top: auto; bottom: calc(var(--sab) + 256px); }
 body.port .toast { bottom: calc(var(--sab) + 300px); }
 body.land.rue #map, body.land .mini { left: calc(var(--sal) + 16px); bottom: calc(var(--sab) + 92px); width: 96px; height: 96px; }
-body.land .ruenom { bottom: calc(var(--sab) + 96px); }
-body.land .ruecredit { left: auto; right: calc(var(--sar) + 16px); transform: none; bottom: calc(var(--sab) + 74px); }
+body.land .ruenom { left: auto; right: calc(var(--sar) + 16px); transform: none; bottom: calc(var(--sab) + 94px); }
 /* Le ciel est clair : logo et heure posés sur une pastille */
 body.rue.land #drive .topbar .logo, body.rue .tb-right { flex: 0 0 auto; padding: 0 14px; height: 52px; display: flex; align-items: center; border-radius: 18px; background: rgba(10, 16, 28, .8); }
 body.rue #drive .topbar { justify-content: space-between; }
@@ -114,7 +113,8 @@ body.port .tab.on::after { left: 9px; right: 9px; }
 body.rue .spcard.vide, body.rue .tripcard.vide { display: none; }
 @media (max-height: 430px) {
   body.land.rue #map, body.land .mini { left: calc(var(--sal) + 148px); bottom: calc(var(--sab) + 6px); width: 92px; height: 92px; }
-  body.land .ruenom { bottom: calc(var(--sab) + 74px); font-size: 14px; padding: 5px 14px; }
+  body.land .ruenom { bottom: calc(var(--sab) + 72px); font-size: 14px; padding: 5px 14px; }
+  body.land .ruecredit { bottom: calc(var(--sab) + 70px); }
 }
 #drive:has(.gps-badge:not(.hidden)) .ruenom { visibility: hidden; }
 .row > .seg button { padding: 0 12px; white-space: nowrap; }

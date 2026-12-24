@@ -24,6 +24,7 @@ import { brancheAmisCarte } from './amis-carte.js';
 import { brancheCercle, openCercle, accueilleAmi } from './ecran-cercle.js';
 import { openMusique, rendCarteMusique } from './ecran-musique.js';
 import { openVoix } from './ecran-voix.js';
+import { lanceExemple, arreteExemple } from './exemple.js';
 
 const params = new URLSearchParams(location.search);
 const DEMO = params.get('demo');
@@ -109,7 +110,7 @@ function renderExplore() {
   $('#exPeople').onclick = () => openCercle('amis');
   $('#exMusic').onclick = () => openMusique(rienApres);
   $('#exRoule').onclick = () => (ESSAI ? partEssai() : startLibre());
-  $('#exLocate').onclick = () => { S.follow = true; if (!S.pos) startGPS(true); else flyToPos(); };
+  $('#exLocate').onclick = () => { S.follow = true; if (ESSAI) flyToPos(); else if (!S.pos) startGPS(true); else flyToPos(); };
   $('#exStyle').onclick = cycleStyle;
   $$('[data-fav]').forEach((b) => b.onclick = () => {
     const k = b.dataset.fav;
@@ -142,6 +143,7 @@ function explorePadding() {
 // ---------------------------------------------------------------- Recherche
 let searchAbort = null, searchTimer = null;
 function openSearch(mode = 'go') {
+  if (ESSAI) { openSheet('Essai à Mons', `<p class="note" style="font-size:16px;margin-top:0">Cet essai contient le centre de Mons et une boucle de 5 km. L'application complète cherche une adresse partout et calcule l'itinéraire depuis votre position.</p><button class="btn primary block" id="esGo">${icon('wheel', 20)}Rouler dans Mons</button>`, (el) => { $('#esGo', el).onclick = () => { closeSheet(true); partEssai(); }; }); return; }
   S.searchMode = mode;
   const title = mode === 'setHome' ? 'Adresse de la maison' : mode === 'setWork' ? 'Adresse du travail' : 'Où allez-vous ?';
   $('#search').innerHTML = `
@@ -369,7 +371,7 @@ async function partEssai() {
     const r = await trajetEssai(); r.cum = G.cumulative(r.coords);
     S.dest = { title: 'Rue de l\'Épargne', subtitle: 'Mons, essai simulé', coord: r.coords[r.coords.length - 1] };
     S.routes = [r]; S.activeId = r.id; S.origin = r.coords[0]; S.pos = null; S.disp.coord = r.coords[0].slice();
-    setDestMarker(S.dest.coord); await startNav(true);
+    setDestMarker(S.dest.coord); await startNav(true); lanceExemple(r, () => S.disp.along);
   } catch (e) { console.error(e); toast('L\'essai ne se charge pas : vérifiez la connexion', 4000); }
 }
 
@@ -412,7 +414,7 @@ function endNav() {
   if (S.sim) S.sim.stop();
   if (!S.simulating && (S.speed < 3 || performance.now() - S.fixPerf > 5000)) avertir.arrivee({ rue: S.rue });
   S.sim = null; S.simulating = false; S.nav = null; S.arrived = false; S.libre = null; S.manKey = null;
-  vue.trajet(null); vue.rue?.manoeuvre(null);
+  vue.trajet(null); vue.rue?.manoeuvre(null); arreteExemple();
   if (share.active) share.stop('terminé');
   Spotify.stopPolling();
   Voice.tais();
@@ -1278,7 +1280,7 @@ async function boot() {
   setInterval(() => { if (S.screen === 'explore' && !document.querySelector('.sheet-wrap')) { const h2 = $('.ex-sheet h2'); if (h2) h2.innerHTML = greeting(); } if (store.get('mapStyle') === 'auto') { const m = resolveStyleMode('auto', S.pos?.coord); if (m !== mapView.mode) mapView.setMode(m); } store.save(); }, 60000);
 
   if (DEMO) return demo(DEMO);
-  if (ESSAI) store.data.onboarded = true;
+  if (ESSAI) { store.data.onboarded = true; onFix({ coord: MONS, speed: 0, heading: 200, accuracy: 5, t: Date.now(), real: false }); }
   if (!store.get('onboarded')) await onboarding();
   amis.demarre().then(() => amis.relance()).catch(() => {}); avertir.vide();
   const inv = /^#ami=/.test(location.hash) ? location.href : ''; if (inv) { history.replaceState(null, '', location.pathname + location.search); accueilleAmi(inv); }

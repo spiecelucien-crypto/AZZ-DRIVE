@@ -178,7 +178,7 @@ class Amis {
   // Mes amis, du plus proche au plus loin ; « etat » est vide si la personne n'est pas en ligne
   proches(coord) {
     const n = Date.now();
-    return this.liste.map((a) => { const e = this.etats.get(a.id), ok = e && n - e.recu < PRESENT; return { ...a, etat: ok ? e : null, d: ok && coord ? dist(coord, e.coord) : null }; })
+    return (this.exemple ? [...this.liste, this.exemple] : this.liste).map((a) => { const e = this.etats.get(a.id), ok = e && n - e.recu < PRESENT; return { ...a, etat: ok ? e : null, d: ok && coord ? dist(coord, e.coord) : null }; })
       .sort((x, y) => (x.d ?? 1e12) - (y.d ?? 1e12));
   }
   // Prévient quand un ami est tout près, puis quand on vient de le croiser

@@ -59,7 +59,7 @@ export function bindSeg(el, id, f) {
 const AV_COLORS = ['#e07a5f', '#7b8cde', '#3fb6a8', '#d4a72c', '#c86bbf', '#5aa0e0'];
 export function avatar(v) {
   const n = (v.name || '?').trim();
-  const ini = n.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  const ini = n.split(/\s+/).map((x) => x[0]).filter((x) => /[\p{L}\d]/u.test(x)).join('').slice(0, 2).toUpperCase();
   let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `<span class="av" style="background:${v.couleur || AV_COLORS[h % AV_COLORS.length]}" title="${esc(n)}">${esc(ini)}</span>`;
 }
