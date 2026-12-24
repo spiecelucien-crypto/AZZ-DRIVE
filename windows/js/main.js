@@ -35,6 +35,7 @@ const S = {
   screen: 'explore', pos: null, dest: null, routes: [], activeId: null, nav: null, sim: null, gps: null,
   follow: true, disp: { coord: null, heading: 0, along: 0 }, fixPerf: 0, speed: 0,
   prevSpeed: 0, braking: false, tab: 'nav', arrived: false, searchMode: 'go', lastReportWatch: null,
+  from: null, essai: false, posAvant: null, // départ choisi à la main ; essai lancé depuis le site ; position réelle pendant une simulation
   rerouting: false, lastOverWarn: 0, libre: null, rue: '', alertedReports: new Set(), radar: null, radarAlerted: new Set(), dispSpeed: 0, wakeLock: null, userMovedAt: 0,
 };
 
@@ -143,9 +144,9 @@ function explorePadding() {
 // ---------------------------------------------------------------- Recherche
 let searchAbort = null, searchTimer = null;
 function openSearch(mode = 'go') {
-  if (ESSAI) { openSheet('Essai à Mons', `<p class="note" style="font-size:16px;margin-top:0">Cet essai contient le centre de Mons et un trajet de 3 km. L'application complète cherche une adresse partout et calcule l'itinéraire depuis votre position.</p><button class="btn primary block" id="esGo">${icon('wheel', 20)}Rouler dans Mons</button>`, (el) => { $('#esGo', el).onclick = () => { closeSheet(true); partEssai(); }; }); return; }
+  if (ESSAI) { openSheet('Essai à Mons', `<p class="note" style="font-size:16px;margin-top:0">Cet essai contient le centre de Mons et un trajet de 2,8 km. L'application complète cherche une adresse partout et calcule l'itinéraire depuis votre position.</p><button class="btn primary block" id="esGo">${icon('wheel', 20)}Rouler dans Mons</button>`, (el) => { $('#esGo', el).onclick = () => { closeSheet(true); partEssai(); }; }); return; }
   S.searchMode = mode;
-  const title = mode === 'setHome' ? 'Adresse de la maison' : mode === 'setWork' ? 'Adresse du travail' : 'Où allez-vous ?';
+  const title = mode === 'setHome' ? 'Adresse de la maison' : mode === 'setWork' ? 'Adresse du travail' : mode === 'from' ? 'D\'où partez-vous ?' : 'Où allez-vous ?';
   $('#search').innerHTML = `
     <div class="s-head">
       <button class="roundbtn" id="sBack" aria-label="Retour">${icon('back')}</button>
@@ -171,6 +172,7 @@ function renderSearchHome() {
   const rec = store.get('recents');
   const items = [];
   let html = '';
+  if (S.searchMode === 'from') { items.push({ title: 'Ma position', subtitle: S.pos ? 'Le GPS de cet appareil' : 'Autoriser la localisation', ici: true }); html += placeRow(items[0], 0, 'locate') + '<p class="note" style="padding:0 8px">Ou tapez une adresse : la voiture fera le trajet à l\'écran.</p>'; }
   if (S.searchMode === 'go') {
     html += `<div class="s-sec">Favoris</div>`;
     for (const k of ['home', 'work']) {
@@ -210,6 +212,8 @@ async function runSearch(q) {
 function bindResults(items) {
   $$('#sList .s-item').forEach((b) => b.onclick = () => {
     const p = items[+b.dataset.i];
+    if (p.ici) { S.from = null; if (S.pos) suiteDepart(); else attendsPosition(); return; }
+    if (S.searchMode === 'from') { S.from = p; if (!p.ephemere) store.addRecent(p); suiteDepart(); return; }
     if (p.set) { openSearch(p.set === 'home' ? 'setHome' : 'setWork'); return; }
     if (S.searchMode === 'setHome' || S.searchMode === 'setWork') {
       const k = S.searchMode === 'setHome' ? 'home' : 'work';
@@ -222,6 +226,16 @@ function bindResults(items) {
   });
 }
 
+const suiteDepart = () => (S.dest ? goPreview(S.dest) : openSearch('go'));
+function attendsPosition() {
+  $('#sList').innerHTML = '<div class="s-empty">Recherche de votre position…<br>Acceptez la demande de localisation.</div>';
+  if (S.gps) { S.gps.stop(); S.gps = null; } startGPS(false);
+  const t0 = Date.now(), t = setInterval(() => {
+    if (S.screen !== 'search' || S.searchMode !== 'from') return clearInterval(t);
+    if (S.pos) { clearInterval(t); suiteDepart(); } else if (Date.now() - t0 > 20000) { clearInterval(t); renderSearchHome(); toast('Position introuvable : tapez votre adresse de départ', 4500); }
+  }, 300);
+}
+
 // ---------------------------------------------------------------- Aperçu des itinéraires
 async function goPreview(place) {
   S.dest = place;
@@ -230,14 +244,11 @@ async function goPreview(place) {
   show('preview');
   renderPreview(true);
   setDestMarker(place.coord);
-  let from = S.pos ? S.pos.coord : null;
-  if (!from) {
-    from = store.get('lastPos') || map.getCenter().toArray();
-    toast('Position GPS inconnue : départ depuis la dernière position connue');
-  }
+  if (!S.from && !S.pos) { openSearch('from'); return; } // jamais de départ inventé
+  const from = S.from ? S.from.coord : S.pos.coord, cap = !S.from && S.pos.speed > 3 ? S.pos.heading : null;
   try {
-    const rs = await fetchRoute(from, place.coord, { avoidTolls: store.get('avoidTolls'), avoidHighways: store.get('avoidHighways'), heading: S.pos?.speed > 3 ? S.pos.heading : null });
-    if (S.dest !== place) return;
+    const rs = await fetchRoute(from, place.coord, { avoidTolls: store.get('avoidTolls'), avoidHighways: store.get('avoidHighways'), heading: cap });
+    if (S.dest !== place || S.screen !== 'preview') return;
     S.routes = rs;
     S.activeId = rs[0].id;
     S.origin = from;
@@ -245,7 +256,7 @@ async function goPreview(place) {
     mapView.setProgress(0);
     renderPreview(false);
     fitPreview();
-    if (!S.pos) mapView.setCarPose(from, G.bearing(from, rs[0].coords[1] || from), carPx(), null);
+    if (S.from || !S.pos) mapView.setCarPose(from, G.bearing(from, rs[0].coords[1] || from), carPx(), null);
   } catch (e) {
     console.error(e);
     renderPreview(false, 'Impossible de calculer l\'itinéraire. Vérifiez la connexion et réessayez.');
@@ -271,7 +282,7 @@ function renderPreview(loading, error) {
   $('#preview').innerHTML = `
     <div class="pv-top">
       <button class="roundbtn" id="pvBack" aria-label="Retour">${icon('back')}</button>
-      <div class="pv-dest card"><b>${esc(p.title)}</b><span>${esc(p.subtitle || '')}</span></div>
+      <div class="pv-dest card"><button id="pvDe"><i class="pv-a"></i><span><small>Départ</small><b>${esc(S.from ? S.from.title : 'Ma position')}</b></span></button><button id="pvA"><i class="pv-b"></i><span><small>Arrivée</small><b>${esc(p.title)}</b></span></button></div>
     </div>
     <div class="pv-sheet card">
       <div class="routes">${routesHtml}</div>
@@ -281,16 +292,18 @@ function renderPreview(loading, error) {
         <button class="chip ${avertir.actifs.length ? 'on' : ''}" id="oShare">${icon('bell', 18)}${avertir.actifs.length ? 'Préviendra ' + esc(avertir.actifs.map((c) => c.name).join(', ')) : 'Prévenir un proche'}</button>
       </div>
       <div class="pv-go">
-        <button class="btn primary" id="pvStart" ${loading || error ? 'disabled' : ''}>${icon('nav', 20)}Démarrer</button>
-        <button class="btn secondary" id="pvSim" ${loading || error ? 'disabled' : ''} aria-label="Simuler le trajet">${icon('sim', 20)}Simuler</button>
+        ${S.from ? '' : `<button class="btn primary" id="pvStart" ${loading || error ? 'disabled' : ''}>${icon('nav', 20)}Démarrer</button>`}
+        <button class="btn ${S.from ? 'primary' : 'secondary'}" id="pvSim" ${loading || error ? 'disabled' : ''}>${icon('sim', 20)}${S.from ? 'Voir le trajet' : 'Simuler'}</button>
       </div>
+      <p class="pv-note">${S.from ? 'La voiture roule toute seule à l\'écran. Pour rouler avec le GPS, partez de votre position.' : '« Démarrer » suit votre GPS sur la route. « Simuler » fait rouler la voiture toute seule.'}</p>
     </div>`;
   $('#pvBack').onclick = cancelPreview;
+  $('#pvDe').onclick = () => openSearch('from'); $('#pvA').onclick = () => openSearch('go');
   $$('.rt').forEach((b) => b.onclick = () => selectRoute(b.dataset.id));
   $('#oTolls').onclick = () => { store.set('avoidTolls', !store.get('avoidTolls')); goPreview(S.dest); };
   $('#oHw').onclick = () => { store.set('avoidHighways', !store.get('avoidHighways')); goPreview(S.dest); };
   $('#oShare').onclick = () => openCercle('prevenir');
-  $('#pvStart').onclick = () => startNav(false);
+  if (!S.from) $('#pvStart').onclick = () => startNav(false);
   $('#pvSim').onclick = () => startNav(true);
 }
 
@@ -301,7 +314,7 @@ function selectRoute(id) {
 }
 
 function cancelPreview() {
-  S.dest = null; S.routes = [];
+  S.dest = null; S.from = null; S.routes = [];
   mapView.clearRoutes();
   setDestMarker(null);
   show('explore'); renderExplore();
@@ -338,11 +351,11 @@ async function startNav(simulate) {
   if (!r.limits) completeRoute(r);
   Voice.say(`C'est parti. ${S.nav.firstInstruction()}.`, { priority: true, cle: 'depart' });
   if (simulate) {
-    S.simulating = true;
+    S.simulating = true; S.posAvant = S.pos && S.pos.real ? S.pos : null; vue.circulation(true);
     S.sim = new Simulator(r, onFix, { multiplier: store.get('simSpeed'), getLimit: (i) => (r.limits ? r.limits[Math.min(i, r.limits.length - 1)] : 0) });
-    S.sim.start();
+    S.sim.start(); if (S.essai) lanceExemple(r, () => S.disp.along, voieLibre);
   } else {
-    S.simulating = false;
+    S.simulating = false; vue.circulation(false);
     startGPS(false);
   }
   if (Spotify.state.connected && !Spotify.state.demo) Spotify.startPolling();
@@ -372,14 +385,15 @@ async function partEssai() {
     const r = await trajetEssai(); r.cum = G.cumulative(r.coords);
     S.dest = { title: 'Grand-Place', subtitle: 'Mons, essai simulé', coord: r.coords[r.coords.length - 1] };
     S.routes = [r]; S.activeId = r.id; S.origin = r.coords[0]; S.pos = null; S.disp.coord = r.coords[0].slice();
-    setDestMarker(S.dest.coord); await startNav(true); lanceExemple(r, () => S.disp.along);
+    setDestMarker(S.dest.coord); await startNav(true); lanceExemple(r, () => S.disp.along, voieLibre);
   } catch (e) { console.error(e); toast('L\'essai ne se charge pas : vérifiez la connexion', 4000); }
 }
 
+const voieLibre = (a, b) => !!vue.rue && vue.rue.doubleSens(a, b);
 const completeRoute = (r) => detailsRoute(r).then((d) => { if (d) { Object.assign(r, d); vue.details(r); } });
 
 async function reroute(fix) {
-  if (S.rerouting || !S.dest) return;
+  if (S.rerouting || !S.dest || S.simulating) return;
   S.rerouting = true;
   showBanner('route', 'Recalcul de l\'itinéraire…');
   Voice.say('Recalcul de l\'itinéraire', { cle: 'recalcul' });
@@ -415,16 +429,17 @@ function arrive() {
 
 function endNav() {
   if (S.sim) S.sim.stop();
+  if (S.simulating && !ESSAI && !DEMO) { S.pos = S.posAvant; if (S.pos) S.disp.coord = S.pos.coord.slice(); } // retour à la vraie position
   if (!S.simulating && (S.speed < 3 || performance.now() - S.fixPerf > 5000)) avertir.arrivee({ rue: S.rue });
   S.sim = null; S.simulating = false; S.nav = null; S.arrived = false; S.libre = null; S.manKey = null;
-  vue.trajet(null); vue.rue?.manoeuvre(null); arreteExemple();
+  vue.trajet(null); vue.circulation(false); vue.rue?.manoeuvre(null); arreteExemple();
   if (share.active) share.stop('terminé');
   Spotify.stopPolling();
   Voice.tais();
   releaseWakeLock();
   mapView.clearRoutes();
   setDestMarker(null);
-  S.routes = []; S.dest = null;
+  S.routes = []; S.dest = null; S.from = null; S.essai = false;
   closeSheet();
   show('explore'); renderExplore();
   S.follow = true;
@@ -627,6 +642,7 @@ function renderDrive() {
         <div class="eta" ${S.nav ? '' : 'hidden'}><span id="mEta">–</span></div>
       </div>
       <div class="m-progress"><i id="mProg"></i></div>
+      ${S.nav && S.simulating ? '<div class="m-sim">Simulation · toucher pour avancer jusqu\'ici</div>' : ''}
     </div>
     <div class="m-then card hidden" id="mThen"></div>
     <button class="mini" id="dMini" aria-label="Agrandir la carte"></button>
@@ -661,12 +677,20 @@ function renderDrive() {
   $('#dCam').onclick = cameraButton;
   $('#tripCard').onclick = () => selectTab('trip');
   $('#dMini').onclick = () => { vue.prends('carte'); S.follow = true; toast('Carte en 3D. Le bouton en bas à gauche revient à la rue.', 3500); };
+  if (S.nav && S.simulating) { const c = $('#mcard'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = avanceSimulation; }
   if (!S.nav) { const c = $('#mcard'); c.classList.add('libre'); c.setAttribute('role', 'button'); c.tabIndex = 0; c.onclick = () => openSearch('go'); }
   montreRue(S.rue);
   rendCarteMusique();
   renderTripCard();
   updateCamButton();
   updateHUD(true);
+}
+
+// Simulation : aller juste avant la prochaine manœuvre, sans regarder toute la ligne droite
+function avanceSimulation() {
+  const st = S.nav?.state; if (!S.sim || !st || S.arrived) return;
+  const a = Math.min(S.nav.route.length - 60, st.maneuver.along - 170); if (a < S.sim.along + 60) return toast('Vous y êtes presque');
+  if (a - S.sim.along > 400) vue.patiente(); S.nav.saute(a); S.sim.along = a; S.disp.along = a;
 }
 
 // Écran seul : la route, sans bouton ni panneau. La voix, les alertes et le suivi continuent ; toucher l'écran remet tout.
@@ -1148,7 +1172,7 @@ function startGPS(fly) {
   if (S.gps) { if (fly && S.pos) flyToPos(); return; }
   S.gps = new GPS((fix) => {
     const first = !S.pos;
-    if (S.simulating) return;
+    if (S.simulating) { S.posAvant = fix; return; }
     onFix(fix);
     if (first && S.screen === 'explore') flyToPos();
   }, (e) => {
@@ -1307,10 +1331,21 @@ async function boot() {
 
   if (DEMO) return demo(DEMO);
   if (ESSAI) { store.data.onboarded = true; onFix({ coord: PLAN.depart, speed: 0, heading: 200, accuracy: 5, t: Date.now(), real: false }); }
+  if (!ESSAI && await essaiDuSite()) return;
   if (!store.get('onboarded')) await onboarding();
   amis.demarre().then(() => amis.relance()).catch(() => {}); avertir.vide();
   const inv = /^#ami=/.test(location.hash) ? location.href : ''; if (inv) { history.replaceState(null, '', location.pathname + location.search); accueilleAmi(inv); }
   if (!ESSAI) startGPS(true);
+}
+// Essai lancé depuis la page « Essayer » du site : départ et arrivée déjà choisis
+async function essaiDuSite() {
+  let t = null; try { t = JSON.parse(sessionStorage.getItem('azz-trajet')); sessionStorage.removeItem('azz-trajet'); } catch { /* rien */ }
+  const ok = (p) => p && Array.isArray(p.coord) && p.coord.length === 2 && p.coord.every(Number.isFinite) && Math.abs(p.coord[1]) < 85 && Math.abs(p.coord[0]) <= 180;
+  if (!t || !ok(t.a) || !(t.ici || ok(t.de))) return false;
+  const lieu = (p) => ({ title: String(p.title || 'Lieu choisi').slice(0, 80), subtitle: String(p.subtitle || '').slice(0, 120), coord: p.coord });
+  S.essai = true; amis.demarre().catch(() => {}); startGPS(false);
+  if (t.ici && ok(t.de) && !S.pos) S.pos = { coord: t.de.coord, speed: 0, heading: null, accuracy: 30, t: Date.now(), real: true };
+  S.from = t.ici ? null : lieu(t.de); await goPreview(lieu(t.a)); return true;
 }
 addEventListener('hashchange', () => { if (/^#ami=/.test(location.hash)) { const u = location.href; history.replaceState(null, '', location.pathname + location.search); accueilleAmi(u); } });
 

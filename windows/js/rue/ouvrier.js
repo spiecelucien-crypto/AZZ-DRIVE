@@ -38,7 +38,8 @@ function bandes(li, cls, un, ramp, connu, long, place) {
     lb = Math.min(lb, Math.max(1.2, (2 * max - 2 * md - bau) / n)); w = Math.min(w, max, (n * lb + 2 * md + bau) / 2);
   }
   li.nb = nb; li.na = un ? 0 : nb; li.lb = lb; li.bau = bau; li.md = md; li.w = w; li.g = un ? -w + md : 0;
-  li.dec = !un && lb < 1.9 ? 0 : li.g + (nb - 0.5) * lb; li.gau = !un && lb < 1.9 ? 0 : li.g + 0.5 * lb;
+  const serre = !un && lb < 1.9; // rue étroite à double sens : chacun se serre sur sa droite
+  li.dec = serre ? Math.max(lb / 2, Math.min(1.08, max - 1)) : li.g + (nb - 0.5) * lb; li.gau = serre ? li.dec : li.g + 0.5 * lb;
 }
 // Bandes connues le long du trajet (Valhalla) : Float32Array de cinq valeurs par tronçon, x0 z0 x1 z1 n
 let trajetVoies = null;
@@ -49,6 +50,7 @@ function nbVoies(p) {
   return vus < 2 ? 0 : c.findIndex((k) => k >= vus * 0.35); // le plus petit nombre courant : les bandes en plus ne servent souvent qu'à tourner
 }
 const longueur = (p) => { let L = 0; for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return L; };
+const tourne = (p) => { let t = 0; for (let i = 4; i < p.length; i += 2) { const a = Math.atan2(p[i - 1] - p[i - 3], p[i - 2] - p[i - 4]), b = Math.atan2(p[i + 1] - p[i - 1], p[i] - p[i - 2]); let d = Math.abs(b - a); if (d > Math.PI) d = 2 * Math.PI - d; t += d; } return t; }; // somme des virages, en radians
 const retourne = (p) => { const o = []; for (let i = p.length - 2; i >= 0; i -= 2) o.push(p[i], p[i + 1]); return o; };
 
 // ---------- Grilles de recherche ----------
@@ -194,7 +196,8 @@ function prepare(tx, ty, octets) {
         const trot = !pieton && li.urbain > 0.25 && !/motorway|trunk|service|track/.test(cls);
         li.tr = trot ? Math.max(0.6, c < 6.5 ? c - li.w + 0.4 : 1.9) : 0;
         // Bandes de stationnement, seulement s'il reste la place entre la chaussée et les façades
-        const ou = trot && LT > 34 && /minor|tertiary/.test(cls) && c > li.w + 3.4;
+        const ou = trot && LT > 34 && !(un && LT / (tourne(p) || 0.01) < 45) && // jamais sur un rond-point
+          /minor|tertiary/.test(cls) && c > li.w + 3.4;
         li.pd = ou ? 2.05 : 0; li.pg = ou && hasard(Math.round(p[0] * 3), Math.round(p[1] * 3)) < (un ? 0.7 : 0.5) ? 2.05 : 0;
       } else { li.urbain = 0; if (!rail && !pieton && !w) bandes(li, cls, un, f.p.ramp, nbVoies(p), LT, 99); }
       T.routes.push(li);
@@ -219,11 +222,12 @@ function prepare(tx, ty, octets) {
   }
   T.route = (x, z, r, auto) => { let d = r, s = null; gR.autour(x, z, r, (q) => { if (q[4].rail || (auto && (q[4].pieton && !q[4].zone || q[4].cls === 'service' || q[4].tunnel))) return; const e = dSeg(x, z, q[0], q[1], q[2], q[3]); if (e < d) { d = e; s = q; } }); return s && { d, s }; };
 
-  // Sols
+  // Sols : un champ sur deux est labouré, les autres sont verts
+  const labour = (f) => { const g = f.g[0]; return hasard(g[0] | 0, (g[1] | 0) + g.length) < 0.5; };
   const sol = (nom, f) => {
     const c = f.p.class;
     if (nom === 'water') return [SOL.eau, 3];
-    if (nom === 'landcover') return c === 'farmland' ? [SOL.champ, 1] : c === 'sand' ? [SOL.sable, 1] : c === 'wood' ? [SOL.foret, 1] : c === 'rock' || c === 'ice' ? [SOL.gravier, 1] : [SOL.herbe, 2];
+    if (nom === 'landcover') return c === 'farmland' ? [labour(f) ? SOL.champ : SOL.pre, 1] : c === 'sand' ? [SOL.sable, 1] : c === 'wood' ? [SOL.foret, 1] : c === 'rock' || c === 'ice' ? [SOL.gravier, 1] : [SOL.herbe, 2];
     if (nom === 'park') return null;
     if (/residential|suburb|quarter|neighbourhood/.test(c)) return [SOL.jardin, 0];
     if (/commercial|retail|industrial|school|university|college|hospital|railway|bus_station|garages/.test(c)) return [c === 'railway' ? SOL.gravier : SOL.cour, 0.5];
@@ -591,8 +595,9 @@ function cellule(T, ci, cj) {
     // Mobilier : lampadaires, arbres d'alignement, voitures garées
     let k = 0;
     if ((l.urbain > 0.3 || (l.urbain > 0.04 && /trunk|primary|secondary/.test(l.cls) && !l.ramp)) && LT > 20) parcours(p, 27, 13, (x, z, ux, uz) => { k++; if (!ici(x, z)) return; const c = k % 2 ? 1 : -1, d = l.w + 0.55 + (c > 0 ? l.pd : l.pg), qx = x - uz * d * c, qz = z + ux * d * c; if (T.libre(qx, qz, 1) > 0.35 && !T.dansBat(qx, qz) && !surRoute(T, qx, qz, l, 0.3)) lampes.push(qx, qz, Math.atan2(uz * c, -ux * c)); });
-    if (/primary|secondary|tertiary/.test(l.cls) && l.c > l.w + 4 && LT > 40) { k = 0; parcours(p, 15, 7, (x, z, ux, uz) => { k++; for (const c of [1, -1]) { if (hasard(Math.round(x * 3), Math.round(z * 3) + c) < 0.45) continue; const d = l.w + 2.7 + (c > 0 ? l.pd : l.pg), qx = x - uz * d * c, qz = z + ux * d * c; if (ici(qx, qz) && T.libre(qx, qz, 4) > 3.2 && !T.dansBat(qx, qz) && !surRoute(T, qx, qz, l, 1)) arbres.push(qx, qz, 0.8 + hasard(Math.round(qx), Math.round(qz)) * 0.4, 0); } }); }
-    for (const [c, large] of [[1, l.pd], [-1, l.pg]]) if (large) { let s = 12; parcours(p, 6.1, 13, (x, z, ux, uz) => { s += 6.1; if (s > LT - 9 || !ici(x, z)) return; const a = hasard(Math.round(x * 5), Math.round(z * 5) + c); if (a < 0.42) return; const d = (l.w + 1.02) * c, qx = x - uz * d, qz = z + ux * d; if (T.libre(qx, qz, 2) > 1.1 && !surRoute(T, qx, qz, l, 0.9) && !zebra(T, x, z, 5)) autos.push(qx, qz, Math.atan2(ux, -uz) + (c < 0 && !l.un ? Math.PI : 0), a); }); }
+    if (l.urbain < 0.12 && !l.ramp) campagne(T, l, ici, arbres);
+    else if (/primary|secondary|tertiary/.test(l.cls) && l.c > l.w + 4 && LT > 40) { k = 0; parcours(p, 15, 7, (x, z, ux, uz) => { k++; for (const c of [1, -1]) { if (hasard(Math.round(x * 3), Math.round(z * 3) + c) < 0.45) continue; const d = l.w + 2.7 + (c > 0 ? l.pd : l.pg), qx = x - uz * d * c, qz = z + ux * d * c; if (ici(qx, qz) && T.libre(qx, qz, 4) > 3.2 && !T.dansBat(qx, qz) && !surRoute(T, qx, qz, l, 1)) arbres.push(qx, qz, 0.8 + hasard(Math.round(qx), Math.round(qz)) * 0.4, 0); } }); }
+    for (const [c, large] of [[1, l.pd], [-1, l.pg]]) if (large) { let s = 12; parcours(p, 6.1, 13, (x, z, ux, uz) => { s += 6.1; if (s > LT - 9 || !ici(x, z)) return; const a = hasard(Math.round(x * 5), Math.round(z * 5) + c); if (a < 0.42) return; const d = (l.w + 1.02) * c, qx = x - uz * d, qz = z + ux * d; if (T.libre(qx, qz, 2) > 1.1 && !surRoute(T, qx, qz, l, 4.8, true) && !zebra(T, x, z, 5)) autos.push(qx, qz, Math.atan2(ux, -uz) + (c < 0 && !l.un ? Math.PI : 0), a); }); }
   }
   // Arbres : bois, parcs et jardins
   for (const s of T.sols) {
@@ -621,7 +626,21 @@ function cellule(T, ci, cj) {
   const poi = T.poi.filter((p) => ici(p.x, p.z) && p.r < 30);
   return { cle: `${T.tx}/${T.ty}/${ci}/${cj}`, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(dx, dz) / 2, bat: B.fini(), fond: fond.fini(), bas: bas.fini(), route: route.fini(), traits: traits.fini(), arbres: new Float32Array(arbres), lampes: new Float32Array(lampes), autos: new Float32Array(autos), segs: new Float32Array(segs), noms: T.noms, poi };
 }
-function surRoute(T, x, z, sauf, m) { let o = false; T.gR.autour(x, z, 9, (q) => { if (o || q[4] === sauf || q[4].tunnel || q[4].eau) return; if (dSeg(x, z, q[0], q[1], q[2], q[3]) < q[4].w + m) o = true; }); return o; }
+// Hors des villes : alignements d'arbres, haies et bosquets au bord de la route, par tronçons d'environ cent mètres
+function campagne(T, l, ici, arbres) {
+  const recul = l.cls === 'motorway' ? 8 : l.cls === 'trunk' ? 5 : 3.2;
+  for (const c of [1, -1]) parcours(l.p, 2.4, 6, (x, z, ux, uz) => {
+    const g = hasard(Math.floor(x / 110) * 3 + c, Math.floor(z / 110) * 7 + 5); if (g < 0.3) return; // vue dégagée sur les champs
+    const a = hasard(Math.round(x * 3) + c, Math.round(z * 3)), haie = g > 0.62 && g < 0.84; if (!haie && a > (g >= 0.84 ? 0.4 : 0.2)) return;
+    const d = l.w + recul + (haie ? a * 0.5 : g >= 0.84 ? a * 26 : 0.8), qx = x - uz * d * c, qz = z + ux * d * c;
+    if (!ici(qx, qz) || T.libre(qx, qz, 4) < 3 || T.dansBat(qx, qz) || surRoute(T, qx, qz, l, 1.4) || surRoute(T, qx, qz, null, 0.8)) return;
+    if (haie) arbres.push(qx, qz, 0.56 + a * 0.2, 2); else arbres.push(qx, qz, 0.8 + hasard(Math.round(qx), Math.round(qz)) * 0.55, g >= 0.84 && a < 0.12 ? 1 : 0);
+  });
+}
+// autos : seulement les rues où l'on roule ; on ne se gare pas à moins de cinq mètres d'un carrefour
+function surRoute(T, x, z, sauf, m, autos) { let o = false; T.gR.autour(x, z, 9, (q) => { if (o || q[4] === sauf || q[4].tunnel || q[4].eau || (autos && (q[4].pieton || q[4].cls === 'service' || (q[4].cls === sauf.cls && memeSuite(q, sauf))))) return; if (dSeg(x, z, q[0], q[1], q[2], q[3]) < q[4].w + m) o = true; }); return o; }
+// La même rue, coupée en deux morceaux par la carte, ne compte pas comme un carrefour
+function memeSuite(q, l) { const p = l.p, n = p.length, dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; for (const [i, j] of [[0, 2], [n - 2, n - 4]]) if (Math.min(Math.hypot(q[0] - p[i], q[1] - p[i + 1]), Math.hypot(q[2] - p[i], q[3] - p[i + 1])) < 1) { const ux = p[i] - p[j], uz = p[i + 1] - p[j + 1], M = Math.hypot(ux, uz) || 1; if (Math.abs((dx * ux + dz * uz) / L / M) > 0.93) return true; } return false; }
 // Un marquage de l s'arrête là où passe une autre rue de même niveau, sauf si c'est la même rue qui continue
 function carrefour(T, x, z, ux, uz, l, mini) {
   let o = false;

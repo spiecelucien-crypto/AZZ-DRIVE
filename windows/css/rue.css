@@ -129,3 +129,5 @@ body.seul .toast { bottom: calc(var(--sab) + 40px); }
 body.seul .ruecredit { bottom: calc(var(--sab) + 4px); }
 @media (max-width: 430px) { body.port .tab .ic { display: none; } }
 @media (max-height: 430px) { body.land.rue #map, body.land .mini { width: 76px; height: 76px; } }
+/* Petits téléphones couchés : tout tient sur une ligne, en haut comme dans la carte du virage */
+@media (max-width: 899px) { body.land .tab { padding: 0 11px; font-size: 15px; } body.land .tab .ic { display: none; } body.land.rue #drive .topbar .logo, body.land.rue .tb-right { padding: 0 10px; gap: 8px; } body.land .tb-right { font-size: 19px; } body.land .m-stats { font-size: 16px; } body.land .m-stats > div { gap: 5px; } body.land .m-stats .ic { width: 16px; height: 16px; } }

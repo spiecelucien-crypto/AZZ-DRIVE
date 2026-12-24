@@ -7,6 +7,7 @@ import { dome, soleil, ambiance } from './ciel.js';
 import { SOL } from './couches.js';
 import { Chemin } from './chemin.js';
 import { construitTunnel } from './tunnel.js';
+import { Trafic, surTrajet, ecarte } from './autres.js';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, RAD = Math.PI / 180;
 const RAYON = 620;
@@ -64,7 +65,7 @@ export class Rue {
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.78,.5)*uNuit*.075;');
     };
     // Mobilier
-    this.nA = 620; [this.feuilles, this.sapins, this.troncs] = arbres(this.nA);
+    this.nA = 860; [this.feuilles, this.sapins, this.troncs] = arbres(this.nA);
     this.nL = 260; [this.mats, this.tetes] = lampadaires(this.nL);
     this.nV = 160; this.garees = garees(this.nV);
     for (const m of [this.feuilles, this.sapins, this.troncs, this.mats, this.tetes, this.garees]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.tetes; m.receiveShadow = false; S.add(m); }
@@ -106,7 +107,7 @@ export class Rue {
     PLANS.forEach((n, i) => { const p = c[n]; if (!p.idx.length) return; const g = new THREE.BufferGeometry(), nb = p.c.length, no = new Int8Array(nb * 4); for (let k = 0; k < nb; k++) no[k * 4 + 1] = 127; g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(no, 4, true)); g.setAttribute('couche', new THREE.BufferAttribute(p.c, 1)); g.setIndex(new THREE.BufferAttribute(p.idx, 1)); g.boundingSphere = boule; const m = new THREE.Mesh(g, this.matSol); m.receiveShadow = true; m.renderOrder = -20 + i; G.add(m); });
     G.traverse((o) => { o.matrixAutoUpdate = false; });
     G.visible = !this.dansTunnel; this.scene.add(G); this.cellules.set(c.cle, { G, x: c.x, z: c.z, segs: c.segs, noms: c.noms, arbres: c.arbres, lampes: c.lampes, autos: c.autos, poi: c.poi });
-    this.mobilier = true; if (this.chemin) this.chemin.rafraichit(this.voiesNeuves > 0 && this.voiesNeuves--);
+    this.mobilier = true; if (this.chemin) { const tout = this.voiesNeuves > 0 && this.voiesNeuves--; this.chemin.rafraichit(tout); this.retour.rafraichit(tout); }
   }
   retire(k) { const c = this.cellules.get(k); if (!c) return; this.scene.remove(c.G); c.G.traverse((o) => o.geometry && o.geometry.dispose()); this.cellules.delete(k); this.mobilier = true; }
   remplit(x, z) { // place le mobilier le plus proche dans les réserves d'instances
@@ -120,7 +121,7 @@ export class Rue {
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new V3(), K = new V3(), C = new THREE.Color(), tri = (a, b) => a[0] - b[0];
     A.sort(tri); L.sort(tri); V.sort(tri);
     let nf = 0, ns = 0, nt = 0;
-    for (const [, a, i] of A) { const s = a[i + 2], con = a[i + 3] > 0.5; Q.setFromEuler(E.set(0, a[i] * 1.7 + a[i + 1], 0)); P.set(a[i], 0, a[i + 1]); K.set(s, s * (0.92 + ((a[i] * 7.3) % 1 + 1) % 1 * 0.2), s); M.compose(P, Q, K); if (con ? ns < this.sapins.instanceMatrix.count : nf < this.nA) { const m = con ? this.sapins : this.feuilles, n = con ? ns++ : nf++; m.setMatrixAt(n, M); const t = ((a[i + 1] * 3.7) % 1 + 1) % 1; m.setColorAt(n, C.setRGB(0.82 + t * 0.35, 0.86 + t * 0.2, 0.78 + (1 - t) * 0.2)); if (nt < this.troncs.instanceMatrix.count) this.troncs.setMatrixAt(nt++, M); } }
+    for (const [, a, i] of A) { const s = a[i + 2], con = a[i + 3] === 1, haie = a[i + 3] === 2; Q.setFromEuler(E.set(0, a[i] * 1.7 + a[i + 1], 0)); P.set(a[i], haie ? -3 * s : 0, a[i + 1]); K.set(s, s * (0.92 + ((a[i] * 7.3) % 1 + 1) % 1 * 0.2), s); M.compose(P, Q, K); if (con ? ns < this.sapins.instanceMatrix.count : nf < this.nA) { const m = con ? this.sapins : this.feuilles, n = con ? ns++ : nf++; m.setMatrixAt(n, M); const t = ((a[i + 1] * 3.7) % 1 + 1) % 1; m.setColorAt(n, C.setRGB(0.82 + t * 0.35, 0.86 + t * 0.2, 0.78 + (1 - t) * 0.2)); if (!haie && nt < this.troncs.instanceMatrix.count) this.troncs.setMatrixAt(nt++, M); } }
     this.feuilles.count = nf; this.sapins.count = ns; this.troncs.count = nt; K.set(1, 1, 1);
     const nl = Math.min(L.length, this.nL), pp = this.points.geometry.attributes.position;
     for (let n = 0; n < nl; n++) { const [, a, i] = L[n]; const o = a[i + 2]; Q.setFromEuler(E.set(0, -o, 0)); P.set(a[i], 0, a[i + 1]); M.compose(P, Q, K); this.mats.setMatrixAt(n, M); this.tetes.setMatrixAt(n, M); const hx = a[i] + Math.cos(o) * 1.45, hz = a[i + 1] + Math.sin(o) * 1.45; pp.setXYZ(n, hx, 6.4, hz); M.makeScale(15, 1, 15).setPosition(hx, 0.02, hz); this.flaques.setMatrixAt(n, M); }
@@ -138,7 +139,7 @@ export class Rue {
         if (s[i + 7] !== sous) continue;
         const dx = s[i + 2] - s[i], dz = s[i + 3] - s[i + 1], L = dx * dx + dz * dz || 1; let t = ((x - s[i]) * dx + (z - s[i + 1]) * dz) / L; t = t < 0 ? 0 : t > 1 ? 1 : t;
         let e = Math.hypot(x - s[i] - dx * t, z - s[i + 1] - dz * t);
-        if (cap != null) { const a = Math.atan2(dx, -dz) / RAD; const q = Math.abs(angle(a, cap)); e += Math.min(q, 180 - q) * 0.09; }
+        if (cap != null) { const a = Math.atan2(dx, -dz) / RAD; const q = Math.abs(angle(a, cap)); e += (s[i + 5] ? q : Math.min(q, 180 - q)) * 0.09; } // une rue à sens unique ne se prend que dans son sens
         if (e < d) { d = e; best = { w: s[i + 4], un: s[i + 5], nom: s[i + 6] >= 0 ? c.noms[s[i + 6]] : '', tunnel: s[i + 7], dec: s[i + 8], gau: s[i + 9], x: s[i] + dx * t, z: s[i + 1] + dz * t, cap: (Math.atan2(dx, -dz) / RAD + 360) % 360 }; }
       }
     }
@@ -150,14 +151,14 @@ export class Rue {
   ombre(g) { g.traverse((o) => { if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = true; }); }
   changeVue(v) { this.vue = v; const c = v === 'conducteur'; if (c && !this.cockpit) { this.cockpit = poste(new THREE.Color((this.spec && this.spec.color) || '#0d0f13')); this.cam.add(this.cockpit); } if (this.cockpit) this.cockpit.visible = c; this.moi.visible = !c; this.camPos = null; }
   trajet(r) { // r : { coords, cum, maneuvers, limits, voies } ou null
-    const c = r && r.coords; this.tr = c && c.length > 1 ? { coords: c, cum: r.cum, r } : null; this.trLoc = null; this.chemin = null; this.trAt = -1e9; this.ruban.visible = !!this.tr; this.butC = (this.tr && c[c.length - 1]) || null; this.ch = null; this.envoieVoies(); this.metsPanneaux(); this.metsTunnels();
+    const c = r && r.coords; this.tr = c && c.length > 1 ? { coords: c, cum: r.cum, r } : null; this.trLoc = null; this.chemin = this.retour = null; if (this.autres) this.autres.vide(); this.trAt = -1e9; this.ruban.visible = !!this.tr; this.butC = (this.tr && c[c.length - 1]) || null; this.ch = null; this.envoieVoies(); this.metsPanneaux(); this.metsTunnels();
   }
   // Nombre de bandes et limitations connus pour ce trajet, souvent reçus une seconde après le départ
   details(r) { if (this.tr && this.tr.r === r) { this.envoieVoies(); this.metsPanneaux(); this.metsTunnels(); } }
   metsTunnels() {
     for (const t of this.tunnels || []) if (t.o) { this.scene.remove(t.o.G, t.o.E); t.o.jette(); } this.tunnels = []; const v = this.tr && this.tr.r.tunnels; if (!v) return; const c = this.tr.cum;
     for (let i = 0; i < v.length; i++) if (v[i]) { const d = this.tunnels[this.tunnels.length - 1]; if (d && c[i] - d.a < 25) d.a = c[i + 1]; else this.tunnels.push({ de: c[i], a: c[i + 1], o: null }); } // deux morceaux presque collés : un seul tunnel
-    this.tunnels = this.tunnels.filter((t) => t.a - t.de > 30); if (this.chemin) this.chemin.rafraichit(true); // sous un simple pont, on reste à l'air libre
+    this.tunnels = this.tunnels.filter((t) => t.a - t.de > 30); if (this.chemin) { this.chemin.rafraichit(true); this.retour.rafraichit(true); } // sous un simple pont, on reste à l'air libre
   }
   tunnelEn(s) { for (const t of this.tunnels || []) if (s >= t.de - 1 && s <= t.a) return t; return null; }
   majTunnels(along, dt) {
@@ -179,9 +180,17 @@ export class Rue {
     const l = [], c = this.tr.coords; for (let i = 0; i < c.length - 1; i++) if (v[i] > 0) l.push(...this.local(c[i]), ...this.local(c[i + 1]), v[i]); this.voiesEnvoyees = true; this.voiesNeuves = 90; this.fil.postMessage({ t: 'voies', l: new Float32Array(l) });
   }
   prepareChemin() {
-    if (!this.trLoc) { const { coords, cum, r } = this.tr; this.trLoc = coords.map((c) => this.local(c)); this.trAt = -1e9; this.chemin = new Chemin(this.trLoc, cum, (r.maneuvers || []).filter((m) => /left|uturn/.test(m.kind)).map((m) => m.along), (x, z, cap, s) => { const t = this.tunnelEn(s) ? 1 : 0; return this.segProche(x, z, 9, cap, t) || (t ? this.segProche(x, z, 9, cap) : null); }); }
+    if (!this.trLoc) { const { coords, cum, r } = this.tr; this.trLoc = coords.map((c) => this.local(c)); this.trAt = -1e9; this.chemin = new Chemin(this.trLoc, cum, (r.maneuvers || []).filter((m) => /left|uturn/.test(m.kind)).map((m) => m.along), (x, z, cap, s) => { const t = this.tunnelEn(s) ? 1 : 0; return this.segProche(x, z, 9, cap, t) || (t ? this.segProche(x, z, 9, cap) : null); });
+      const fin = this.chemin.fin; this.retour = new Chemin(this.trLoc.slice().reverse(), Array.from(cum, (c) => fin - c).reverse(), [], (x, z, cap) => this.segProche(x, z, 9, cap), 9); } // le même trajet vu par ceux d'en face
     return this.chemin;
   }
+  // Ce que l'on sait de la route entre deux points du trajet ; faux tant que le décor n'est pas chargé jusque-là
+  partout(a, b, f) { const ch = this.chemin; if (!ch) return false; for (let k = Math.max(0, Math.floor(a / 2.5)), n = Math.min(ch.n - 1, Math.ceil(b / 2.5)); k <= n; k += 2) if (ch.sens(k) < 0 || !f(ch, k)) return false; return true; }
+  doubleSens(a, b) { return this.partout(a, b, (ch, k) => ch.croise(k) && this.retour.sens(ch.n - 1 - k) >= 0) && !this.tunnelEn(a) && !this.tunnelEn(b) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
+  memeSens(a, b) { return this.partout(a, b, () => true) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
+  plusieursBandes(a, b) { return this.partout(a, b, (ch, k) => ch.dec[k] - ch.gau[k] > 2.5) && !(this.tunnels || []).some((t) => t.de < b && t.a > a); }
+  limite(s) { const l = this.tr && this.tr.r.limits, c = this.tr && this.tr.cum; if (!l) return 50; let i = 0, j = c.length - 2; while (i < j) { const m = (i + j + 1) >> 1; if (c[m] <= s) i = m; else j = m - 1; } return l[i] || 50; }
+  circulation(oui) { this.trafic = oui; if (oui && !this.autres) this.autres = new Trafic(this.scene, this.halo); if (this.autres) { this.autres.vide(); this.autres.voit(oui); } }
   // Panneaux C43 là où la limitation change, d'après les limitations d'OpenStreetMap le long du trajet
   metsPanneaux() {
     for (const p of this.panneaux || []) this.scene.remove(p.G); this.panneaux = []; const l = this.tr && this.tr.r.limits; if (!l) return;
@@ -227,8 +236,8 @@ export class Rue {
     if (this.mobilier && !this.file.length || (this.mobX != null && Math.hypot(x0 - this.mobX, z0 - this.mobZ) > 40)) this.remplit(x0, z0);
 
     // Rue empruntée et place sur la chaussée
-    if (!this.segAt || t - this.segAt > 0.14 || t < this.segAt) { this.segAt = t; this.seg = this.segProche(x0, z0, 16, e.cap, this.tr && e.along != null && this.tunnelEn(e.along) ? 1 : 0); this.decalVoulu = this.seg ? this.seg.dec : 0; const n = this.seg && this.seg.nom || ''; if (n !== this.rueActuelle) { this.rueActuelle = n; this.dit('rue', n); } }
-    this.decal += (this.decalVoulu - this.decal) * (1 - Math.exp(-dt * 1.6));
+    if (!this.segAt || t - this.segAt > 0.14 || t < this.segAt) { this.segAt = t; this.seg = this.segProche(x0, z0, 16, e.cap, this.tr && e.along != null && this.tunnelEn(e.along) ? 1 : 0); const g = this.seg, r = e.cap * RAD, axe = g ? (g.x - x0) * Math.cos(r) + (g.z - z0) * Math.sin(r) : 0; this.decalVoulu = g ? (Math.abs(axe) < 10 ? axe : 0) + g.dec : 0; const n = this.seg && this.seg.nom || ''; if (n !== this.rueActuelle) { this.rueActuelle = n; this.dit('rue', n); } }
+    this.decal += (this.decalVoulu - this.decal) * (1 - Math.exp(-dt * 2.4));
     let cap = e.cap, x = x0 + Math.cos(cap * RAD) * this.decal, z = z0 + Math.sin(cap * RAD) * this.decal, taux = e.taux || 0;
     if (this.tr && e.along != null) { // sur un trajet : la voiture suit la ligne de sa bande, virages compris
       const p = this.prepareChemin().pose(e.along); if (Math.hypot(p.x - x0, p.z - z0) < 14) { x = p.x; z = p.z; cap = (Math.atan2(p.ux, -p.uz) / RAD + 360) % 360; if (this.ch != null && dt > 0) taux = this.tauxL = (this.tauxL || 0) + ((angle(this.ch, cap) * RAD) / dt - (this.tauxL || 0)) * Math.min(1, dt * 8); this.ch = cap; }
@@ -259,7 +268,8 @@ export class Rue {
     const cx = Math.round((x + dx * 34) / 3) * 3, cz = Math.round((z + dz * 34) / 3) * 3; this.sol.target.position.set(cx, 0, cz); this.sol.position.set(cx, 0, cz).addScaledVector(this.dirS, 160);
     // Phares
     this.faisceau.position.set(x, 0, z); this.faisceau.rotation.y = -a; this.faisceau.material.opacity = nuit * 0.5; this.phare.intensity = nuit * 90; this.phare.visible = nuit > 0.05; this.phare.position.set(x + dx * 2, 0.75, z + dz * 2); this.phare.target.position.set(x + dx * 22, 0.4, z + dz * 22);
-    this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, x, z, nuit);
+    this.majRuban(e); this.majPanneaux(this.tr ? e.along : null); this.majTunnels(this.tr ? e.along : null, dt); this.majFleches(t, x, z); this.majAmis(dt, { x, z, cap }, nuit, this.tr ? e.along : null);
+    if (this.trafic && this.tr && e.along != null) { this.autres.voit(!this.dansTunnel); this.autres.avance(dt, this, e.along, e.vitesse, { x, z, cap }, nuit, [...this.amis.values()].filter((q) => q.sens).map((q) => ({ s: q.sens > 0 ? q.d : this.chemin.fin - q.d, sens: q.sens, v: q.a.vitesse || 0 }))); }
     for (const s of this.reperes.values()) { const [px, pz] = this.local(s.userData.c), d = Math.hypot(px - x, pz - z); s.position.set(px, 3.4 + Math.min(4, d * 0.012), pz); s.visible = d < 420; }
     if (this.butC) { const [bx, bz] = this.local(this.butC); this.but.position.set(bx, 0, bz); this.but.visible = Math.hypot(bx - x, bz - z) < 500; } else this.but.visible = false;
   }
@@ -289,12 +299,25 @@ export class Rue {
     const a = m.avant * RAD, g = angle(m.avant, m.apres) < 0, av = 5.5; this.fleches.position.set(px + Math.sin(a) * av, 0, pz - Math.cos(a) * av); this.fleches.rotation.y = -a; this.fleches.scale.set(g ? -1 : 1, 1, 1); const e = 1 + clamp((d - 40) / 130, 0, 1) * 0.9; this.fleches.scale.multiplyScalar(e);
     this.fleches.children.forEach((c, i) => { c.material.side = THREE.DoubleSide; c.material.opacity = 0.35 + 0.65 * Math.max(0, Math.sin(t * 5 - i * 0.9)); });
   }
-  majAmis(dt, x, z, nuit) {
+  majAmis(dt, moi, nuit, along) {
+    const { x, z } = moi, k = 1 - Math.exp(-dt * 4), ch = along != null ? this.chemin : null;
     for (const q of this.amis.values()) {
       const a = q.a; let [ax, az] = this.local(a.coord); const age = Math.min(4, (performance.now() - q.recu) / 1000), c = (a.cap || 0) * RAD, av = (a.vitesse || 0) * age; ax += Math.sin(c) * av; az -= Math.cos(c) * av;
-      const s = this.segProche(ax, az, 12, a.cap), d = s ? s.dec : 0; ax += Math.cos(c) * d; az += Math.sin(c) * d;
-      if (!q.p || Math.hypot(q.p[0] - ax, q.p[1] - az) > 60) q.p = [ax, az, a.cap || 0]; const k = 1 - Math.exp(-dt * 4); q.p[0] += (ax - q.p[0]) * k; q.p[1] += (az - q.p[1]) * k; const da = angle(q.p[2], a.cap || 0); q.p[2] += da * k;
-      const dist = Math.hypot(q.p[0] - x, q.p[1] - z), vis = dist < 480; q.G.visible = vis; q.s.visible = vis; q.G.position.set(q.p[0], 0, q.p[1]); q.G.rotation.y = -q.p[2] * RAD; animateCar(q.G, { speed: a.vitesse || 0, turnRate: 0, night: nuit > 0.5, dt });
+      const avant = q.p, t = ch && Math.hypot(ax - x, az - z) < 560 ? surTrajet(ch, ax, az, a.cap || 0, along) : null; let p, mode;
+      if (t && (t.sens > 0 || ch.croise(Math.round(t.s / 2.5)))) { // sur notre trajet : la courbe exacte de sa bande, dans son sens
+        const voie = t.sens > 0 ? ch : this.retour; let s = t.sens > 0 ? t.s : ch.fin - t.s; if (q.sens === t.sens && Math.abs(s - q.d) < 60) s = q.d + (s - q.d) * k;
+        const o = voie.pose(s); q.d = s; q.sens = mode = t.sens; p = { x: o.x, z: o.z, cap: Math.atan2(o.ux, -o.uz) / RAD };
+      } else { // ailleurs : la bande de droite de la rue où elle roule ; à l'arrêt loin d'une rue, elle reste où elle est
+        q.sens = 0; mode = 0; const s = this.segProche(ax, az, a.vitesse > 1 ? 13 : 5, a.cap); let cap = a.cap || 0;
+        if (s) { cap = Math.abs(angle(s.cap, cap)) > 90 ? s.cap + 180 : s.cap; ax = s.x + Math.cos(cap * RAD) * s.dec; az = s.z + Math.sin(cap * RAD) * s.dec; }
+        const l = q.l && Math.hypot(q.l[0] - ax, q.l[1] - az) < 60 ? q.l : [ax, az, cap]; l[0] += (ax - l[0]) * k; l[1] += (az - l[1]) * k; l[2] += angle(l[2], cap) * k; q.l = l; p = { x: l[0], z: l[1], cap: l[2] };
+      }
+      if (mode) q.l = null;
+      // Passage d'une façon de la placer à l'autre : elle glisse, elle ne saute pas
+      if (avant && q.mode !== mode) { const e = [avant[0] - p.x, avant[1] - p.z]; q.e = Math.hypot(...e) < 25 ? e : null; } q.mode = mode;
+      if (q.e) { q.e[0] *= 1 - k; q.e[1] *= 1 - k; p.x += q.e[0]; p.z += q.e[1]; }
+      ecarte(p, moi, (q.pres = q.pres || {})); q.p = [p.x, p.z, p.cap];
+      const dist = Math.hypot(q.p[0] - x, q.p[1] - z), vis = dist < 480 && (!this.dansTunnel || q.sens > 0); q.G.visible = vis && Math.hypot(q.p[0] - this.cam.position.x, q.p[1] - this.cam.position.z) > 3.4; q.s.visible = vis; q.G.position.set(q.p[0], 0, q.p[1]); q.G.rotation.y = -q.p[2] * RAD; animateCar(q.G, { speed: a.vitesse || 0, turnRate: 0, night: nuit > 0.5, dt });
       const h = q.h * clamp(dist / 13, 1, 22); q.s.scale.set(h * q.r, h, 1); q.s.position.set(q.p[0], 2.3 + h * 0.7, q.p[1]); q.dist = dist;
       const f = a.salut && Date.now() - a.salut < 2600; if (q.G.userData.beam) q.G.userData.beam.material.opacity = f ? (Math.sin(performance.now() / 70) > 0 ? 0.9 : 0) : nuit > 0.5 ? 0.3 : 0;
     }

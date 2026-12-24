@@ -24,6 +24,9 @@ export class NavEngine {
     this.firstFix = true;
   }
 
+  // Simulation : la voiture est déplacée plus loin sur le trajet
+  saute(along) { this.along = along; let i = 0; while (i < this.route.cum.length - 2 && this.route.cum[i + 1] < along) i++; this.segIdx = i; this.offCount = 0; this.offSince = 0; this.firstFix = true; }
+
   nextManeuverIndex(along) {
     const ms = this.route.maneuvers;
     for (let i = 0; i < ms.length; i++) if (ms[i].along > along + 3) return i;

@@ -110,8 +110,16 @@ body.drive .maplibregl-ctrl-bottom-right, body.drive .maplibregl-ctrl-bottom-lef
 /* ---------- Aperçu d'itinéraire ---------- */
 #preview .pv-top { position: absolute; top: calc(var(--sat) + 12px); left: calc(var(--sal) + 12px); right: calc(var(--sar) + 12px); display: flex; gap: 10px; align-items: center; }
 .pv-dest { flex: 1; max-width: 500px; padding: 10px 16px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; }
-.pv-dest b { font-size: 17px; }
-.pv-dest span { color: var(--muted); font-size: 14px; }
+.pv-dest { padding: 4px 6px; gap: 0; }
+.pv-dest button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 10px; text-align: left; border-radius: 12px; min-width: 0; }
+.pv-dest button + button { border-top: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+.pv-dest button > span { min-width: 0; flex: 1; }
+.pv-dest small { display: block; color: var(--muted); font-size: 13px; }
+.pv-dest b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-dest i { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--cyan); }
+.pv-dest .pv-b { background: var(--cyan); border-radius: 3px; }
+.pv-note { margin: 10px 4px 0; color: var(--muted); font-size: 13px; line-height: 1.4; flex: none; }
+.m-sim { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .pv-sheet { position: absolute; left: calc(var(--sal) + 12px); right: calc(var(--sar) + 12px); bottom: calc(var(--sab) + 12px); max-width: 560px; padding: 14px; }
 .routes { display: flex; flex-direction: column; gap: 8px; }
 .rt { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card-2); border: 1.5px solid transparent; text-align: left; width: 100%; }
@@ -150,6 +158,7 @@ body.map-light #drive .topbar, body.map-sat #drive .topbar { justify-content: sp
 .m-street { font-size: 18px; color: var(--muted); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-text { min-width: 0; flex: 1; }
 .m-stats { display: flex; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 20px; font-weight: 600; }
+.m-stats span { white-space: nowrap; }
 .m-stats > div { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: center; }
 .m-stats > div:first-child { justify-content: flex-start; }
 .m-stats > div + div { border-left: 1px solid var(--line); }
