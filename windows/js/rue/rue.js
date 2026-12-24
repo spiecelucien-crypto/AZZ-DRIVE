@@ -47,7 +47,7 @@ export class Rue {
       h.fragmentShader = h.fragmentShader.replace('#include <common>', `#include <common>
         uniform mediump sampler2DArray uMurs; uniform float uNuit; uniform vec4 uAxe; varying vec2 vU; flat varying vec2 vI; varying vec3 vM; float verre=0.; vec4 tx;
         float hz(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }`)
-        .replace('#include <map_fragment>', `vec2 d0=uAxe.zw-uAxe.xy, d1=vM.xz-uAxe.xy; float tt=clamp(dot(d1,d0)/max(dot(d0,d0),.01),0.,1.); if(length(d1-d0*tt)<2.1) discard;
+        .replace('#include <map_fragment>', `vec2 d0=uAxe.zw-uAxe.xy, d1=vM.xz-uAxe.xy; float tt=clamp(dot(d1,d0)/max(dot(d0,d0),.01),0.,1.); if(vM.y<4.6&&length(d1-d0*tt)<2.1) discard;
           tx=texture(uMurs,vec3(vU,vI.x+.1)); verre=1.-tx.a; diffuseColor.rgb*=tx.rgb; diffuseColor.rgb*=mix(1.,smoothstep(-.6,1.6,vM.y)*.35+.65,step(vM.y,1.6)); if(verre>.5) diffuseColor.rgb=mix(tx.rgb,tx.rgb*.55,.5);`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(roughness,.08,verre);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=verre*.55;')
@@ -193,7 +193,7 @@ export class Rue {
   }
   envoieVoies() {
     const v = this.tr && this.tr.r.voies; if (!this.O || !this.fil) return; if (!v) { if (this.voiesEnvoyees) { this.voiesEnvoyees = false; this.fil.postMessage({ t: 'voies', l: null }); } return; }
-    const l = [], c = this.tr.coords; for (let i = 0; i < c.length - 1; i++) if (v[i] > 0) l.push(...this.local(c[i]), ...this.local(c[i + 1]), v[i]); this.voiesEnvoyees = true; this.voiesNeuves = 90; this.fil.postMessage({ t: 'voies', l: new Float32Array(l) });
+    const l = [], c = this.tr.coords; for (let i = 0; i < c.length - 1; i++) l.push(...this.local(c[i]), ...this.local(c[i + 1]), v[i]); this.voiesEnvoyees = true; this.voiesNeuves = 90; this.fil.postMessage({ t: 'voies', l: new Float32Array(l) });
   }
   prepareChemin() {
     if (!this.trLoc) { const { coords, cum, r } = this.tr; this.trLoc = coords.map((c) => this.local(c)); this.trAt = -1e9; this.chemin = new Chemin(this.trLoc, cum, (r.maneuvers || []).filter((m) => /left|uturn/.test(m.kind)).map((m) => m.along), (x, z, cap, s) => { const t = this.tunnelEn(s) ? 1 : 0; return this.segProche(x, z, 9, cap, t) || (t ? this.segProche(x, z, 9, cap) : null); });
@@ -346,7 +346,7 @@ export class Rue {
       // Passage d'une façon de la placer à l'autre : elle glisse, elle ne saute pas
       if (avant && q.mode !== mode) { const e = [avant[0] - p.x, avant[1] - p.z]; q.e = Math.hypot(...e) < 25 ? e : null; } q.mode = mode;
       if (q.e) { q.e[0] *= 1 - k; q.e[1] *= 1 - k; p.x += q.e[0]; p.z += q.e[1]; }
-      q.pres = q.pres || {}; q.pres.cotes = q.pa && (q.pa.g > 0.6 || q.pa.n > 0.6); ecarte(p, moi, q.pres); q.p = [p.x, p.z, p.cap];
+      ecarte(p, moi, (q.pres = q.pres || {})); q.p = [p.x, p.z, p.cap];
       const dist = Math.hypot(q.p[0] - x, q.p[1] - z), vis = dist < 480 && (!this.dansTunnel || q.sens > 0); q.G.visible = vis && Math.hypot(q.p[0] - this.cam.position.x, q.p[1] - this.cam.position.z) > 3.4; q.s.visible = vis; q.G.position.set(q.p[0], 0, q.p[1]); q.G.rotation.y = -q.p[2] * RAD; animateCar(q.G, { speed: a.vitesse || 0, turnRate: 0, night: nuit > 0.5, dt });
       const h = q.h * clamp(dist / 13, 1, 22); q.s.scale.set(h * q.r, h, 1); q.s.position.set(q.p[0], 2.3 + h * 0.7, q.p[1]); q.dist = dist;
       const f = a.salut && Date.now() - a.salut < 2600; if (q.G.userData.beam) q.G.userData.beam.material.opacity = f ? (Math.sin(performance.now() / 70) > 0 ? 0.9 : 0) : nuit > 0.5 ? 0.3 : 0;

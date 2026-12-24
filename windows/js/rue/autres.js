@@ -29,13 +29,13 @@ export function ecarte(p, moi, memoire = {}) {
   let al = dx * fx + dz * fz, la = dx * rx + dz * rz; const A = Math.abs(al), face = Math.cos((p.cap - moi.cap) * RAD);
   if (A > 12 || Math.abs(la) > 9) { memoire.cote = 0; return p; }
   if (face < -0.3) { // en face : elle passe toujours à notre gauche
-    const manque = la + LARGEUR; if (manque > 0) la -= manque * clamp((12 - A) / 5, 0, 1);
-  } else if (Math.abs(la) < (memoire.cotes ? 1.95 : LARGEUR) && A < LONGUEUR) { // même sens, ou rue qui coupe la nôtre : elle reste devant ou derrière
-    if (!memoire.cote) memoire.cote = al >= 0 ? 1 : -1; al = memoire.cote * LONGUEUR;
+    const manque = la + LARGEUR; if (manque > 0) la -= manque * clamp((12 - A) / 5, 0, 1) * clamp((9 - la) / 3, 0, 1) * clamp((-face - 0.6) / 0.3, 0, 1); // au coin d'une rue, chacune garde sa courbe
+  } else { // même sens, ou rue qui coupe la nôtre : elle reste devant ou derrière tant qu'elle n'est pas franchement à côté
+    const il = LONGUEUR * clamp((2.6 - Math.abs(la)) / 0.6, 0, 1); if (A < il) { if (!memoire.cote) memoire.cote = al >= 0 ? 1 : -1; al = memoire.cote * Math.max(il, al * memoire.cote); }
   }
   p.x = moi.x + fx * al + rx * la; p.z = moi.z + fz * al + rz * la;
   if (al * al + la * la < 30) { // virages et carrefours : on la pousse vers l'extérieur jusqu'à ce que rien ne se touche
-    const M = coins(moi.x, moi.z, moi.cap), n = Math.hypot(al, la) || 1, gauche = face < -0.3 || n < 0.5, ux = gauche ? -rx : (p.x - moi.x) / n, uz = gauche ? -rz : (p.z - moi.z) / n;
+    const M = coins(moi.x, moi.z, moi.cap), n = Math.hypot(al, la) || 1, gauche = n < 0.5 || (face < -0.3 && la < 1), ux = gauche ? -rx : (p.x - moi.x) / n, uz = gauche ? -rz : (p.z - moi.z) / n;
     for (let i = 0; i < 24 && touche(M, coins(p.x, p.z, p.cap)); i++) { p.x += ux * 0.3; p.z += uz * 0.3; }
   }
   return p;
@@ -46,7 +46,7 @@ export function ecarte(p, moi, memoire = {}) {
 // Remplit m.da (avance montrée), m.g (son écart à gauche, de 0 à 1) et m.n (le nôtre).
 const LIBRE = 7.2;
 export function passage(m, al, vr, arret, dt) {
-  if (!m.c || Math.abs(al) > 60 || Math.abs(al - m.da) > 45) { m.c = al < 0 ? -1 : 1; m.da = al; m.en = false; m.t = m.g = m.n = 0; }
+  if (!m.c || Math.abs(al) > 60 || Math.abs(al - m.da) > 45) { m.c = al < 0 ? -1 : 1; m.da = m.c * Math.max(LIBRE, Math.abs(al)); m.en = false; m.t = m.g = m.n = 0; }
   const passe = !arret && (m.c < 0 ? al > 1 || (vr > 1.5 && al > -16) : al < -1 || (vr < -1.5 && al < 16));
   m.t = passe ? m.t + dt : Math.max(0, m.t - 2 * dt); if (m.t > 0.35) m.en = true;
   const qui = m.c < 0 ? 'g' : 'n', autre = m.c < 0 ? 'n' : 'g'; m[autre] = Math.max(0, m[autre] - dt / 1.2);
@@ -89,7 +89,8 @@ export class Trafic {
         if (!c.vis) for (const o of amis) if (o.sens < 0) but = this.suit(but, c.s - o.s, o.v);
       }
       c.pousse = c.vis ? 0 : this.poussee(c, amis);
-      but = Math.max(but, c.pousse); c.v += clamp(but - c.v, -5 * dt, 2.4 * dt); c.s += c.sens * c.v * dt;
+      but = Math.max(but, c.pousse); if (c.pousse) for (const o of this.l) if (o !== c && o.sens === c.sens && !o.vis && this.memeBande(c, o)) { const e = (o.s - c.s) * c.sens - (o.long + c.long) / 2 + 4.2; if (e > 0) but = Math.min(but, Math.max(0, o.v + (e - 6.5) * 0.7)); } // même pressée, jamais dans celle de devant
+      c.v += clamp(but - c.v, (but < c.v - 4 ? -9 : -5) * dt, (c.pousse ? 5 : 2.4) * dt); c.s += c.sens * c.v * dt;
       if (c.sens > 0 && c.l < 0.7 && c.s > s && notre < 0.5) c.s = Math.max(c.s, s + 9 + v * 0.35); // jamais rattrapée
       const avant = c.l; c.l += clamp(c.b - c.l, -0.45 * dt, 0.45 * dt);
       const p = c.vis ? R.vis.pose(c.s, c.l) : c.sens > 0 ? ch.bande(c.s, c.l) : re.bande(ch.fin - c.s, c.l); if (!p) { c.fini = true; continue; }
@@ -106,29 +107,29 @@ export class Trafic {
 
   // Dans notre sens : chacune garde ses distances, dépasse par la gauche s'il y a la place et se rabat ensuite. Rend la vitesse voulue.
   memeSens(dt, ch, c, s, v, lim, autour) {
-    const devant = c.s > s; let but = lim * (c.b ? 1 + 0.06 * c.b : c.double ? 1.02 : 0.84) * c.allure;
+    const devant = c.s > s, colle = devant && c.s - s < 40; let but = lim * (c.b ? 1 + 0.06 * c.b : c.double ? 1.02 : 0.84) * c.allure;
     if (c.b || c.double) but = Math.max(but, v * 1.05 + 0.8 + c.b * 1.6); else if (devant) but = c.s - s > 55 + v * 1.6 ? v * 0.9 : Math.max(but, v + 0.4); // jamais rattrapée, jamais perdue de vue
     but = Math.min(but, Math.max(this.virage(ch, c.s), devant && c.s - s < 60 ? v + 0.4 : 0));
-    let lent = null; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = o.s - c.s - (o.long + c.long) / 2 + 4.2; if (e < 45 && o.v < but - 1) lent = o; but = this.suit(but, e, o.v); }
+    for (const o of autour) if (o !== c && o.veut === c.b) { // on laisse entrer celle dont la bande s'arrête
+      if (colle && o.s < c.s + 1 && c.s - o.s < 25) but = Math.max(but, o.v + 2.5); else if (!colle && o.s > c.s - 1 && o.s - c.s < 30) but = this.suit(but, Math.max(0.1, o.s - c.s), o.v);
+    }
+    let lent = null, frein = 1e9; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = o.s - c.s - (o.long + c.long) / 2 + 4.2; if (e < 45 && o.v < but - 1) lent = o; frein = this.suit(frein, e, o.v); }
     c.pause = (c.pause || 0) - dt;
     if (c.b > 0) {
       const portee = 70 + c.v * 4, reste = ch.libre(c.s, c.b, portee), voisines = this.genent(c, c.b - 1, autour), pret = Math.abs(c.l - c.b) < 0.5;
       if (reste < portee) { // sa bande s'arrête bientôt : elle le montre, prend ses distances, puis se rabat quand la place y est
         c.veut = c.b - 1; if (!voisines.length && pret) { c.b--; c.veut = -1; }
-        for (const o of voisines) if (o.s > c.s) { if (!devant) but = this.suit(but, o.s - c.s, o.v); } else if (o.nous || o.ami || devant) but = Math.max(but, o.v + 4);
-        if (!devant) but = Math.min(but, Math.sqrt(6 * Math.max(0, reste - 14)));
+        for (const o of voisines) if (o.s > c.s) { if (!colle) but = this.suit(but, o.s - c.s, o.v); } else if (o.nous || o.ami || colle) but = Math.max(but, o.v + 4);
+        if (!colle) but = Math.min(but, Math.sqrt(6 * Math.max(0, reste - 14)));
       } else { c.veut = -1; if (c.pause < 0 && devant && c.s - s > c.rentre && pret && !voisines.length) { c.b--; c.pause = 5; } }
     } else if (lent && c.double && c.pause < 0 && devant && ch.libre(c.s, 1, 260) >= 260 && !this.genent(c, 1, autour).length) { c.b = 1; c.pause = 5; }
-    for (const o of autour) if (o !== c && o.veut === c.b) { // on laisse entrer celle dont la bande s'arrête
-      if (devant) { if (o.s < c.s + 1 && c.s - o.s < 25) but = Math.max(but, o.v + 2.5); } else if (o.s > c.s - 1 && o.s - c.s < 30) but = this.suit(but, Math.max(0.1, o.s - c.s), o.v);
-    }
-    return but;
+    return Math.min(but, frein); // celle de devant a toujours le dernier mot
   }
   // Un ami arrive derrière, on ne peut pas le ralentir : elle avance, et celles de devant aussi. Rend la vitesse à tenir, 0 si personne ne pousse.
   poussee(c, amis) {
-    let p = 0; const derriere = (o) => { const e = (c.s - o.s) * c.sens; return o !== c && o.sens === c.sens && e > 0 && e < 13; };
-    for (const o of amis) if (derriere(o) && Math.abs(c.l - o.l) < 0.72) p = Math.max(p, o.v + 1);
-    for (const o of this.l) if (!o.vis && o.pousse && derriere(o) && this.memeBande(c, o)) p = Math.max(p, o.pousse);
+    let p = 0; const presse = (o, vo) => { const e = (c.s - o.s) * c.sens; return o !== c && o.sens === c.sens && e > 0 && e < 12 + Math.max(0, vo - c.v) * 2.4; }; // d'autant plus tôt qu'il arrive vite
+    for (const o of amis) if (presse(o, o.v) && Math.abs(c.l - o.l) < 0.72) p = Math.max(p, o.v + 1);
+    for (const o of this.l) if (!o.vis && o.pousse && presse(o, o.pousse) && this.memeBande(c, o)) p = Math.max(p, o.pousse + 1); // un peu plus vite que celle qui la suit
     return p;
   }
   memeBande(c, o) { return Math.abs(c.l - o.l) < 0.72 || Math.abs(c.b - o.l) < 0.5 || Math.abs(c.l - o.b) < 0.5; }

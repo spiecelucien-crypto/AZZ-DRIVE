@@ -58,6 +58,57 @@ function nbVoies(p, separee) {
   }
   return 0;
 }
+// Le trajet passe-t-il à moins de d mètres de ce point ?
+function trajetPres(x, z, d) { let o = false; trajetVoies.autour(x, z, d, (s) => { if (!o && dSeg(x, z, s[0], s[1], s[2], s[3]) < d) o = true; }); return o; }
+
+// ---------- Ponts au-dessus de nous ----------
+// Un pont que le trajet n'emprunte pas est dressé en vrai : tablier, piles, et un remblai de chaque côté. Sans trajet connu, tout reste à plat.
+const TABLIER = 5.6, EPAIS = 0.85, RAMPE = 75;
+function enjambe(T, l) { // passe-t-il au-dessus du trajet ou d'une voie rapide, sans être lui-même sur le trajet ?
+  if (!trajetVoies || (!l.rail && !l.w)) return false; let croise = false, dessus = 0, n = 0;
+  parcours(l.p, 3, 1, (x, z, ux, uz) => {
+    n++; let d = 6; trajetVoies.autour(x, z, 6, (s) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1, c = Math.abs(((s[2] - s[0]) * ux + (s[3] - s[1]) * uz) / L), e = dSeg(x, z, s[0], s[1], s[2], s[3]); if (e < d && c > 0.85) { d = e; dessus++; } if (e < 2 && c < 0.8) croise = true; });
+    if (!croise) T.gR.autour(x, z, 2, (q) => { const r = q[4]; if (r.pont || r.tunnel || r.eau || !/motorway|trunk/.test(r.cls)) return; const L = Math.hypot(q[2] - q[0], q[3] - q[1]) || 1; if (Math.abs(((q[2] - q[0]) * ux + (q[3] - q[1]) * uz) / L) < 0.8 && dSeg(x, z, q[0], q[1], q[2], q[3]) < 2) croise = true; });
+  });
+  return croise && dessus < n * 0.3;
+}
+function suite(T, l, bout) { // la route qui prolonge le pont : { l, p } avec p qui s'en éloigne, ou null
+  const p = bout ? l.p : retourne(l.p), e = p.length, x = p[e - 2], z = p[e - 1], ux = x - p[e - 4], uz = z - p[e - 3], L = Math.hypot(ux, uz) || 1; let best = null, m = 0.8;
+  for (const r of T.routes) { if (r === l || r.eau || !!r.rail !== !!l.rail || !!r.pieton !== !!l.pieton) continue; for (const q of [r.p, retourne(r.p)]) { if (Math.hypot(q[0] - x, q[1] - z) > 1.2) continue; const dx = q[2] - q[0], dz = q[3] - q[1], c = (dx * ux + dz * uz) / L / (Math.hypot(dx, dz) || 1) + (r.cls === l.cls ? 0.1 : 0); if (c > m) { m = c; best = { l: r, p: q }; } } }
+  return best || { l: null, p: [x, z, x + (ux / L) * RAMPE, z + (uz / L) * RAMPE] };
+}
+function leve(T, premier) {
+  const file = [premier], vus = new Set(file), rampes = [];
+  while (file.length) { const l = file.pop(); for (const bout of [false, true]) { const s = suite(T, l, bout); if (s.l && s.l.pont) { if (!vus.has(s.l)) { if (vus.size > 12) return; vus.add(s.l); file.push(s.l); } } else rampes.push({ p: coupeLigne(s.p, RAMPE)[0], w: s.l ? s.l.w : l.w, l }); } }
+  for (const l of vus) { let n = 0, sur = 0; parcours(l.p, 3, 1, (x, z, ux, uz) => { n++; trajetVoies.autour(x, z, 5, (s) => { const L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1; if (Math.abs(((s[2] - s[0]) * ux + (s[3] - s[1]) * uz) / L) > 0.85 && dSeg(x, z, s[0], s[1], s[2], s[3]) < 5) sur++; }); }); if (sur > n * 0.3) return; }
+  for (const r of rampes) { let gene = false; parcours(r.p, 6, 1, (x, z) => { if (trajetPres(x, z, 9)) gene = true; }); if (gene) return; } // le remblai tomberait sur notre route : on laisse à plat
+  for (const l of vus) { l.haut = true; l.rampes = rampes.filter((r) => r.l === l); }
+}
+const BETON = [150, 147, 140], TALUS = [92, 106, 66], CHAUSSEE = [66, 66, 69];
+function face(B, a, b, c, d, nx, ny, nz, teinte) { const i = B.n; for (const q of [a, b, c, d]) B.s(q[0], q[1], q[2], nx, ny, nz, 0, 0, MUR.uni, 0, teinte); const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2]; if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz > 0) B.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); else B.idx.push(i, i + 2, i + 1, i, i + 3, i + 2); }
+// Suite de points avec, à chacun, la direction moyenne de la ligne : les morceaux se rejoignent sans fente
+function reperes(p) { const o = [], n = p.length / 2; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1) * 2, b = Math.min(n - 1, i + 1) * 2, dx = p[b] - p[a], dz = p[b + 1] - p[a + 1], L = Math.hypot(dx, dz) || 1; o.push([p[i * 2], p[i * 2 + 1], -dz / L, dx / L]); } return o; }
+function pont(T, l, ici, B) {
+  const R = reperes(decoupe(l.p, 8)), w = Math.max(1.3, l.w) + 0.35, H = TABLIER, bas = H - EPAIS, haut = H + 0.75; let pile = -5, s = 0;
+  for (let i = 1; i < R.length; i++) {
+    const [ax, az, anx, anz] = R[i - 1], [bx, bz, bnx, bnz] = R[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / (L || 1), uz = (bz - az) / (L || 1); s += L; if (!ici((ax + bx) / 2, (az + bz) / 2)) continue;
+    const P = (k, y, o) => k ? [bx + bnx * o, y, bz + bnz * o] : [ax + anx * o, y, az + anz * o];
+    face(B, P(0, H, -w), P(1, H, -w), P(1, H, w), P(0, H, w), 0, 1, 0, CHAUSSEE); face(B, P(0, bas, -w), P(1, bas, -w), P(1, bas, w), P(0, bas, w), 0, -1, 0, BETON);
+    for (const c of [-1, 1]) { const o = w * c, e = (w + 0.2) * c, nx = -uz * c, nz = ux * c; face(B, P(0, bas, e), P(1, bas, e), P(1, haut, e), P(0, haut, e), nx, 0, nz, BETON); face(B, P(0, H, o), P(1, H, o), P(1, haut, o), P(0, haut, o), -nx, 0, -nz, BETON); face(B, P(0, haut, o), P(1, haut, o), P(1, haut, e), P(0, haut, e), 0, 1, 0, BETON); face(B, P(0, bas, o), P(1, bas, o), P(1, bas, e), P(0, bas, e), 0, -1, 0, BETON); }
+    if (s - pile > 14 && s > 6 && s < l.LT - 6 && !surRoute(T, bx, bz, l, 1.3)) { pile = s; for (const o of w > 4 ? [-w * 0.55, w * 0.55] : [0]) { const x = bx + bnx * o, z = bz + bnz * o; if (!surRoute(T, x, z, l, 1)) boite(B, x, z, 0.42, 0, bas, ux, uz, MUR.uni, 0, BETON); } }
+  }
+  for (const r of l.rampes) {
+    const Q = reperes(decoupe(r.p, 9)), LR = longueur(r.p); let d = 0; const h = (x) => { const t = Math.min(1, x / LR); return H * (1 - t * t * (3 - 2 * t)); };
+    for (let i = 1; i < Q.length; i++) {
+      const [ax, az, anx, anz] = Q[i - 1], [bx, bz, bnx, bnz] = Q[i], h0 = h(d), h1 = h((d += Math.hypot(bx - ax, bz - az))), v = Math.max(1.3, r.w) + 0.55, va = d < 12 ? Math.max(v, w) : v; if (!ici((ax + bx) / 2, (az + bz) / 2)) continue;
+      const P = (k, y, o) => k ? [bx + bnx * o, y, bz + bnz * o] : [ax + anx * o, y, az + anz * o];
+      face(B, P(0, h0, -va), P(1, h1, -v), P(1, h1, v), P(0, h0, va), 0, 1, 0, CHAUSSEE);
+      for (const c of [-1, 1]) face(B, P(0, h0, va * c), P(1, h1, v * c), P(1, 0, (v + h1 * 1.5) * c), P(0, 0, (va + h0 * 1.5) * c), anx * c * 0.55, 0.83, anz * c * 0.55, TALUS);
+      if (i === 1) { const nx = (ax - bx) / (Math.hypot(bx - ax, bz - az) || 1), nz = (az - bz) / (Math.hypot(bx - ax, bz - az) || 1), g = va + h0 * 1.5; face(B, P(0, 0, -va), P(0, 0, va), P(0, h0, va), P(0, h0, -va), nx, 0, nz, BETON); for (const c of [-1, 1]) face(B, P(0, 0, va * c), P(0, 0, g * c), P(0, h0, va * c), P(0, h0, va * c), nx, 0, nz, TALUS); }
+    }
+  }
+}
+
 // Une grande route change de nombre de bandes en chemin : un morceau par nombre, s'il dure au moins 70 mètres
 const PAS_VOIES = 14;
 function parVoies(p, separee) {
@@ -236,6 +287,7 @@ function prepare(tx, ty, octets) {
     }
   }
   T.gR = gR; T.nomEn = nomEn;
+  for (const l of T.routes) if (l.pont && !l.haut && !l.tunnel && enjambe(T, l)) leve(T, l);
   // Passages piétons : là où un chemin piéton d'OpenStreetMap traverse une rue
   T.gZ = new Grille(20);
   for (const l of T.routes) if (l.marche && !l.tunnel && !l.pont) for (let i = 2, p = l.p; i < p.length; i += 2) {
@@ -613,7 +665,8 @@ function cellule(T, ci, cj) {
   const R = T.routes.filter((l) => { l.b = l.b || bornes(l.p); return !(l.b[2] < x0 - 9 || l.b[0] > x1 + 9 || l.b[3] < z0 - 9 || l.b[1] > z1 + 9); });
   for (const l of R) if (!l.d) l.d = decoupe(l.p);
   for (const l of R) if (l.eau) ruban(l.d, -l.w, l.w, SOL.eau, ici, fond, true);
-  const auto = R.filter((l) => !l.eau && !l.rail && !l.tunnel);
+  const auto = R.filter((l) => !l.eau && !l.rail && !l.tunnel && !l.haut);
+  for (const l of T.routes) if (l.haut) pont(T, l, ici, B);
   for (const l of auto) if (l.tr) { if (!l.tg) bordsTrottoir(T, l); ruban(l.e, l.tg, l.td, dense ? SOL.dalle : SOL.trottoir, ici, bas, l.w + 1.4); }
   for (const l of auto) if (l.tr && dense) ruban(l.d, -l.w - l.pg - 1.5, l.w + l.pd + 1.5, SOL.trottoir, ici, bas, l.w + 1.2);
   for (const l of auto) if (l.tr) ruban(l.d, -l.w - l.pg - 0.16, l.w + l.pd + 0.16, SOL.bordure, ici, bas, l.w + 0.16);
@@ -621,7 +674,7 @@ function cellule(T, ci, cj) {
   auto.sort((a, b) => (rang[a.cls] ?? 3) - (rang[b.cls] ?? 3));
   for (const l of auto) ruban(l.d, -l.w, l.w, l.non || l.cls === 'track' ? SOL.terre : l.zone ? SOL.paves : l.pieton ? SOL.sentier : SOL.bitume, ici, route, true);
   for (const l of auto) { if (l.avant) biseau(l, l.p, l.avant, ici, route); if (l.apres) biseau(l, retourne(l.p), l.apres, ici, route); }
-  for (const l of R) if (l.rail && !l.tunnel) { if (!l.tram) ruban(l.d, -1.7, 1.7, SOL.gravier, ici, route, false); ruban(l.d, -0.78, -0.68, SOL.metal, ici, traits, false); ruban(l.d, 0.68, 0.78, SOL.metal, ici, traits, false); }
+  for (const l of R) if (l.rail && !l.tunnel && !l.haut) { if (!l.tram) ruban(l.d, -1.7, 1.7, SOL.gravier, ici, route, false); ruban(l.d, -0.78, -0.68, SOL.metal, ici, traits, false); ruban(l.d, 0.68, 0.78, SOL.metal, ici, traits, false); }
   for (const l of auto) {
     if (l.pieton || /service|track/.test(l.cls)) continue;
     const p = l.p, LT = l.LT;
@@ -658,7 +711,7 @@ function cellule(T, ci, cj) {
     for (let o = -r.w + 0.55; o <= r.w - 0.5; o += 1) { const ax = x - uz * o, az = z + ux * o, e = 0.25, m = 1.5; traits.quad(ax - ux * m - uz * -e, az - uz * m + ux * -e, ax + ux * m - uz * -e, az + uz * m + ux * -e, ax + ux * m - uz * e, az + uz * m + ux * e, ax - ux * m - uz * e, az - uz * m + ux * e, SOL.blanc); }
   });
   // Tronçons pour savoir sur quelle rue on roule
-  for (const l of R) { if (l.eau || l.rail || (l.pieton && !l.zone)) continue; const p = l.d; for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2, mz = (p[i + 1] + p[i - 1]) / 2; if (ici(mx, mz)) segs.push(p[i - 2], p[i - 1], p[i], p[i + 1], l.w, l.un ? 1 : 0, T.nomEn(mx, mz), l.tunnel ? 1 : 0, l.dec || 0, l.gau || 0, l.nb || 1); } }
+  for (const l of R) { if (l.eau || l.rail || l.haut || (l.pieton && !l.zone)) continue; const p = l.d; for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2, mz = (p[i + 1] + p[i - 1]) / 2; if (ici(mx, mz)) segs.push(p[i - 2], p[i - 1], p[i], p[i + 1], l.w, l.un ? 1 : 0, T.nomEn(mx, mz), l.tunnel ? 1 : 0, l.dec || 0, l.gau || 0, l.nb || 1); } }
   const poi = T.poi.filter((p) => ici(p.x, p.z) && p.r < 30);
   return { cle: `${T.tx}/${T.ty}/${ci}/${cj}`, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(dx, dz) / 2, bat: B.fini(), fond: fond.fini(), bas: bas.fini(), route: route.fini(), traits: traits.fini(), arbres: new Float32Array(arbres), lampes: new Float32Array(lampes), autos: new Float32Array(autos), segs: new Float32Array(segs), noms: T.noms, poi };
 }
@@ -674,7 +727,7 @@ function campagne(T, l, ici, arbres) {
   });
 }
 // autos : seulement les rues où l'on roule ; on ne se gare pas à moins de cinq mètres d'un carrefour
-function surRoute(T, x, z, sauf, m, autos) { let o = false; T.gR.autour(x, z, 9, (q) => { if (o || q[4] === sauf || q[4].tunnel || q[4].eau || (autos && (q[4].pieton || q[4].cls === 'service' || (q[4].cls === sauf.cls && memeSuite(q, sauf))))) return; if (dSeg(x, z, q[0], q[1], q[2], q[3]) < q[4].w + m) o = true; }); return o; }
+function surRoute(T, x, z, sauf, m, autos) { let o = false; T.gR.autour(x, z, 9, (q) => { if (o || q[4] === sauf || q[4].tunnel || q[4].eau || q[4].haut || (autos && (q[4].pieton || q[4].cls === 'service' || (q[4].cls === sauf.cls && memeSuite(q, sauf))))) return; if (dSeg(x, z, q[0], q[1], q[2], q[3]) < q[4].w + m) o = true; }); return o; }
 // La même rue, coupée en deux morceaux par la carte, ne compte pas comme un carrefour
 function memeSuite(q, l) { const p = l.p, n = p.length, dx = q[2] - q[0], dz = q[3] - q[1], L = Math.hypot(dx, dz) || 1; for (const [i, j] of [[0, 2], [n - 2, n - 4]]) if (Math.min(Math.hypot(q[0] - p[i], q[1] - p[i + 1]), Math.hypot(q[2] - p[i], q[3] - p[i + 1])) < 1) { const ux = p[i] - p[j], uz = p[i + 1] - p[j + 1], M = Math.hypot(ux, uz) || 1; if (Math.abs((dx * ux + dz * uz) / L / M) > 0.93) return true; } return false; }
 // Un marquage de l s'arrête là où passe une autre rue de même niveau, sauf si c'est la même rue qui continue
