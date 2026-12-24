@@ -1067,7 +1067,7 @@ function renderSettings() {
     <div class="group-t">Amis, proches et communauté</div>
     <div class="group">
       <button class="row" id="stAmis"><span class="rl"><b>Mes amis</b><span>${amis.liste.length ? `${amis.liste.length} ami${amis.liste.length > 1 ? 's' : ''}, visibles sur la route` : 'Voir leur voiture sur la route'}</span></span>${icon('chevron', 20)}</button>
-      <button class="row" id="stContacts"><span class="rl"><b>Prévenir au départ et à l'arrivée</b><span>${avertir.actifs.length ? esc(avertir.actifs.map((c) => c.name).join(', ')) : avertir.pret ? 'Personne pour le moment' : 'En préparation'}</span></span>${icon('chevron', 20)}</button>
+      <button class="row" id="stContacts"><span class="rl"><b>Prévenir au départ et à l'arrivée</b><span>${avertir.actifs.length ? esc(avertir.actifs.map((c) => c.name).join(', ')) : avertir.pret ? 'Personne pour le moment' : ESSAI ? 'Pas pendant l\'essai' : 'En préparation'}</span></span>${icon('chevron', 20)}</button>
       ${sw('stReports', store.get('reportsEnabled'), 'Signalements', 'Police, accidents, dangers signalés par les conducteurs')}
       ${sw('stRadars', store.get('radarsEnabled'), 'Alertes radars', 'Bip, voix et compte à rebours avant chaque radar fixe')}
       ${sw('stRadarZone', store.get('radarZone'), 'Mode zones de danger', 'Obligatoire en France : pas de position exacte des radars')}

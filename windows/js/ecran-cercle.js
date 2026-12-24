@@ -2,6 +2,7 @@
 import { $, $$, esc, toast, openSheet, closeSheet, copy, seg, sw, bindSeg, avatar } from './ui.js';
 import { icon } from './icons.js';
 import { store } from './store.js';
+import { ESSAI } from './plan.js';
 import { amis } from './amis.js';
 import { avertir } from './avertir.js';
 import { fmtDistance, fmtClock } from './geo.js';
@@ -92,11 +93,11 @@ export async function accueilleAmi(texte) {
 // ---------------------------------------------------------------- Prévenir
 function rendPrevenir(el) {
   if (!avertir.pret) {
-    el.innerHTML = `<div class="group" style="padding:16px"><div class="live-head">${icon('bell', 22)}En préparation</div>
-      <p class="note" style="font-size:15px;margin:10px 0 14px">Bientôt, le téléphone de votre proche sonnera tout seul à votre départ, puis à votre arrivée. Le service qui porte ces messages n'est pas encore en place.</p>
+    el.innerHTML = `<div class="group" style="padding:16px"><div class="live-head">${icon('bell', 22)}${ESSAI ? 'Dans l\'application complète' : 'En préparation'}</div>
+      <p class="note" style="font-size:15px;margin:10px 0 14px">${ESSAI ? 'Le téléphone de votre proche sonne tout seul à votre départ, puis à votre arrivée. Cet essai roule tout seul dans Mons : il ne prévient personne.' : 'Bientôt, le téléphone de votre proche sonnera tout seul à votre départ, puis à votre arrivée. Le service qui porte ces messages n\'est pas encore en place.'}</p>${ESSAI ? '</div>' : `
       <p class="note" style="font-size:15px;margin:0 0 14px">En attendant, envoyez le lien du suivi : votre proche voit la voiture avancer et l'heure d'arrivée.</p>
-      <button class="btn primary block" id="avVersSuivi">${icon('share', 20)}Ouvrir le suivi</button></div>`;
-    $('#avVersSuivi', el).onclick = () => $('#ceOng [data-v=suivi]').click();
+      <button class="btn primary block" id="avVersSuivi">${icon('share', 20)}Ouvrir le suivi</button></div>`}`;
+    if (!ESSAI) $('#avVersSuivi', el).onclick = () => $('#ceOng [data-v=suivi]').click();
     return;
   }
   avertir.complete(); const cs = avertir.contacts;

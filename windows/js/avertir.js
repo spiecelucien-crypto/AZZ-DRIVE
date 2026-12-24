@@ -3,6 +3,7 @@
 // La personne prévenue relie son téléphone une fois, avec proche.html. Le relais ne peut pas lire les messages (js/canal.js).
 import './canal.js';
 import { RELAIS_AVIS } from './config.js';
+import { ESSAI } from './plan.js';
 import { store } from './store.js';
 import { appBase } from './share.js';
 import { dist, fmtClock, uid } from './geo.js';
@@ -23,7 +24,7 @@ class Avertir {
   repos() { this.etat = 'repos'; this.vite = 0; this.arretDepuis = 0; }
 
   get contacts() { return store.get('contacts') || []; }
-  get pret() { return !!RELAIS_AVIS; }
+  get pret() { return !!RELAIS_AVIS && !ESSAI; } // l'essai de Mons ne roule pas pour de vrai : rien à annoncer
   get actifs() { return !this.pret ? [] : this.contacts.filter((c) => c.canal && c.auto !== false); }
   nouveau(nom, tel = '') { const c = { id: uid(8), name: nom, phone: tel, canal: 'azz-' + uid(20), auto: true }; store.set('contacts', [...this.contacts, c]); return c; }
   // Les proches enregistrés avec l'ancienne version reçoivent aussi un canal
