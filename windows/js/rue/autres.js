@@ -85,7 +85,7 @@ export class Trafic {
         const u = ch.fin - c.s; but = lim * (c.vis ? 0.88 + 0.09 * c.b : 0.84) * c.allure; if (c.genre === 2) but = Math.min(but, 25);
         const nb = c.vis ? (R.vis.pose(c.s - 70, c.b) || { nb: 9 }).nb : re.libre(u, c.b, 70) < 70 ? c.b : 9; if (c.b > nb - 1) c.b = Math.max(0, nb - 1);
         if (!c.vis) but = Math.min(but, this.virage(re, u), c.s - s < 160 ? this.attend(ch, c, s, v, meme, amis) : 99);
-        for (const o of this.l) if (o !== c && o.sens < 0 && o.vis === c.vis && this.memeBande(c, o)) but = this.suit(but, c.s - o.s - (o.long + c.long) / 2 + 4.2, o.v);
+        for (const o of this.l) if (o !== c && o.sens < 0 && o.vis === c.vis && this.memeBande(c, o)) but = this.suit(but, this.ecart(c, o), o.v);
         if (!c.vis) for (const o of amis) if (o.sens < 0) but = this.suit(but, c.s - o.s, o.v);
       }
       c.pousse = c.vis ? 0 : this.poussee(c, amis);
@@ -113,7 +113,7 @@ export class Trafic {
     for (const o of autour) if (o !== c && o.veut === c.b) { // on laisse entrer celle dont la bande s'arrête
       if (colle && o.s < c.s + 1 && c.s - o.s < 25) but = Math.max(but, o.v + 2.5); else if (!colle && o.s > c.s - 1 && o.s - c.s < 30) but = this.suit(but, Math.max(0.1, o.s - c.s), o.v);
     }
-    let lent = null, frein = 1e9; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = o.s - c.s - (o.long + c.long) / 2 + 4.2; if (e < 45 && o.v < but - 1) lent = o; frein = this.suit(frein, e, o.v); }
+    let lent = null, frein = 1e9; for (const o of autour) if (o !== c && o.s > c.s && this.memeBande(c, o)) { const e = this.ecart(c, o); if (e < 45 && o.v < but - 1) lent = o; frein = this.suit(frein, e, o.v); }
     c.pause = (c.pause || 0) - dt;
     if (c.b > 0) {
       const portee = 70 + c.v * 4, reste = ch.libre(c.s, c.b, portee), voisines = this.genent(c, c.b - 1, autour), pret = Math.abs(c.l - c.b) < 0.5;
@@ -175,6 +175,8 @@ export class Trafic {
     }
     return 99;
   }
+  // Mètres entre deux qui se suivent, comme si toutes avaient la longueur d'une voiture. À l'intérieur d'un virage serré, la distance à vol d'oiseau est la plus courte des deux.
+  ecart(c, o) { let e = (o.s - c.s) * c.sens; if (e > 0 && c.p && o.p) e = Math.min(e, Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z)); return e - (o.long + c.long) / 2 + 4.2; }
   suit(but, ecart, v) { return ecart > 0 ? Math.min(but, Math.max(0, v + (ecart - 7 - 0.8 * v) * 0.4)) : but; } // freine en douceur jusqu'à sept mètres plus 0,8 seconde
   auto(sens, s) { const genre = this.hasard() < 0.16 ? 1 : 0; return { sens, s, v: 9, b: 0, l: 0, vis: false, genre, long: LONG[genre], allure: 0.92 + this.hasard() * 0.16, double: false, teinte: TEINTES_AUTO[genre ? 3 + Math.floor(this.hasard() * 3) : Math.floor(this.hasard() * TEINTES_AUTO.length)], taille: genre ? 1 : 0.95 + this.hasard() * 0.11 }; }
   enFace(R, s, ou, amis) {

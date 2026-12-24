@@ -8,6 +8,7 @@ import { appBase } from './share.js';
 import { dist, bearing, angleDiff } from './geo.js';
 import { b64, deb64, nouveauSecret, hache, hex, cleAES, ferme, ouvre, canal } from './cle.js';
 
+const enc = new TextEncoder(), dec = new TextDecoder();
 const COULEURS = ['#30d158', '#ff9f0a', '#bf5af2', '#64d2ff', '#ff6482', '#ffd60a'];
 const COURBE = { name: 'ECDH', namedCurve: 'P-256' };
 const PRESENT = 75000; // sans nouvelle depuis ce délai, l'ami n'est plus affiché
