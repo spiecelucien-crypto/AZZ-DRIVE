@@ -2,8 +2,10 @@
 // Chacune roule dans une vraie bande de son propre sens, dépasse par la gauche, et deux voitures ne se touchent jamais à l'écran.
 import * as THREE from 'three';
 import { camions } from './objets.js';
+import { adouci } from './chemin.js';
 import { Autos, FOURGON, TEINTES } from './autos.js';
 
+const entre = (l) => { const b = Math.floor(l); return b + adouci(l - b); }; // d'une bande à l'autre, départ et arrivée en douceur
 const RAD = Math.PI / 180, PAS = 2.5, clamp = THREE.MathUtils.clamp;
 const ecartCap = (a, b) => ((b - a + 540) % 360) - 180;
 
@@ -93,15 +95,18 @@ export class Trafic {
       but = Math.max(but, c.pousse); if (c.pousse) for (const o of this.l) if (o !== c && o.sens === c.sens && !o.vis && this.memeBande(c, o)) { const e = (o.s - c.s) * c.sens - (o.long + c.long) / 2 + 4.2; if (e > 0) but = Math.min(but, Math.max(0, o.v + (e - 6.5) * 0.7)); } // même pressée, jamais dans celle de devant
       c.v += clamp(but - c.v, (but < c.v - 4 ? -9 : -5) * dt, (c.pousse ? 5 : 2.4) * dt); c.s += c.sens * c.v * dt;
       if (c.sens > 0 && c.l < 0.7 && c.s > s && notre < 0.5) c.s = Math.max(c.s, s + 9 + v * 0.35); // jamais rattrapée
-      const avant = c.l; c.l += clamp(c.b - c.l, -0.45 * dt, 0.45 * dt);
-      const p = c.vis ? R.vis.pose(c.s, c.l) : c.sens > 0 ? ch.bande(c.s, c.l) : re.bande(ch.fin - c.s, c.l); if (!p) { c.fini = true; continue; }
-      c.p = { x: p.x, z: p.z, cap: Math.atan2(p.ux, -p.uz) / RAD - (dt > 0.001 ? Math.atan(((c.l - avant) / dt) * 3.4 / Math.max(6, c.v)) / RAD : 0) };
+      const avant = entre(c.l); c.l += clamp(c.b - c.l, -0.45 * dt, 0.45 * dt); const l = entre(c.l);
+      const p = c.vis ? R.vis.pose(c.s, l) : c.sens > 0 ? ch.voiture(c.s, l) : re.voiture(ch.fin - c.s, l); if (!p) { c.fini = true; continue; }
+      c.p = { x: p.x, z: p.z, cap: Math.atan2(p.ux, -p.uz) / RAD - (dt > 0.001 ? Math.atan(((l - avant) / dt) * 3.4 / Math.max(6, c.v)) / RAD : 0) };
     }
     this.l = this.l.filter((c) => !c.fini && (c.sens < 0 ? c.s > s - 40 : c.s > s - 70 && c.s < s + 470 && c.s < ch.fin - 4));
     for (const c of this.l) {
       if (c.vis) continue;
-      if (c.sens < 0) for (const o of meme) if (o.p && Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 6.5) ecarte(c.p, o.p);
-      ecarte(c.p, moi, c);
+      const x = c.p.x, z = c.p.z, pres = c.sens < 0 ? meme.filter((o) => o.p && Math.hypot(o.p.x - x, o.p.z - z) < 6.5) : [];
+      for (const o of pres) ecarte(c.p, o.p); ecarte(c.p, moi, c);
+      // Elle glisse vers la place où rien ne la touche au lieu d'y sauter ; si le temps presse, la garantie passe avant la douceur
+      const e = c.e || (c.e = [0, 0]), k = 1 - Math.exp(-dt * 7), dx = c.p.x - x, dz = c.p.z - z; if (Math.hypot(dx - e[0], dz - e[1]) < 0.004) continue;
+      const g = { x: x + e[0] + (dx - e[0]) * k, z: z + e[1] + (dz - e[1]) * k, cap: c.p.cap }, G = coins(g.x, g.z, g.cap); if (![moi, ...pres.map((o) => o.p)].some((o) => touche(coins(o.x, o.z, o.cap), G))) c.p = g; e[0] = c.p.x - x; e[1] = c.p.z - z;
     }
     this.dessine(nuit, oeil);
   }

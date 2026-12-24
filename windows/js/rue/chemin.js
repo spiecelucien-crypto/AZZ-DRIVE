@@ -1,7 +1,7 @@
 // Ligne réellement suivie sur la chaussée : la bande de droite, puis celle de gauche à l'approche d'un virage à gauche.
 // Le trajet passe par l'axe des rues ; ici on le décale dans la bonne bande et on arrondit les virages.
 const PAS = 2.5, TROU = -99; // mètres entre deux points ; place encore inconnue
-const adouci = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
+export const adouci = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 
 export class Chemin {
   // P : points du trajet en mètres, cum : distances cumulées, gauches : distances des virages à gauche, ou : (x, z, cap, distance) -> tronçon de rue
@@ -59,6 +59,11 @@ export class Chemin {
   bande(s, b) {
     const p = this.pose(s), u = Math.max(0, Math.min(this.n - 1.001, s / PAS)), k = Math.floor(u), q = Math.min(1, b), a = q * this.versBande(k, Math.max(1, b)), c = q * this.versBande(k + 1, Math.max(1, b)), g = a + (c - a) * (u - k), e = (c - a) / PAS, x = p.ux + p.uz * e, z = p.uz - p.ux * e, L = Math.hypot(x, z);
     return { x: p.x + p.uz * g, z: p.z - p.ux * g, ux: x / L, uz: z / L };
+  }
+  // Une voiture entière à s mètres du départ, dans la bande b : ses deux essieux sont sur la ligne, elle pivote donc comme une vraie, sans à-coup
+  voiture(s, b = 0, demi = 1.35) {
+    const f = (u) => (b ? this.bande(u, b) : this.pose(u)), p = f(s - demi), q = f(s + demi), L = Math.hypot(q.x - p.x, q.z - p.z), w = adouci((L / demi - 0.5) / 0.9), m = w < 1 ? f(s) : p; // dans une épingle, les deux essieux se rejoignent : on garde alors la direction de la route
+    const x = ((q.x - p.x) / (L || 1)) * w + m.ux * (1 - w), z = ((q.z - p.z) / (L || 1)) * w + m.uz * (1 - w), n = Math.hypot(x, z) || 1; return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, ux: x / n, uz: z / n };
   }
   // Position et cap à s mètres du départ
   pose(s) {

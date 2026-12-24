@@ -50,17 +50,15 @@ export class Simulator {
     if (!r) return;
     const idx = pointAlong(r.coords, r.cum, this.along).idx;
     let target = (this.getLimit(idx) || 50) / 3.6 * 0.95;
-    // ralentir avant un virage
-    const h1 = headingAhead(r.coords, r.cum, this.along, 5);
-    for (const ahead of [25, 50, 90]) {
-      const h2 = headingAhead(r.coords, r.cum, this.along + ahead, 5);
-      const turn = Math.abs(angleDiff(h1, h2));
-      if (turn > 50) target = Math.min(target, clamp(4 + ahead * 0.18, 5, 14));
-      else if (turn > 25) target = Math.min(target, clamp(8 + ahead * 0.2, 9, 20));
+    // Chaque virage a sa vitesse, celle où l'on ne sent que 3 m/s² sur le côté ; on lève le pied assez tôt pour l'atteindre en freinant doucement (1,6 m/s²)
+    for (let d = -6; d <= 150; d += 6) {
+      const s = this.along + d; if (s < 0 || s > r.length - 12) continue;
+      const turn = Math.abs(angleDiff(headingAhead(r.coords, r.cum, s, 6), headingAhead(r.coords, r.cum, s + 10, 6)));
+      if (turn > 9) target = Math.min(target, Math.sqrt(Math.max(8, 1800 / turn) + 3.2 * Math.max(0, d)));
     }
     const remaining = r.length - this.along;
-    if (remaining < 60) target = Math.min(target, Math.max(2, remaining / 6));
-    const acc = target > this.speed ? 2.2 : -3.5;
+    target = Math.min(target, Math.max(1.5, Math.sqrt(2.4 * remaining)));
+    const acc = target > this.speed ? 1.9 : -3.2;
     this.speed = clamp(this.speed + acc * dt, Math.min(this.speed, target), Math.max(this.speed, target));
     this.speed = Math.max(0, this.speed);
     this.along = Math.min(r.length, this.along + this.speed * dt);

@@ -7,9 +7,10 @@ import { matiereMur, matiereSol, TAILLES, SOL_M, SOL_T } from './nuances.js';
 import { Arbres } from './arbres.js';
 import { lampadaires, poste, chevrons, panneauVitesse, panneauDirection } from './objets.js';
 import { Ciel, soleil, ambiance } from './ciel.js';
-import { Chemin } from './chemin.js';
+import { Chemin, adouci } from './chemin.js';
 import { construitTunnel } from './tunnel.js';
 import { EnVis } from './vis.js';
+import { Ressort } from '../mouvement.js';
 import { Autos, FOURGON, TEINTES } from './autos.js';
 import { Trafic, surTrajet, ecarte, passage } from './autres.js';
 
@@ -22,7 +23,7 @@ export class Rue {
   constructor(hote, { source = null, tilejson = null, webgl = {} } = {}) {
     this.hote = hote; this.source = source; this.tilejson = tilejson;
     this.vue = 'derriere'; this.lumiere = 'auto'; this.cellules = new Map(); this.file = []; this.amis = new Map(); this.reperes = new Map(); this.ecoute = {};
-    this.decal = 0; this.decalVoulu = 0; this.rueActuelle = ''; this.complet = false; this.qualite = 2;
+    this.resEcart = new Ressort(4.2); this.resCam = new Ressort(4.6); this.decal = 0; this.decalVoulu = 0; this.rueActuelle = ''; this.complet = false; this.qualite = 2;
     const tactile = matchMedia('(pointer: coarse)').matches;
     const r = (this.rendu = new THREE.WebGLRenderer({ antialias: !tactile || devicePixelRatio < 2.5, powerPreference: 'high-performance', ...webgl }));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
@@ -237,13 +238,13 @@ export class Rue {
     this.decal += (this.decalVoulu - this.decal) * (1 - Math.exp(-dt * 2.4));
     let cap = e.cap, x = x0 + Math.cos(cap * RAD) * this.decal, z = z0 + Math.sin(cap * RAD) * this.decal, taux = e.taux || 0;
     if (this.tr && e.along != null) { // sur un trajet : la voiture suit la ligne de sa bande, virages compris
-      const p = this.prepareChemin().pose(e.along); if (Math.hypot(p.x - x0, p.z - z0) < 14) { x = p.x; z = p.z; cap = (Math.atan2(p.ux, -p.uz) / RAD + 360) % 360; if (this.ch != null && dt > 0) taux = this.tauxL = (this.tauxL || 0) + ((angle(this.ch, cap) * RAD) / dt - (this.tauxL || 0)) * Math.min(1, dt * 8); this.ch = cap; }
+      const p = this.prepareChemin().voiture(e.along); if (Math.hypot(p.x - x0, p.z - z0) < 14) { x = p.x; z = p.z; cap = (Math.atan2(p.ux, -p.uz) / RAD + 360) % 360; if (this.ch != null && dt > 0) taux = this.tauxL = (this.tauxL || 0) + ((angle(this.ch, cap) * RAD) / dt - (this.tauxL || 0)) * Math.min(1, dt * 8); this.ch = cap; }
       // Place dans la rue apprise en route : on glisse vers elle au lieu de sauter
       const c = Math.cos(cap * RAD), q = Math.sin(cap * RAD); if (this.placeAvant && dt < 0.09) { const lat = (this.placeAvant[0] - x) * c + (this.placeAvant[1] - z) * q, reste = Math.abs(lat) < 9 ? lat * Math.exp(-dt * 5) : 0; x += c * reste; z += q * reste; }
       this.placeAvant = [x, z];
     } else this.placeAvant = null;
     { // nous dépassons un ami : notre voiture se décale à gauche, passe à côté de lui et se rabat
-      const g = this.ecartMoi || 0, d = clamp((this.ecartVoulu || 0) - g, -3.2 * dt, 3.2 * dt), c = cap * RAD; this.ecartMoi = g + d; x -= Math.cos(c) * this.ecartMoi; z -= Math.sin(c) * this.ecartMoi; if (dt > 0.001) cap -= Math.atan(d / dt / Math.max(7, e.vitesse)) / RAD;
+      const g = this.ecartMoi || 0, d = this.resEcart.vers(g, this.ecartVoulu || 0, dt) - g, c = cap * RAD; this.ecartMoi = g + d; x -= Math.cos(c) * this.ecartMoi; z -= Math.sin(c) * this.ecartMoi; if (dt > 0.001) cap -= Math.atan(d / dt / Math.max(7, e.vitesse)) / RAD;
     }
     const a = cap * RAD, dx = Math.sin(a), dz = -Math.cos(a), rx = Math.cos(a), rz = Math.sin(a);
     this.moi.position.set(x, 0, z); this.moi.rotation.y = -a;
@@ -252,7 +253,8 @@ export class Rue {
 
     // Caméra
     const v = e.vitesse, vs = clamp(v / 30, 0, 1), por = this.L < this.H, C = this.cam;
-    let f = por ? 78 : 58; this.capCam = this.capCam == null || Math.abs(angle(this.capCam, cap)) > 120 ? cap : this.capCam + angle(this.capCam, cap) * (1 - Math.exp(-dt * 3.4));
+    let f = por ? 78 : 58; let vise = cap; if (this.placeAvant) { const q = this.chemin.pose(e.along + 2 + v * 0.75); vise = cap + clamp(angle(cap, Math.atan2(q.ux, -q.uz) / RAD), -40, 40) * 0.55; } // le regard entre dans le virage un peu avant la voiture
+    if (this.capCam == null || Math.abs(angle(this.capCam, cap)) > 120) { this.capCam = cap; this.resCam.v = 0; } else this.capCam = this.resCam.angle(this.capCam, vise, dt);
     if (this.vue === 'conducteur') {
       const oy = 1.22; C.position.set(x + dx * 0.15 - rx * 0.36, oy + Math.sin(t * 9) * 0.0035 * vs, z + dz * 0.15 - rz * 0.36);
       const reg = this.capCam + clamp(angle(this.capCam, cap), -25, 25) * 0.9; C.rotation.set(0, 0, 0); C.lookAt(C.position.x + Math.sin(reg * RAD) * 10, oy - (por ? 0.15 : 0.35), C.position.z - Math.cos(reg * RAD) * 10); f += 2 + vs * 6;
@@ -316,7 +318,7 @@ export class Rue {
       if (t && (t.sens > 0 || ch.croise(Math.round(t.s / 2.5)))) { // sur notre trajet : la courbe exacte de sa bande, dans son sens
         const voie = t.sens > 0 ? ch : this.retour; let s = t.sens > 0 ? t.s : ch.fin - t.s; const suite = q.sens === t.sens && q.d != null ? q.d + (a.vitesse || 0) * dt : 0; if (suite && Math.abs(s - suite) < 60) s = suite + (s - suite) * k;
         q.d = q.vu = s; q.sens = mode = t.sens; let o;
-        if (mode > 0) { const m = passage((q.pa = q.pa || {}), s - along, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), j = Math.round(along / 2.5), l = ch.nb[j] > 1 ? ch.largeur(j) : 2.9; q.vu = along + m.da; o = ch.pose(q.vu); o.x += o.uz * m.g * l; o.z -= o.ux * m.g * l; notre = Math.max(notre, m.n * l); } else o = voie.pose(s);
+        if (mode > 0) { const m = passage((q.pa = q.pa || {}), s - along, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), j = Math.round(along / 2.5), l = ch.nb[j] > 1 ? ch.largeur(j) : 2.9; q.vu = along + m.da; o = ch.voiture(q.vu); const g = adouci(m.g); o.x += o.uz * g * l; o.z -= o.ux * g * l; notre = Math.max(notre, adouci(m.n) * l); } else o = voie.voiture(s);
         p = { x: o.x, z: o.z, cap: Math.atan2(o.ux, -o.uz) / RAD };
       } else { // ailleurs : la bande de droite de la rue où elle roule ; à l'arrêt loin d'une rue, elle reste où elle est
         q.sens = 0; mode = 0; const s = this.segProche(ax, az, a.vitesse > 1 ? 13 : 5, a.cap); let cap = a.cap || 0;
@@ -326,7 +328,7 @@ export class Rue {
       if (mode) q.l = null;
       else { // sans trajet commun, dans la même rue et le même sens : on dépasse aussi à côté
         const c = moi.cap * RAD, f = (p.x - x) * Math.sin(c) - (p.z - z) * Math.cos(c), l = (p.x - x) * Math.cos(c) + (p.z - z) * Math.sin(c) - (this.ecartMoi || 0);
-        if (Math.abs(angle(moi.cap, p.cap)) < 30 && Math.abs(l) < 4 && Math.abs(f) < 60) { const m = passage((q.pa = q.pa || {}), f, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), g = (p.cap || 0) * RAD; p.x += Math.sin(c) * (m.da - f) - Math.cos(g) * m.g * 2.9; p.z -= Math.cos(c) * (m.da - f) + Math.sin(g) * m.g * 2.9; notre = Math.max(notre, m.n * 2.9); }
+        if (Math.abs(angle(moi.cap, p.cap)) < 30 && Math.abs(l) < 4 && Math.abs(f) < 60) { const m = passage((q.pa = q.pa || {}), f, (a.vitesse || 0) - moi.v, moi.v < 1.5 && !(a.vitesse > 3), dt), g = (p.cap || 0) * RAD, y = adouci(m.g) * 2.9; p.x += Math.sin(c) * (m.da - f) - Math.cos(g) * y; p.z -= Math.cos(c) * (m.da - f) + Math.sin(g) * y; notre = Math.max(notre, adouci(m.n) * 2.9); }
       }
       // Passage d'une façon de la placer à l'autre : elle glisse, elle ne saute pas
       if (avant && q.mode !== mode) { const e = [avant[0] - p.x, avant[1] - p.z]; q.e = Math.hypot(...e) < 25 ? e : null; } q.mode = mode;

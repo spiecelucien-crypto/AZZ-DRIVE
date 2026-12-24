@@ -15,7 +15,8 @@ export class EnVis {
   // Après un demi-tour, notre trajet emprunte lui-même cette chaussée : elle n'est pas en face
   repris(k, r) { for (let i = 12; i < 480; i += 2) for (const q of [k - i, k + i]) if (q >= 0 && q < this.ch.n) { const b = this.ch.base(q); if (Math.abs(b[0] - r.x) < 6 && Math.abs(b[1] - r.z) < 6) return true; } return false; }
   // Voiture d'en face à la hauteur s de notre trajet, dans sa bande b ; null s'il n'y a pas d'autre chaussée ici
-  pose(s, b) {
+  pose(s, b) { const p = this.brut(s - 4, b), q = this.brut(s + 4, b); if (!p || !q) return this.brut(s, b); const x = q.x - p.x, z = q.z - p.z, L = Math.hypot(x, z) || 1; return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, ux: p.ux * x + p.uz * z > 0 ? x / L : -x / L, uz: p.ux * x + p.uz * z > 0 ? z / L : -z / L, nb: Math.min(p.nb, q.nb) }; }
+  brut(s, b) {
     const u = s / PAS, j = Math.floor(u), t = u - j, A = this.repere(j), B = this.repere(j + 1); if (!A || !B || Math.hypot(A.x - B.x, A.z - B.z) > 24) return null;
     let d = 0, n = 0; for (let i = -1; i <= 2; i++) { const r = this.repere(j + i); if (r) { const q = i < 1 ? 1 - Math.abs(i + t) / 2.5 : 1 - Math.abs(i - t) / 2.5; d += (r.dec - Math.min(b, r.nb - 1) * r.lb) * q; n += q; } } d /= n;
     let x = A.ux + (B.ux - A.ux) * t, z = A.uz + (B.uz - A.uz) * t; const L = Math.hypot(x, z) || 1; x /= L; z /= L;

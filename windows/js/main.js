@@ -16,6 +16,7 @@ import { VEHICLES, BRANDS, TYPE_LABEL, vehicleLabel, searchVehicles } from './ve
 import * as G from './geo.js';
 import { Radars, beep, unlockAudio } from './radars.js';
 import { $, $$, esc, toast, openSheet, closeSheet, seg, sw, avatar } from './ui.js';
+import { Allure, Ressort } from './mouvement.js';
 import { vue, VUES } from './vue.js';
 import { PLAN, ESSAI, trajetEssai } from './plan.js';
 import { amis } from './amis.js';
@@ -1220,26 +1221,25 @@ function adaptQuality(dt) {
   else if (qEma > 26 || qEma < 15) qAt = now - (qEma < 15 ? 0 : 0);
 }
 
+const allure = new Allure(), tourne = new Ressort(5.5);
 function frame(now) {
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   if (map && S.disp.coord) {
     const st = S.nav && S.nav.state;
     let targetHeading = S.disp.heading;
-    const k = 1 - Math.exp(-dt * 6);
     if (st && st.onRoute && S.screen === 'drive') {
       // Entre deux points GPS (et dans un tunnel, jusqu'à 30 s), la voiture continue le long du trajet à sa vitesse.
       const age = (now - S.fixPerf) / 1000;
       const since = Math.min(S.simulating ? 1.2 : 30, age) * (S.simulating ? S.sim?.multiplier || 1 : 1);
       const v = age > 3 && !S.simulating ? S.speed * Math.max(0.6, 1 - (age - 3) / 60) : S.speed;
       const target = Math.min(S.nav.route.length, st.along + (S.arrived ? 0 : v * since));
-      if (Math.abs(target - S.disp.along) > 120) S.disp.along = target;
-      else if (target < S.disp.along && S.disp.along - target < 12 && S.speed > 0.5) { /* pas de recul visuel dû au bruit */ }
-      else S.disp.along += (target - S.disp.along) * k;
+      if (Math.abs(target - S.disp.along) > 120 || dt > 0.09 && Math.abs(target - S.disp.along) > 30) { S.disp.along = target; allure.saute(v); }
+      else S.disp.along = Math.min(S.nav.route.length, allure.avance(S.disp.along, target, S.arrived ? 0 : v * (S.simulating ? S.sim?.multiplier || 1 : 1), dt));
       S.disp.coord = G.pointAlong(S.nav.route.coords, S.nav.route.cum, S.disp.along).p;
       targetHeading = G.headingAhead(S.nav.route.coords, S.nav.route.cum, S.disp.along, 10);
     } else if (S.pos) {
-      const since = Math.min(1.2, (now - S.fixPerf) / 1000);
+      const since = Math.min(1.5, (now - S.fixPerf) / 1000);
       let tgt = S.pos.coord;
       if (S.speed > 1.5 && S.pos.heading != null) {
         const d = S.speed * since;
@@ -1247,12 +1247,15 @@ function frame(now) {
         tgt = [tgt[0] + (Math.sin(rad) * d) / (111320 * Math.cos((tgt[1] * Math.PI) / 180)), tgt[1] + (Math.cos(rad) * d) / 110540];
       }
       if (G.dist(S.disp.coord, tgt) > 200) S.disp.coord = tgt.slice();
-      else S.disp.coord = [G.lerp(S.disp.coord[0], tgt[0], k), G.lerp(S.disp.coord[1], tgt[1], k)];
+      else { // elle roule à sa vitesse, dans la direction où elle est tournée, et corrige le reste peu à peu
+        const a = (S.disp.heading * Math.PI) / 180, d = S.speed > 0.8 ? S.dispSpeed * dt : 0, c = Math.cos((tgt[1] * Math.PI) / 180), k = 1 - Math.exp(-dt * (S.speed > 0.8 ? 1.6 : 4));
+        const x = S.disp.coord[0] + (Math.sin(a) * d) / (111320 * c), y = S.disp.coord[1] + (Math.cos(a) * d) / 110540; S.disp.coord = [G.lerp(x, tgt[0], k), G.lerp(y, tgt[1], k)];
+      }
       if (S.pos.heading != null && S.speed > 1) targetHeading = S.pos.heading;
       else if (compass.fresh && S.speed <= 1.4) targetHeading = compass.heading;
     }
     const prevH = S.disp.heading;
-    S.disp.heading = G.lerpAngle(S.disp.heading, targetHeading, 1 - Math.exp(-dt * 5));
+    S.disp.heading = tourne.angle(S.disp.heading, targetHeading, dt);
     const turnRate = dt > 0 ? (G.angleDiff(prevH, S.disp.heading) * Math.PI / 180) / dt : 0;
     const anim = { speed: S.speed, turnRate, braking: S.braking };
 
