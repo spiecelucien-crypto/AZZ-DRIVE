@@ -154,16 +154,19 @@ export function searchVehicles(q) {
 // Paramètres de forme : silhouette de base mise à l'échelle des dimensions réelles du modèle.
 const Z_KEYS = ['wheelBase', 'wsBase', 'roofF', 'roofR', 'rgBase', 'nose'];
 const Y_KEYS = ['belt', 'tail'];
+// Une silhouette de base étirée à d'autres dimensions
+export function taille(base, L, W, H) {
+  const kL = L / base.L, kH = H / base.H, p = { ...base, L, W, H };
+  for (const k of Z_KEYS) if (k !== 'nose') p[k] = base[k] * kL;
+  for (const k of [...Y_KEYS, 'nose']) p[k] = base.sill + (base[k] - base.sill) * kH;
+  p.wheelR = base.wheelR * Math.min(1.1, Math.max(0.92, Math.sqrt(kL * kH)));
+  return p;
+}
 export function resolveSpec(models, car) {
   const v = car && car.vid && VEHICLES[car.vid];
   const base = models[(v && v.base) || car?.model] || models.citadine;
   if (!v) return { ...base };
-  const kL = v.L / base.L, kH = v.H / base.H;
-  const p = { ...base, L: v.L, W: v.W, H: v.H };
-  for (const k of Z_KEYS) if (k !== 'nose') p[k] = base[k] * kL;
-  for (const k of Y_KEYS) p[k] = base.sill + (base[k] - base.sill) * kH;
-  p.nose = base.sill + (base.nose - base.sill) * kH;
-  p.wheelR = base.wheelR * Math.min(1.1, Math.max(0.92, Math.sqrt(kL * kH)));
+  const p = taille(base, v.L, v.W, v.H);
   Object.assign(p, {
     front: v.f || 'slim', grille: v.g || 'wide', rear: v.r || 'split', rim: v.rim || null, roofBlack: v.roof === 'black',
     ev: !!v.ev, spoiler: !!v.spoiler, rails: v.rails ?? base.rails, cladding: v.cladding ?? base.cladding,

@@ -5,11 +5,12 @@ import { textureHalo, texturePhares, textureTexte } from './textures.js';
 import { matieres } from './matieres.js';
 import { matiereMur, matiereSol, TAILLES, SOL_M, SOL_T } from './nuances.js';
 import { Arbres } from './arbres.js';
-import { lampadaires, garees, TEINTES_AUTO, poste, chevrons, panneauVitesse, panneauDirection } from './objets.js';
+import { lampadaires, poste, chevrons, panneauVitesse, panneauDirection } from './objets.js';
 import { Ciel, soleil, ambiance } from './ciel.js';
 import { Chemin } from './chemin.js';
 import { construitTunnel } from './tunnel.js';
 import { EnVis } from './vis.js';
+import { Autos, FOURGON, TEINTES } from './autos.js';
 import { Trafic, surTrajet, ecarte, passage } from './autres.js';
 
 const V3 = THREE.Vector3, clamp = THREE.MathUtils.clamp, RAD = Math.PI / 180;
@@ -47,8 +48,8 @@ export class Rue {
     // Mobilier
     this.arbres = new Arbres(S, this.u, this.mat.leger);
     this.nL = 260; [this.mats, this.tetes] = lampadaires(this.nL);
-    this.nV = 160; this.garees = garees(this.nV);
-    for (const m of [this.mats, this.tetes, this.garees]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.tetes; m.receiveShadow = false; S.add(m); }
+    this.nV = 150; this.garees = new Autos(S, this.nV); this.gares = [];
+    for (const m of [this.mats, this.tetes]) { m.count = 0; m.frustumCulled = false; m.castShadow = m !== this.tetes; m.receiveShadow = false; S.add(m); }
     this.halo = textureHalo();
     const flaque = new THREE.PlaneGeometry(1, 1); flaque.rotateX(-Math.PI / 2);
     this.flaques = new THREE.InstancedMesh(flaque, new THREE.MeshBasicMaterial({ map: this.halo, color: 0xffb765, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }), this.nL); this.flaques.frustumCulled = false; this.flaques.renderOrder = -4; this.flaques.count = 0; S.add(this.flaques);
@@ -106,11 +107,10 @@ export class Rue {
     for (let n = 0; n < nl; n++) { const [, a, i] = L[n]; const o = a[i + 2], e = a[i + 3]; Q.setFromEuler(E.set(0, -o, 0)); P.set(a[i], 0, a[i + 1]); M.compose(P, Q, K.setScalar(e)); this.mats.setMatrixAt(n, M); this.tetes.setMatrixAt(n, M); const hx = a[i] + Math.cos(o) * 1.45 * e, hz = a[i + 1] + Math.sin(o) * 1.45 * e; pp.setXYZ(n, hx, 6.4 * e, hz); M.makeScale(15 * e * e, 1, 15 * e * e).setPosition(hx, 0.02, hz); this.flaques.setMatrixAt(n, M); }
     this.lampesPres = L.slice(0, 60).map(([, a, i]) => [a[i] + Math.cos(a[i + 2]) * 1.45 * a[i + 3], 6.4 * a[i + 3], a[i + 1] + Math.sin(a[i + 2]) * 1.45 * a[i + 3], a[i + 3]]);
     this.mats.count = this.tetes.count = this.flaques.count = nl; this.points.geometry.setDrawRange(0, nl); pp.needsUpdate = true;
-    const nv = Math.min(V.length, this.nV);
-    for (let n = 0; n < nv; n++) { const [, a, i] = V[n]; Q.setFromEuler(E.set(0, -a[i + 2] + (a[i + 3] > 0.8 ? Math.PI : 0), 0)); P.set(a[i], 0, a[i + 1]); K.setScalar(0.94 + a[i + 3] * 0.12); M.compose(P, Q, K); this.garees.setMatrixAt(n, M); this.garees.setColorAt(n, TEINTES_AUTO[Math.floor(a[i + 3] * 997) % TEINTES_AUTO.length]); }
-    this.garees.count = nv;
-    for (const m of [this.mats, this.tetes, this.flaques, this.garees]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    this.gares = V.slice(0, this.nV).map(([, a, i]) => { const h = Math.floor(a[i + 3] * 997); return { x: a[i], z: a[i + 1], a: a[i + 2] + (a[i + 3] > 0.8 ? Math.PI : 0), f: h % 11 === 0 ? FOURGON : h % 5, e: 0.97 + (h % 7) * 0.01, t: TEINTES[(h * 7) % TEINTES.length] }; }); this.poseGarees(x, z);
+    for (const m of [this.mats, this.tetes, this.flaques]) m.instanceMatrix.needsUpdate = true;
   }
+  poseGarees(x, z) { this.garX = x; this.garZ = z; const G = this.garees; G.debut(); for (const g of this.gares) G.pose(g.f, g.x, g.z, g.a, g.e, g.t, (g.x - x) ** 2 + (g.z - z) ** 2); G.fin(); }
   segProche(x, z, r = 14, cap = null, sous = 0) { // sous : 1 pour chercher la rue en tunnel sous celle du dessus
     let d = r, best = null;
     for (const c of this.cellules.values()) {
@@ -229,6 +229,7 @@ export class Rue {
     }
     for (let i = 0; i < (this.cellules.size < 6 ? 6 : 1) && this.file.length; i++) this.ajoute(this.file.shift());
     if (this.mobilier && !this.file.length || (this.mobX != null && Math.hypot(x0 - this.mobX, z0 - this.mobZ) > 40)) this.remplit(x0, z0);
+    else if (this.garX != null && Math.hypot(x0 - this.garX, z0 - this.garZ) > 9) this.poseGarees(x0, z0);
     this.arbres.bouge(x0, z0);
 
     // Rue empruntée et place sur la chaussée

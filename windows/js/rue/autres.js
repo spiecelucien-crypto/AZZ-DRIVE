@@ -1,7 +1,8 @@
 // Les autres voitures : amis sur la route et circulation de la simulation.
 // Chacune roule dans une vraie bande de son propre sens, dépasse par la gauche, et deux voitures ne se touchent jamais à l'écran.
 import * as THREE from 'three';
-import { garees, camionnettes, camions, TEINTES_AUTO } from './objets.js';
+import { camions } from './objets.js';
+import { Autos, FOURGON, TEINTES } from './autos.js';
 
 const RAD = Math.PI / 180, PAS = 2.5, clamp = THREE.MathUtils.clamp;
 const ecartCap = (a, b) => ((b - a + 540) % 360) - 180;
@@ -60,18 +61,18 @@ export function passage(m, al, vr, arret, dt) {
 
 // Circulation d'exemple, seulement quand le trajet est simulé : en conduite réelle, l'écran ne montre que de vraies voitures.
 // Bande d'une voiture : 0, celle où nous roulons, puis 1, 2, 3 vers la gauche. vis : elle roule sur l'autre chaussée d'une autoroute.
-const MAX = 34, GENRES = [garees, camionnettes, camions], LONG = [4.2, 5.4, 12.5];
+const MAX = 34, LONG = [4.2, 5.4, 12.5]; // voiture, fourgon, semi-remorque
 const CAMIONS = [0xe9ebec, 0x2d4f86, 0xb8242b, 0xd8dadb, 0x3c6b4c, 0xe2a52c].map((c) => new THREE.Color(c));
 export class Trafic {
   constructor(scene, halo) {
-    this.l = []; this.m = GENRES.map((f) => { const m = f(MAX); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; });
+    this.l = []; this.autos = new Autos(scene, MAX, 70); const m = (this.camions = camions(MAX)); m.count = 0; m.frustumCulled = false; m.castShadow = true; scene.add(m);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 6), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX * 6), 3)); g.setDrawRange(0, 0);
     this.feux = new THREE.Points(g, new THREE.PointsMaterial({ map: halo, vertexColors: true, size: 1.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.feux.frustumCulled = false; scene.add(this.feux);
     this.graine = 7;
   }
   hasard() { this.graine = (this.graine * 16807) % 2147483647; return this.graine / 2147483647; }
-  vide() { this.l.length = 0; for (const m of this.m) m.count = 0; this.feux.geometry.setDrawRange(0, 0); this.pret = false; }
-  voit(v) { for (const m of [...this.m, this.feux]) m.visible = v; }
+  vide() { this.l.length = 0; this.autos.debut(); this.camions.count = 0; this.feux.geometry.setDrawRange(0, 0); this.pret = false; }
+  voit(v) { for (const m of [this.autos, this.camions, this.feux]) m.visible = v; }
 
   // R : la rue ; s : notre distance sur le trajet ; v : notre vitesse ; amis : [{ s, sens, v, l }] ; notre : bande où nous sommes, 0 sauf si nous dépassons
   avance(dt, R, s, v, moi, nuit, amis, notre = 0, oeil = null) {
@@ -178,19 +179,21 @@ export class Trafic {
   // Mètres entre deux qui se suivent, comme si toutes avaient la longueur d'une voiture. À l'intérieur d'un virage serré, la distance à vol d'oiseau est la plus courte des deux.
   ecart(c, o) { let e = (o.s - c.s) * c.sens; if (e > 0 && c.p && o.p) e = Math.min(e, Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z)); return e - (o.long + c.long) / 2 + 4.2; }
   suit(but, ecart, v) { return ecart > 0 ? Math.min(but, Math.max(0, v + (ecart - 7 - 0.8 * v) * 0.4)) : but; } // freine en douceur jusqu'à sept mètres plus 0,8 seconde
-  auto(sens, s) { const genre = this.hasard() < 0.16 ? 1 : 0; return { sens, s, v: 9, b: 0, l: 0, vis: false, genre, long: LONG[genre], allure: 0.92 + this.hasard() * 0.16, double: false, teinte: TEINTES_AUTO[genre ? 3 + Math.floor(this.hasard() * 3) : Math.floor(this.hasard() * TEINTES_AUTO.length)], taille: genre ? 1 : 0.95 + this.hasard() * 0.11 }; }
+  auto(sens, s) { const genre = this.hasard() < 0.16 ? 1 : 0; return { sens, s, v: 9, b: 0, l: 0, vis: false, genre, long: LONG[genre], allure: 0.92 + this.hasard() * 0.16, double: false, forme: genre ? FOURGON : Math.floor(this.hasard() * 3), teinte: TEINTES[genre ? 3 + Math.floor(this.hasard() * 3) : Math.floor(this.hasard() * TEINTES.length)], taille: genre ? 1 : 0.95 + this.hasard() * 0.05 }; }
   enFace(R, s, ou, amis) {
     if (ou > R.chemin.fin - 6 || !R.doubleSens(s, ou)) return;
     if (this.l.some((c) => c.sens < 0 && !c.vis && Math.abs(c.s - ou) < 32) || amis.some((o) => o.sens < 0 && Math.abs(o.s - ou) < 36)) return;
     const c = this.auto(-1, ou), re = R.retour, u = R.chemin.fin - ou; if (re.nb[clamp(Math.round(u / PAS), 0, re.n - 1)] > 1 && re.libre(u, 1, 200) >= 200 && this.hasard() < 0.4) c.b = c.l = 1; this.ajoute(c);
   }
   dessine(nuit, oeil) {
-    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), po = this.feux.geometry.attributes.position, co = this.feux.geometry.attributes.color, N = [0, 0, 0];
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), K = new THREE.Vector3(), po = this.feux.geometry.attributes.position, co = this.feux.geometry.attributes.color, T = this.camions; let nt = 0; this.autos.debut(); this.autos.feux(nuit);
     const vues = oeil ? this.l.filter((c) => Math.hypot(c.p.x - oeil.x, c.p.z - oeil.z) > 3.2) : this.l; // jamais une carrosserie collée à la caméra
     vues.forEach((c, i) => {
-      const a = c.p.cap * RAD, fx = Math.sin(a), fz = -Math.cos(a), m = this.m[c.genre], n = N[c.genre]++; Q.setFromEuler(E.set(0, -a, 0)); P.set(c.p.x, 0, c.p.z); K.setScalar(c.taille); M.compose(P, Q, K); m.setMatrixAt(n, M); m.setColorAt(n, c.teinte);
+      const a = c.p.cap * RAD, fx = Math.sin(a), fz = -Math.cos(a);
+      if (c.genre < 2) this.autos.pose(c.forme, c.p.x, c.p.z, a, c.taille, c.teinte, oeil ? (c.p.x - oeil.x) ** 2 + (c.p.z - oeil.z) ** 2 : 0);
+      else { Q.setFromEuler(E.set(0, -a, 0)); M.compose(P.set(c.p.x, 0, c.p.z), Q, K.setScalar(1)); T.setMatrixAt(nt, M); T.setColorAt(nt++, c.teinte); }
       const av = (c.long / 2 + 0.1) * (c.sens < 0 ? 1 : -1); for (const [j, d] of [[0, -0.62], [1, 0.62]]) { po.setXYZ(i * 2 + j, c.p.x + fx * av - fz * d, 0.68, c.p.z + fz * av + fx * d); if (c.sens < 0) co.setXYZ(i * 2 + j, 1, 0.93, 0.8); else co.setXYZ(i * 2 + j, 0.75, 0.05, 0.03); }
     });
-    this.m.forEach((m, g) => { m.count = N[g]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }); po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, vues.length * 2); this.feux.material.opacity = nuit * 0.95;
+    this.autos.fin(); T.count = nt; T.instanceMatrix.needsUpdate = true; if (T.instanceColor) T.instanceColor.needsUpdate = true; po.needsUpdate = co.needsUpdate = true; this.feux.geometry.setDrawRange(0, vues.length * 2); this.feux.material.opacity = nuit * 0.95;
   }
 }
