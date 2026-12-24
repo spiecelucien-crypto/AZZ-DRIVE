@@ -9,7 +9,10 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta property="og:title" content="Être prévenu du départ et de l'arrivée · AZZ DRIVE">
-<meta property="og:description" content="Une notification au départ, une à l'arrivée. Deux minutes à installer, une seule fois.">
+<meta property="og:description" content="Une notification au départ, une à l'arrivée. Sans compte.">
+<link rel="manifest" href="proche.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AZZ Proche">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="stylesheet" href="css/app.css">
@@ -26,7 +29,7 @@
   .pas p b { font-size: inherit; color: var(--text); }
   .pas .btn, .pas .code { grid-column: 2; text-decoration: none; }
   .pas .code { font-size: 15px; margin-bottom: 8px; }
-  .autres { display: flex; gap: 8px; margin: 0 0 18px; }
+  .pas .field { grid-column: 2; margin-bottom: 8px; }
   .msg { padding: 14px 16px; }
   .msg + .msg { border-top: 1px solid var(--line); }
   .msg b { display: block; font-size: 16px; }

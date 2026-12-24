@@ -1,0 +1,7 @@
+{
+  "name": "azz-relais",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test essais/relais.test.mjs" },
+  "devDependencies": { "http_ece": "^1.2.0", "miniflare": "^5.20261217.1" }
+}

@@ -907,7 +907,7 @@ amis.sur((e) => {
   if (e.type === 'croise') { showBanner('ami', `Vous venez de croiser ${e.nom}`, 7000); Voice.say(`Vous venez de croiser ${e.nom}`, { cle: 'croise' }); }
   if (e.type === 'positions' || e.type === 'liste') renderTripCard();
 });
-avertir.sur((e) => { if (e.ok.length) toast(`${e.type === 'depart' ? 'Départ annoncé' : 'Arrivée annoncée'} à ${e.ok.join(', ')}`, 3500); else if (e.attente.length) toast('Pas de réseau : l\'avis partira dès que possible', 4000); });
+avertir.sur((e) => { if (e.ok.length) toast(`${e.type === 'depart' ? 'Départ annoncé' : 'Arrivée annoncée'} à ${e.ok.join(', ')}`, 3500); else if (e.attente.length) toast('Pas de réseau : l\'avis partira dès que possible', 4000); else if (e.absents.length) toast(`${e.absents.join(', ')} : téléphone pas encore relié, personne n'est prévenu`, 4500); });
 
 // ---------------------------------------------------------------- Signalements
 function openReport() {
@@ -1077,7 +1077,7 @@ function renderSettings() {
     </div>
     <div class="group-t">À propos</div>
     <div class="group" style="padding:14px">
-      <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Voix enregistrées avec elevenlabs.io · Avis de départ et d'arrivée par ntfy.sh · Temps réel par relais MQTT publics (EMQX, HiveMQ).</p>
+      <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Voix enregistrées avec elevenlabs.io · Temps réel par relais MQTT publics (EMQX, HiveMQ).</p>
       <p class="note">Dans la rue en 3D, l'emplacement, la forme et souvent la hauteur des bâtiments viennent d'OpenStreetMap. Quand la hauteur manque, elle est estimée. Les façades, les arbres et les lampadaires sont dessinés par AZZ DRIVE.</p>
       <p class="note">Vos réglages restent sur cet appareil. Respectez toujours le code de la route : ne manipulez pas le téléphone en conduisant.</p>
     </div>

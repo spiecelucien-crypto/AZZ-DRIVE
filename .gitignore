@@ -11,3 +11,4 @@ Generated/
 # Identifiants locaux (Spotify, Firebase)
 Config/Secrets.xcconfig
 windows/_cartest.html
+relais/node_modules/

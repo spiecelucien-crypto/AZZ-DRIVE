@@ -1,41 +1,81 @@
 // Page de la personne à prévenir : relie son téléphone au canal secret, puis montre les derniers messages.
-import { $, $$, esc, copy } from './ui.js';
+import { $, esc, toast } from './ui.js';
 import { icon } from './icons.js';
 import { fmtClock } from './geo.js';
+import { RELAIS_AVIS } from './config.js';
+import './canal.js';
 
-const m = /^#(azz-[A-Za-z0-9]{12,40})\.([A-Za-z0-9_-]{1,120})$/.exec(location.hash);
+const { empreinte, canaux, garde, oublie, messages, oct } = self.AZZ_CANAL;
 const LOGO = '<div class="logo"><svg viewBox="0 0 34 30" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" style="color:var(--cyan)"><path d="M17 2 3 28l14-7 14 7Z"/></svg>AZZ DRIVE</div>';
-const nom = (() => { try { return new TextDecoder().decode(Uint8Array.from(atob(m[2].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))).slice(0, 24).trim() || 'Votre proche'; } catch { return 'Votre proche'; } })();
 const ua = navigator.userAgent, page = $('#page');
-let tel = /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'iphone' : 'ordinateur';
+const iphone = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installee = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const possible = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+// L'invitation : « azz-<canal>.<prénom> », dans l'adresse. Sur iPhone, seul un cookie passe de Safari à l'écran d'accueil.
+const lis = (t) => {
+  const m = /(azz-[A-Za-z0-9]{12,40})\.([A-Za-z0-9_-]{1,120})\s*$/.exec(t || ''); if (!m) return null;
+  let nom = 'Votre proche'; try { nom = new TextDecoder().decode(oct(m[2])).slice(0, 24).trim() || nom; } catch { /* prénom illisible */ }
+  return { canal: m[1], nom, texte: m[0].trim() };
+};
+const dossier = location.pathname.replace(/[^/]*$/, '');
+const cookie = (v, duree) => { document.cookie = `azz-invite=${v}; path=${dossier}; max-age=${duree}; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`; };
+let invite = lis(location.hash);
+if (invite && iphone && !installee) cookie(invite.texte, 86400);
+if (!invite && installee) { invite = lis((/azz-invite=([^;]+)/.exec(document.cookie) || [])[1]); }
 
 const pas = (n, titre, corps) => `<div class="group pas"><i>${n}</i><b>${titre}</b>${corps}</div>`;
-const ETAPES = {
-  android: (c) => pas(1, 'Installez ntfy', `<p>Une application gratuite de notifications, sans compte. Une seule fois.</p><a class="btn secondary" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">${icon('download', 20)}Ouvrir le Play Store</a>`)
-    + pas(2, 'Reliez ce téléphone', `<p>Revenez ensuite sur cette page et touchez ce bouton. Acceptez les notifications quand le téléphone le demande.</p><a class="btn primary" href="ntfy://ntfy.sh/${c}?display=${encodeURIComponent('AZZ DRIVE · ' + nom)}">${icon('bell', 20)}Me prévenir</a>`),
-  iphone: (c) => pas(1, 'Installez ntfy', `<p>Une application gratuite de notifications, sans compte. Une seule fois.</p><a class="btn secondary" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">${icon('download', 20)}Ouvrir l'App Store</a>`)
-    + pas(2, 'Copiez ce code', `<p>Il est secret : il ne sert qu'à vous et à ${esc(nom)}.</p><div class="code">${c}</div><button class="btn primary" id="prCopie">${icon('copy', 20)}Copier le code</button>`)
-    + pas(3, 'Collez-le dans ntfy', '<p>Ouvrez ntfy, touchez <b>+</b> en haut à droite, collez le code dans <b>Topic name</b>, puis touchez <b>Subscribe</b>. Acceptez les notifications.</p>'),
-  ordinateur: (c) => pas(1, 'Ouvrez votre canal', `<p>Sur la page qui s'ouvre, acceptez l'abonnement et les notifications. Elles arrivent quand le navigateur est ouvert ; un téléphone est plus sûr.</p><a class="btn primary" href="https://ntfy.sh/${c}" target="_blank" rel="noopener">${icon('bell', 20)}Me prévenir ici</a>`),
-};
+const relais = (methode, id, corps) => fetch(`${RELAIS_AVIS}/c/${id}`, { method: methode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+const plat = (s) => { const j = s.toJSON(); return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }; };
+const enregistre = () => navigator.serviceWorker.register('sw-proche.js', { scope: 'proche' });
 
-function rend() {
-  const c = m[1], fin = tel === 'iphone' ? 4 : tel === 'android' ? 3 : 2;
-  page.innerHTML = `${LOGO}<h1>Sachez quand ${esc(nom)} part et quand ${esc(nom)} arrive</h1><p>Votre téléphone sonne deux fois : au départ, puis à l'arrivée. Rien à ouvrir, rien à demander.</p>
-    <div class="autres">${[['iphone', 'iPhone'], ['android', 'Android'], ['ordinateur', 'Ordinateur']].map(([k, l]) => `<button class="chip ${k === tel ? 'on' : ''}" data-tel="${k}" aria-pressed="${k === tel}">${l}</button>`).join('')}</div>
-    ${ETAPES[tel](c)}${pas(fin, 'Vérifiez', `<p>Demandez à ${esc(nom)} de toucher <b>Essayer</b> dans AZZ DRIVE. Votre téléphone doit sonner.</p>`)}
-    <div class="group-t">Derniers messages</div><div class="group" id="prMsg"><div class="msg"><span>Chargement…</span></div></div>
-    <p class="note">Pour arrêter, désabonnez-vous dans ntfy. Ne transmettez pas cette page : elle donne accès aux messages de ${esc(nom)}.</p>`;
-  $$('[data-tel]').forEach((b) => b.onclick = () => { tel = b.dataset.tel; rend(); });
-  const k = $('#prCopie'); if (k) k.onclick = () => copy(c, 'Code copié');
-  messages();
+async function abonne() { // l'abonnement de ce téléphone, créé avec la clé publique du relais
+  const w = await enregistre(); await navigator.serviceWorker.ready;
+  const { cle } = await (await fetch(RELAIS_AVIS + '/cle')).json(), voulue = oct(cle); let s = await w.pushManager.getSubscription();
+  if (s && s.options.applicationServerKey && String(new Uint8Array(s.options.applicationServerKey)) !== String(voulue)) { await s.unsubscribe(); s = null; }
+  return s || w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: voulue });
 }
-async function messages() {
-  const z = $('#prMsg'); if (!z) return;
+async function relie(b) {
+  b.disabled = true;
   try {
-    const r = await fetch(`https://ntfy.sh/${m[1]}/json?poll=1&since=12h`); if (!r.ok) throw new Error('HTTP ' + r.status);
-    const l = (await r.text()).split('\n').filter(Boolean).map((x) => JSON.parse(x)).filter((x) => x.event === 'message').reverse().slice(0, 8);
-    z.innerHTML = l.length ? l.map((x) => `<div class="msg"><b>${esc(x.title || 'AZZ DRIVE')}</b><span>${fmtClock(new Date(x.time * 1000))} · ${esc(x.message || '')}</span>${/^https:\/\//.test(x.click || '') && new URL(x.click).origin === location.origin ? `<br><a href="${esc(x.click)}" style="color:var(--cyan)">Suivre le trajet</a>` : ''}</div>`).join('') : '<div class="msg"><span>Aucun message ces douze dernières heures.</span></div>';
-  } catch { z.innerHTML = '<div class="msg"><span>Messages injoignables pour le moment.</span></div>'; }
+    if (await Notification.requestPermission() !== 'granted') { toast('Notifications refusées. Autorisez-les pour ce site dans les réglages du téléphone, puis réessayez.', 6000); return; }
+    const s = plat(await abonne()), id = await empreinte(invite.canal), r = await relais('PUT', id, s); if (!r.ok) throw new Error('relais ' + r.status);
+    await garde({ id, canal: invite.canal, nom: invite.nom }); cookie('', 0); if (location.hash) history.replaceState(null, '', location.pathname); rend();
+  } catch (e) { console.warn(e); toast('Le lien n\'a pas pu se faire. Vérifiez la connexion, puis réessayez.', 5000); } finally { b.disabled = false; }
 }
-if (m) { rend(); setInterval(messages, 60000); } else page.innerHTML = `${LOGO}<h1>Lien incomplet</h1><p>Demandez à votre proche de renvoyer l'invitation depuis AZZ DRIVE, sans rien enlever à l'adresse.</p>`;
+async function delie(c) {
+  try { const w = await navigator.serviceWorker.getRegistration('proche'), s = w && await w.pushManager.getSubscription(); if (s) await relais('DELETE', c.id, plat(s)); } catch { /* le relais oubliera ce téléphone au prochain envoi */ }
+  await oublie(c.id); if (!(await canaux()).length) { const w = await navigator.serviceWorker.getRegistration('proche'), s = w && await w.pushManager.getSubscription(); if (s) await s.unsubscribe(); } rend();
+}
+
+const COLLER = `<div class="group pas"><i>${icon('share', 18)}</i><b>Collez l'invitation</b><p>Le lien reçu par message, en entier.</p><input class="field" id="prColle" placeholder="https://…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn primary" id="prLis">Continuer</button></div>`;
+async function rend() {
+  const l = possible ? await canaux().catch(() => []) : [], deja = invite && l.some((c) => c.canal === invite.canal), n = invite && esc(invite.nom);
+  let h = LOGO;
+  if (!RELAIS_AVIS) h += '<h1>Bientôt disponible</h1><p>Les notifications de départ et d\'arrivée ne sont pas encore en service.</p>';
+  else if (invite && !deja) {
+    h += `<h1>Sachez quand ${n} part et quand ${n} arrive</h1><p>Votre téléphone sonne deux fois : au départ, puis à l'arrivée. Rien à ouvrir, rien à demander.</p>`;
+    if (iphone && !installee) h += pas(1, 'Ajoutez cette page à l\'écran d\'accueil', '<p>Dans Safari, touchez <b>Partager</b>, puis <b>Sur l\'écran d\'accueil</b>. Un iPhone n\'accepte les notifications d\'un site que de cette façon.</p>') + pas(2, 'Ouvrez la nouvelle icône', '<p>Elle s\'appelle AZZ Proche. Touchez <b>Me prévenir</b>, puis acceptez les notifications.</p>');
+    else if (!possible) h += '<div class="group" style="padding:16px"><b>Ce navigateur ne reçoit pas de notifications</b><p class="note">Ouvrez le lien dans Chrome, Edge, Firefox ou Samsung Internet. Sur iPhone, dans Safari avec iOS 16.4 ou plus récent.</p></div>';
+    else h += `<button class="btn primary block" id="prOui">${icon('bell', 20)}Me prévenir</button><p class="note">Votre téléphone demande une autorisation : acceptez-la. Sans compte, sans application à installer.</p>`;
+  } else if (l.length) h += `<h1>C'est relié</h1><p>Ce téléphone sonnera au départ et à l'arrivée de ${l.map((c) => esc(c.nom)).join(', ')}, même si cette page est fermée.</p>`;
+  else if (installee) h += `<h1>Reliez ce téléphone</h1><p>Il manque le lien envoyé par votre proche.</p>${COLLER}`;
+  else h += '<h1>Lien incomplet</h1><p>Demandez à votre proche de renvoyer l\'invitation depuis AZZ DRIVE, sans rien enlever à l\'adresse.</p>';
+  if (l.length) {
+    const ms = await messages();
+    h += `<div class="group-t">Derniers messages</div><div class="group">${ms.length ? ms.slice(0, 10).map((x) => `<div class="msg"><b>${esc(x.titre)}</b><span>${fmtClock(new Date(x.t))} · ${esc(x.texte)}</span>${suivable(x) ? `<br><a href="${esc(x.lien)}" style="color:var(--cyan)">Suivre le trajet</a>` : ''}</div>`).join('') : `<div class="msg"><span>Aucun message pour le moment. Demandez à ${esc(l[l.length - 1].nom)} de toucher « Essayer » dans AZZ DRIVE : ce téléphone doit sonner.</span></div>`}</div>
+      <div class="group-t">Personnes suivies</div><div class="group">${l.map((c) => `<div class="row"><span class="rl"><b>${esc(c.nom)}</b><span>Départ et arrivée</span></span><button class="chip" data-stop="${c.id}">Arrêter</button></div>`).join('')}</div>`;
+  }
+  page.innerHTML = h;
+  const o = $('#prOui'); if (o) o.onclick = () => relie(o);
+  const k = $('#prLis'); if (k) k.onclick = () => { const x = lis($('#prColle').value); if (!x) { toast('Ce lien n\'est pas une invitation AZZ DRIVE. Copiez-le en entier.', 4500); return; } invite = x; rend(); };
+  document.querySelectorAll('[data-stop]').forEach((b) => { b.onclick = () => { if (!b.dataset.sur) { b.dataset.sur = 1; b.textContent = 'Ne plus être prévenu ?'; return; } b.disabled = true; delie(l.find((c) => c.id === b.dataset.stop)); }; });
+}
+const suivable = (x) => { try { return x.lien && Date.now() - x.t < 6 * 36e5 && new URL(x.lien).origin === location.origin; } catch { return false; } };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', () => rend());
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#prColle')) rend(); });
+addEventListener('hashchange', () => { invite = lis(location.hash) || invite; rend(); });
+await rend();
+// L'abonnement d'un téléphone peut changer : on le redonne au relais à chaque ouverture
+if (RELAIS_AVIS && possible && Notification.permission === 'granted') { const l = await canaux().catch(() => []); if (l.length) try { const s = plat(await abonne()); await Promise.all(l.map((c) => relais('PUT', c.id, s))); } catch { /* hors ligne */ } }

@@ -1,0 +1,10 @@
+{
+  // Relais de notifications d'AZZ DRIVE. Rien de secret ici : la paire de clés est créée par le relais lui-même.
+  "name": "azz-relais",
+  "main": "relais.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "CLES", "class_name": "Cles" }, { "name": "CANAUX", "class_name": "Canal" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cles", "Canal"] }],
+  // Adresses d'aperçu du site, en plus de vitrioweb.be
+  "vars": { "APERCUS": "^https://[0-9a-f]{8}-drop-c0356746-adc\\.relaispose\\.workers\\.dev$" }
+}
