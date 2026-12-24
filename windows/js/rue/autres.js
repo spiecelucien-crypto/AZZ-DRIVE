@@ -74,14 +74,28 @@ export class Trafic {
       if (c.double) but = Math.max(but, v * 1.06 + 0.6); else if (sens > 0) but = Math.max(but, v + 0.4); // celles de devant ne se font jamais rattraper
       // La distance avec la voiture qui précède
       for (const o of this.l) if (o !== c && o.sens === sens && o.double === c.double) but = this.suit(but, (o.s - c.s) * sens, o.v);
+      if (sens < 0 && c.s - s < 160) but = Math.min(but, this.attend(ch, c, s, v, devant, amis));
       for (const o of amis) if (o.sens === sens && !c.double) { but = this.suit(but, (o.s - c.s) * sens, o.v); if ((c.s - o.s) * sens > 0 && (c.s - o.s) * sens < 13) but = Math.max(but, o.v + 1); }
       c.v += clamp(but - c.v, -5 * dt, 2.4 * dt); c.s += sens * c.v * dt;
       if (sens > 0 && !c.double) c.s = Math.max(c.s, s + 9 + v * 0.35);
       c.p = c.double ? this.aGauche(ch, c.s) : { x: p.x, z: p.z, cap: Math.atan2(p.ux, -p.uz) / RAD };
+    }
+    for (const c of this.l) {
+      if (c.sens < 0) for (const o of devant) if (Math.hypot(o.p.x - c.p.x, o.p.z - c.p.z) < 6.5) ecarte(c.p, o.p);
       ecarte(c.p, moi, c);
     }
     this.l = this.l.filter((c) => (c.sens < 0 ? c.s > s - 40 : c.s > s - 45 && c.s < s + 470 && c.s < ch.fin - 4));
     this.dessine(nuit);
+  }
+  // Virage serré : celle d'en face laisse passer avant de s'y engager. Rend la vitesse à ne pas dépasser.
+  attend(ch, c, s, v, devant, amis) {
+    const cap = (x) => { const b = ch.base(clamp(Math.round(x / PAS), 0, ch.n - 1)); return Math.atan2(b[2], -b[3]) / RAD; };
+    for (let d = 7; d <= 28; d += 3) {
+      const ou = c.s - d; if (ou < 8 || Math.abs(ecartCap(cap(ou - 7), cap(ou + 7))) < 38) continue;
+      const vient = (o, vo) => o < ou + 10 && o > ou - 14 - vo * 2.2;
+      return vient(s, v) || devant.some((o) => vient(o.s, o.v)) || amis.some((o) => o.sens > 0 && vient(o.s, o.v)) ? Math.sqrt(8 * Math.max(0, d - 10)) : 99;
+    }
+    return 99;
   }
   suit(but, ecart, v) { return ecart > 0 && ecart < 9 + v * 1.1 ? Math.min(but, Math.max(0, v - (ecart < 9 ? 2 : 0))) : but; }
   auto(sens, s) { return { sens, s, v: 9, allure: 0.92 + this.hasard() * 0.16, double: false, teinte: TEINTES_AUTO[Math.floor(this.hasard() * TEINTES_AUTO.length)], taille: 0.95 + this.hasard() * 0.11 }; }

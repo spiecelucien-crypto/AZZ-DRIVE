@@ -342,7 +342,7 @@ async function startNav(simulate) {
   S.routes = [r];
   mapView.setRoutes([r], r.id);
   S.nav = new NavEngine(r, { onVoice: (t, o) => Voice.say(t, o), onReroute: reroute, onArrive: arrive });
-  S.disp.along = 0;
+  S.disp.along = 0; S.simulating = simulate;
   S.alertedReports.clear();
   vue.trajet(r);
   show('drive');
@@ -351,11 +351,11 @@ async function startNav(simulate) {
   if (!r.limits) completeRoute(r);
   Voice.say(`C'est parti. ${S.nav.firstInstruction()}.`, { priority: true, cle: 'depart' });
   if (simulate) {
-    S.simulating = true; S.posAvant = S.pos && S.pos.real ? S.pos : null; vue.circulation(true);
+    S.posAvant = S.pos && S.pos.real ? S.pos : null; vue.circulation(true);
     S.sim = new Simulator(r, onFix, { multiplier: store.get('simSpeed'), getLimit: (i) => (r.limits ? r.limits[Math.min(i, r.limits.length - 1)] : 0) });
     S.sim.start(); if (S.essai) lanceExemple(r, () => S.disp.along, voieLibre);
   } else {
-    S.simulating = false; vue.circulation(false);
+    vue.circulation(false);
     startGPS(false);
   }
   if (Spotify.state.connected && !Spotify.state.demo) Spotify.startPolling();
@@ -1066,7 +1066,7 @@ function renderSettings() {
     <div class="group-t">Amis, proches et communauté</div>
     <div class="group">
       <button class="row" id="stAmis"><span class="rl"><b>Mes amis</b><span>${amis.liste.length ? `${amis.liste.length} ami${amis.liste.length > 1 ? 's' : ''}, visibles sur la route` : 'Voir leur voiture sur la route'}</span></span>${icon('chevron', 20)}</button>
-      <button class="row" id="stContacts"><span class="rl"><b>Prévenir au départ et à l'arrivée</b><span>${avertir.actifs.length ? esc(avertir.actifs.map((c) => c.name).join(', ')) : 'Personne pour le moment'}</span></span>${icon('chevron', 20)}</button>
+      <button class="row" id="stContacts"><span class="rl"><b>Prévenir au départ et à l'arrivée</b><span>${avertir.actifs.length ? esc(avertir.actifs.map((c) => c.name).join(', ')) : avertir.pret ? 'Personne pour le moment' : 'En préparation'}</span></span>${icon('chevron', 20)}</button>
       ${sw('stReports', store.get('reportsEnabled'), 'Signalements', 'Police, accidents, dangers signalés par les conducteurs')}
       ${sw('stRadars', store.get('radarsEnabled'), 'Alertes radars', 'Bip, voix et compte à rebours avant chaque radar fixe')}
       ${sw('stRadarZone', store.get('radarZone'), 'Mode zones de danger', 'Obligatoire en France : pas de position exacte des radars')}
@@ -1128,7 +1128,7 @@ function onboarding() {
         el.innerHTML = `<div class="onb-card card"><div class="logo">${LOGO.replace('class="logo-mark"', 'style="color:var(--cyan);width:40px;height:34px"')}AZZ DRIVE</div>
           <h1>La route, en 3D.<br>Avec votre voiture.</h1>
           <p>Roulez dans les vraies rues reconstruites en 3D, comme si vous les voyiez à travers le pare-brise.</p>
-          <div class="feat"><div>${icon('car')}Votre voiture en 3D : modèle, couleur, plaque</div><div>${icon('users')}Vos amis visibles sur la route et sur la carte</div><div>${icon('mic')}Douze voix, ou la vôtre</div><div>${icon('bell')}Un proche prévenu au départ et à l'arrivée</div></div>
+          <div class="feat"><div>${icon('car')}Votre voiture en 3D : modèle, couleur, plaque</div><div>${icon('users')}Vos amis visibles sur la route et sur la carte</div><div>${icon('mic')}Douze voix, ou la vôtre</div><div>${icon('share')}Un lien pour qu'un proche suive votre trajet</div></div>
           ${installHTML()}
           <button class="btn primary block" id="oNext">Commencer</button>${dots}</div>`;
       } else if (step === 1) {

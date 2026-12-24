@@ -6,7 +6,8 @@ import { appBase } from './share.js';
 import { dist, fmtClock, uid } from './geo.js';
 
 const FILE = 'azzdrive.avis';
-const SERVEUR = 'https://ntfy.sh/';
+// Depuis le 16 décembre 2026, ntfy.sh refuse les messages envoyés par un site web. Tant que notre propre relais n'est pas en service, rien n'est proposé.
+const SERVEUR = '';
 const lisFile = () => { try { return JSON.parse(localStorage.getItem(FILE) || '[]'); } catch { return []; } };
 const gardeFile = (l) => { try { localStorage.setItem(FILE, JSON.stringify(l)); } catch { /* mémoire pleine */ } };
 const b64txt = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -22,7 +23,8 @@ class Avertir {
   repos() { this.etat = 'repos'; this.vite = 0; this.arretDepuis = 0; }
 
   get contacts() { return store.get('contacts') || []; }
-  get actifs() { return this.contacts.filter((c) => c.canal && c.auto !== false); }
+  get pret() { return !!SERVEUR; }
+  get actifs() { return !this.pret ? [] : this.contacts.filter((c) => c.canal && c.auto !== false); }
   nouveau(nom, tel = '') { const c = { id: uid(8), name: nom, phone: tel, canal: 'azz-' + uid(20), auto: true }; store.set('contacts', [...this.contacts, c]); return c; }
   // Les proches enregistrés avec l'ancienne version reçoivent aussi un canal
   complete() { if (this.contacts.some((c) => !c.canal)) store.set('contacts', this.contacts.map((c) => (c.canal ? c : { id: uid(8), ...c, canal: 'azz-' + uid(20), auto: false }))); }
@@ -43,6 +45,7 @@ class Avertir {
   }
   // Messages restés en attente : ils portent leur heure, on les abandonne après deux heures
   async vide() {
+    if (!this.pret) return;
     const l = lisFile().filter((x) => Date.now() - x.t < 72e5); gardeFile([]);
     const reste = [];
     for (const x of l) { try { const r = await fetch(SERVEUR, { method: 'POST', body: JSON.stringify(x.m) }); if (!r.ok && (r.status >= 500 || r.status === 429)) reste.push(x); } catch { reste.push(x); } }

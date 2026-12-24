@@ -91,6 +91,14 @@ export async function accueilleAmi(texte) {
 
 // ---------------------------------------------------------------- Prévenir
 function rendPrevenir(el) {
+  if (!avertir.pret) {
+    el.innerHTML = `<div class="group" style="padding:16px"><div class="live-head">${icon('bell', 22)}En préparation</div>
+      <p class="note" style="font-size:15px;margin:10px 0 14px">Bientôt, le téléphone de votre proche sonnera tout seul à votre départ, puis à votre arrivée. Le service qui porte ces messages n'est pas encore en place.</p>
+      <p class="note" style="font-size:15px;margin:0 0 14px">En attendant, envoyez le lien du suivi : votre proche voit la voiture avancer et l'heure d'arrivée.</p>
+      <button class="btn primary block" id="avVersSuivi">${icon('share', 20)}Ouvrir le suivi</button></div>`;
+    $('#avVersSuivi', el).onclick = () => $('#ceOng [data-v=suivi]').click();
+    return;
+  }
   avertir.complete(); const cs = avertir.contacts;
   el.innerHTML = `
     <p class="note" style="font-size:15px;margin-top:0">La personne reçoit une notification sur son téléphone quand vous prenez la route, puis quand vous arrivez. Tout part tout seul, sans toucher l'écran.</p>

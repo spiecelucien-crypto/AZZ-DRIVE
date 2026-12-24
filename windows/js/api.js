@@ -30,13 +30,15 @@ function placeLabel(p) {
 }
 
 const trouves = new Map(); // recherches déjà faites pendant cette session
-export async function geocode(q, near, signal) {
+// boite : [ouest, sud, est, nord], pour rester dans un pays
+export async function geocode(q, near, signal, boite) {
   const u = new URL(PHOTON + '/api/');
   u.searchParams.set('q', q);
   u.searchParams.set('limit', '7');
   u.searchParams.set('lang', 'fr');
   if (near) { u.searchParams.set('lat', near[1].toFixed(5)); u.searchParams.set('lon', near[0].toFixed(5)); }
-  const cle = q.toLowerCase() + (near ? near.map((x) => x.toFixed(2)) : ''); if (trouves.has(cle)) return trouves.get(cle);
+  if (boite) u.searchParams.set('bbox', boite.join());
+  const cle = (boite ? 'b:' : '') + q.toLowerCase() + (near ? near.map((x) => x.toFixed(2)) : ''); if (trouves.has(cle)) return trouves.get(cle);
   // Service partagé et gratuit : il refuse parfois une demande, la suivante passe
   for (let essai = 0; ; essai++) {
     try {
@@ -162,25 +164,35 @@ export async function route(from, to, opts = {}) {
 }
 
 // Limitations de vitesse, nombre de bandes et tunnels le long du trajet (OpenStreetMap via Valhalla) : un tableau par segment.
+// Le service refuse plus de 200 km d'un coup : un long trajet est lu par morceaux.
+const MORCEAU = 150000;
 export async function detailsRoute(r) {
   if (!r.shape) return null;
+  const n = Math.max(1, r.coords.length - 1), limits = new Int16Array(n), voies = new Uint8Array(n), tunnels = new Uint8Array(n);
+  let lu = false;
+  for (let a = 0; a < n;) {
+    let b = a + 1; while (b < n && r.cum[b + 1] - r.cum[a] < MORCEAU) b++;
+    try { await detailsMorceau(r, a, b, limits, voies, tunnels); lu = true; } catch (e) { console.warn('détails du trajet', e.message); }
+    a = b;
+  }
+  return lu ? { limits, voies, tunnels } : null;
+}
+
+async function detailsMorceau(r, a, b, limits, voies, tunnels) {
+  const entier = a === 0 && b === r.coords.length - 1;
   const body = {
-    encoded_polyline: r.shape,
+    ...(entier ? { encoded_polyline: r.shape } : { shape: r.coords.slice(a, b + 1).map((c) => ({ lat: c[1], lon: c[0] })) }),
     shape_match: 'walk_or_snap', // le suivi exact échoue sur certains trajets, le serveur recale alors la ligne
     costing: 'auto',
     filters: { attributes: ['edge.speed_limit', 'edge.begin_shape_index', 'edge.end_shape_index', 'edge.lane_count', 'edge.tunnel', 'shape'], action: 'include' },
   };
-  try {
-    const d = await fetchJSON((r.host || VALHALLA[0]) + '/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 15000);
-    const n = Math.max(1, r.coords.length - 1), limits = new Int16Array(n), voies = new Uint8Array(n), tunnels = new Uint8Array(n);
-    // La ligne recalée n'a pas toujours les mêmes points : on se repère à la distance parcourue
-    const cum = d.shape ? cumulative(decodePolyline(d.shape, 6)) : r.cum, k = r.cum[n] / (cum[cum.length - 1] || 1); let i = 0;
-    for (const e of d.edges || []) {
-      const lim = typeof e.speed_limit === 'number' && e.speed_limit > 0 && e.speed_limit < 200 ? e.speed_limit : 0, fin = (cum[Math.min(e.end_shape_index, cum.length - 1)] || 0) * k;
-      for (; i < n && (r.cum[i] + r.cum[i + 1]) / 2 <= fin; i++) { limits[i] = lim; voies[i] = Math.min(8, e.lane_count || 0); tunnels[i] = e.tunnel ? 1 : 0; }
-    }
-    return { limits, voies, tunnels };
-  } catch (e) { console.warn('détails du trajet', e.message); return null; }
+  const d = await fetchJSON((r.host || VALHALLA[0]) + '/trace_attributes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 15000);
+  // La ligne recalée n'a pas toujours les mêmes points : on se repère à la distance parcourue
+  const long = r.cum[b] - r.cum[a], cum = d.shape ? cumulative(decodePolyline(d.shape, 6)) : r.cum.slice(a, b + 1).map((x) => x - r.cum[a]), k = long / (cum[cum.length - 1] || 1); let i = a;
+  for (const e of d.edges || []) {
+    const lim = typeof e.speed_limit === 'number' && e.speed_limit > 0 && e.speed_limit < 200 ? e.speed_limit : 0, fin = r.cum[a] + (cum[Math.min(e.end_shape_index, cum.length - 1)] || 0) * k;
+    for (; i < b && (r.cum[i] + r.cum[i + 1]) / 2 <= fin; i++) { limits[i] = lim; voies[i] = Math.min(8, e.lane_count || 0); tunnels[i] = e.tunnel ? 1 : 0; }
+  }
 }
 
 export function routeSummaryLabel(r) {

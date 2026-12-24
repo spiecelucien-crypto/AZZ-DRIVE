@@ -455,3 +455,9 @@ body:not(.land) .gps-badge { top: auto; bottom: calc(var(--sab) + 96px); }
 .limit.pop { animation: limPop .45s cubic-bezier(.2, .9, .3, 1.4); }
 @keyframes limPop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .radarcard, .limit.pop, .radarcard.over { animation: none; transition: none; } }
+/* Aperçu en largeur : la feuille commence sous le départ et l'arrivée */
+body.wide .pv-sheet { top: calc(var(--sat) + 132px); max-height: calc(100% - var(--sat) - var(--sab) - 148px); }
+body.land:not(.wide) .pv-dest { flex-direction: row; max-width: none; padding: 3px; min-height: 52px; }
+body.land:not(.wide) .pv-dest button { flex: 1; min-height: 44px; }
+body.land:not(.wide) .pv-dest button + button { border-top: 0; border-left: 1px solid var(--line); border-radius: 0 12px 12px 0; }
+body.land:not(.wide) .pv-note { display: none; }
