@@ -1,0 +1,584 @@
+// Construit le décor de la rue hors du fil principal : tuiles OpenStreetMap -> murs, toits, chaussées, arbres.
+// Repère local en mètres : x vers l'est, z vers le sud, y vers le haut. Une tuile z14 est découpée en 6 x 6 cellules.
+import earcut from '../../vendor/earcut.js';
+import { decode } from './tuiles.js';
+import { MUR, SOL, STYLES } from './couches.js';
+
+const Z = 14, N = 2 ** Z, DIV = 6;
+const COUCHES = ['building', 'transportation', 'transportation_name', 'landcover', 'landuse', 'park', 'water', 'waterway', 'poi'];
+let O = null; // { lon, lat, kx, ky }
+let source = null;
+const tuiles = new Map(); // "x/y" -> Promise<tuile préparée>
+let besoin = null, enCours = false;
+const envoyees = new Set();
+let poste = () => {}; // renseigné par branche() : messages vers la page
+
+const lonDe = (x) => (x / N) * 360 - 180;
+const latDe = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / N))) * 180) / Math.PI;
+const txDe = (lon) => ((lon + 180) / 360) * N;
+const tyDe = (lat) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * N;
+
+function hasard(a, b = 0) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+
+// ---------- Grilles de recherche ----------
+class Grille {
+  constructor(pas) { this.pas = pas; this.m = new Map(); }
+  cle(i, j) { return i * 73856093 + j; }
+  ajoute(x0, z0, x1, z1, v) {
+    const p = this.pas;
+    for (let i = Math.floor(x0 / p); i <= Math.floor(x1 / p); i++) for (let j = Math.floor(z0 / p); j <= Math.floor(z1 / p); j++) {
+      const k = this.cle(i, j); const l = this.m.get(k); if (l) l.push(v); else this.m.set(k, [v]);
+    }
+  }
+  autour(x, z, r, f) {
+    const p = this.pas;
+    for (let i = Math.floor((x - r) / p); i <= Math.floor((x + r) / p); i++) for (let j = Math.floor((z - r) / p); j <= Math.floor((z + r) / p); j++) {
+      const l = this.m.get(this.cle(i, j)); if (l) for (const v of l) f(v);
+    }
+  }
+}
+
+function dSeg(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz;
+  let t = L ? ((px - ax) * dx + (pz - az) * dz) / L : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(px - ax - dx * t, pz - az - dz * t);
+}
+function dedans(px, pz, r) {
+  let c = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    if ((r[i + 1] > pz) !== (r[j + 1] > pz) && px < ((r[j] - r[i]) * (pz - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
+  }
+  return c;
+}
+function aire(r) { let s = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) s += (r[j] - r[i]) * (r[j + 1] + r[i + 1]); return s / 2; }
+
+// ---------- Préparation d'une tuile ----------
+async function charge(x, y) {
+  const url = source.replace('{z}', Z).replace('{x}', x).replace('{y}', y);
+  for (let essai = 0; ; essai++) {
+    try {
+      const r = await fetch(url);
+      if (r.status === 404 || r.status === 204) return null;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return new Uint8Array(await r.arrayBuffer());
+    } catch (e) { if (essai >= 2) throw e; await new Promise((f) => setTimeout(f, 600 * (essai + 1))); }
+  }
+}
+
+function tuile(x, y) {
+  const k = `${x}/${y}`;
+  if (!tuiles.has(k)) {
+    if (tuiles.size > 11) tuiles.delete(tuiles.keys().next().value);
+    const p = charge(x, y).then((b) => prepare(x, y, b));
+    p.catch(() => tuiles.delete(k));
+    tuiles.set(k, p);
+  }
+  return tuiles.get(k);
+}
+
+const LARGE = { motorway: 11, trunk: 8.5, primary: 8.6, secondary: 7.6, tertiary: 7, minor: 6.2, service: 3.8, track: 2.6, busway: 4 };
+
+function prepare(tx, ty, octets) {
+  const X0 = (lonDe(tx) - O.lon) * O.kx, X1 = (lonDe(tx + 1) - O.lon) * O.kx;
+  const Z0 = (O.lat - latDe(ty)) * O.ky, Z1 = (O.lat - latDe(ty + 1)) * O.ky;
+  const T = { tx, ty, X0, X1, Z0, Z1, bat: [], routes: [], sols: [], poi: [], parCellule: new Map() };
+  if (!octets) return T;
+  const L = decode(octets, COUCHES);
+  const conv = (r, e) => { const o = new Float64Array(r.length); for (let i = 0; i < r.length; i += 2) { o[i] = X0 + (r[i] / e) * (X1 - X0); o[i + 1] = Z0 + (r[i + 1] / e) * (Z1 - Z0); } return o; };
+  const polys = (f) => { // regroupe anneaux extérieurs et trous
+    const out = [];
+    for (const r of f.g) {
+      if (r.length < 6) continue;
+      let n = r.length; if (r[0] === r[n - 2] && r[1] === r[n - 1]) n -= 2;
+      const c = conv(r.slice(0, n), f.e); const a = aire(c);
+      if (Math.abs(a) < 0.5) continue;
+      if (!out.length || Math.sign(a) === out[0].s) out.push({ s: Math.sign(a), a: Math.abs(a), r: [c] });
+      else out[out.length - 1].r.push(c);
+    }
+    return out;
+  };
+
+  // Bâtiments
+  const gB = new Grille(24), gM = new Grille(16);
+  for (const f of L.building || []) {
+    if (f.p.hide_3d) continue;
+    for (const po of polys(f)) {
+      const r = po.r[0];
+      let cx = 0, cz = 0, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+      for (let i = 0; i < r.length; i += 2) { cx += r[i]; cz += r[i + 1]; x0 = Math.min(x0, r[i]); x1 = Math.max(x1, r[i]); z0 = Math.min(z0, r[i + 1]); z1 = Math.max(z1, r[i + 1]); }
+      cx /= r.length / 2; cz /= r.length / 2;
+      const b = { r, trous: po.r.slice(1), sens: po.s, a: po.a, cx, cz, x0, z0, x1, z1, h: f.p.render_height ?? 5, bas: f.p.render_min_height || 0, couleur: f.p.colour, id: hasard(Math.round(cx * 7), Math.round(cz * 7)) };
+      b.dehors = cx < X0 || cx >= X1 || cz < Z0 || cz >= Z1;
+      T.bat.push(b);
+      gB.ajoute(x0, z0, x1, z1, b);
+      for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) gM.ajoute(Math.min(r[i], r[j]), Math.min(r[i + 1], r[j + 1]), Math.max(r[i], r[j]), Math.max(r[i + 1], r[j + 1]), [r[j], r[j + 1], r[i], r[i + 1]]);
+    }
+  }
+  T.gB = gB;
+  T.libre = (x, z, max = 12) => { let d = max; gM.autour(x, z, max, (e) => { d = Math.min(d, dSeg(x, z, e[0], e[1], e[2], e[3])); }); return d; };
+  T.dansBat = (x, z, sauf) => { let v = null; gB.autour(x, z, 0.1, (b) => { if (b !== sauf && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && dedans(x, z, b.r)) v = b; }); return v; };
+
+  // Noms de rue
+  const noms = new Grille(40);
+  T.noms = [];
+  for (const f of L.transportation_name || []) {
+    const n = f.p['name:latin'] || f.p.name; if (!n) continue;
+    let k = T.noms.indexOf(n); if (k < 0) k = T.noms.push(n) - 1;
+    for (const g of f.g) { const p = conv(g, f.e); for (let i = 2; i < p.length; i += 2) noms.ajoute(Math.min(p[i], p[i - 2]), Math.min(p[i + 1], p[i - 1]), Math.max(p[i], p[i - 2]), Math.max(p[i + 1], p[i - 1]), [p[i - 2], p[i - 1], p[i], p[i + 1], k]); }
+  }
+  const nomEn = (x, z) => { let d = 5, k = -1; noms.autour(x, z, 5, (s) => { const e = dSeg(x, z, s[0], s[1], s[2], s[3]); if (e < d) { d = e; k = s[4]; } }); return k; };
+
+  // Chaussées
+  const gR = new Grille(40);
+  for (const f of L.transportation || []) {
+    if (f.t !== 2) { if (f.t === 3) for (const po of polys(f)) T.sols.push({ po, c: SOL.dalle, o: 1 }); continue; }
+    let cls = f.p.class || 'minor';
+    if (cls === 'street') cls = 'minor';
+    if (/_construction$/.test(cls) || cls === 'ferry' || cls === 'aerialway') continue;
+    const tunnel = f.p.brunnel === 'tunnel';
+    const rail = cls === 'rail' || cls === 'transit' || cls === 'tram';
+    const pieton = cls === 'path' || cls === 'pedestrian';
+    const zone = pieton && (f.p.subclass === 'pedestrian' || cls === 'pedestrian');
+    let w = rail ? 3.2 : pieton ? (zone ? 5 : f.p.subclass === 'steps' ? 1.6 : 1.8) : LARGE[cls] || 6;
+    const un = f.p.oneway === 1 || f.p.oneway === -1 || cls === 'motorway';
+    if (un && (cls === 'primary' || cls === 'secondary' || cls === 'tertiary')) w = 6.4;
+    if (un && cls === 'minor') w = 4.8;
+    if (f.p.ramp) w = 5;
+    for (const g of f.g) {
+      const p = nettoie(conv(g, f.e));
+      if (p.length < 4) continue;
+      const li = { p, cls, w: w / 2, un, rail, pieton, zone, tunnel, pont: f.p.brunnel === 'bridge', non: f.p.surface === 'unpaved' };
+      if (!rail && !tunnel) {
+        const s = []; let urbain = 0, nb = 0;
+        parcours(p, 9, 4, (x, z) => { const d = T.libre(x, z, 14); s.push(d); nb++; if (d < 13) urbain++; });
+        s.sort((a, b) => a - b);
+        const c = s.length ? s[Math.floor(s.length * 0.2)] : 14;
+        li.urbain = nb ? urbain / nb : 0;
+        li.c = c;
+        if (!pieton) li.w = Math.max(1.5, Math.min(li.w, c - 0.75)); else li.w = Math.max(0.8, Math.min(li.w, c));
+        const trot = !pieton && li.urbain > 0.25 && !/motorway|trunk|service|track/.test(cls);
+        li.tr = trot ? Math.max(0.6, c < 6.5 ? c - li.w + 0.4 : 1.9) : 0;
+        // Bande de stationnement, seulement s'il reste la place entre la chaussée et les façades
+        li.park = trot && /minor|tertiary/.test(cls) && c > li.w + 3.4;
+      } else li.urbain = 0;
+      T.routes.push(li);
+      for (let i = 2; i < p.length; i += 2) {
+        const seg = [p[i - 2], p[i - 1], p[i], p[i + 1], li];
+        if (!tunnel || !rail) gR.ajoute(Math.min(p[i], p[i - 2]), Math.min(p[i + 1], p[i - 1]), Math.max(p[i], p[i - 2]), Math.max(p[i + 1], p[i - 1]), seg);
+      }
+    }
+  }
+  T.gR = gR; T.nomEn = nomEn;
+  T.route = (x, z, r, auto) => { let d = r, s = null; gR.autour(x, z, r, (q) => { if (q[4].rail || (auto && (q[4].pieton && !q[4].zone || q[4].cls === 'service' || q[4].tunnel))) return; const e = dSeg(x, z, q[0], q[1], q[2], q[3]); if (e < d) { d = e; s = q; } }); return s && { d, s }; };
+
+  // Sols
+  const sol = (nom, f) => {
+    const c = f.p.class;
+    if (nom === 'water') return [SOL.eau, 3];
+    if (nom === 'landcover') return c === 'farmland' ? [SOL.champ, 1] : c === 'sand' ? [SOL.sable, 1] : c === 'wood' ? [SOL.foret, 1] : c === 'rock' || c === 'ice' ? [SOL.gravier, 1] : [SOL.herbe, 2];
+    if (nom === 'park') return null;
+    if (/residential|suburb|quarter|neighbourhood/.test(c)) return [SOL.jardin, 0];
+    if (/commercial|retail|industrial|school|university|college|hospital|railway|bus_station|garages/.test(c)) return [c === 'railway' ? SOL.gravier : SOL.cour, 0.5];
+    if (/pitch|playground|stadium|cemetery/.test(c)) return [c === 'cemetery' ? SOL.gravier : SOL.herbe, 2];
+    return null;
+  };
+  for (const nom of ['landuse', 'landcover', 'water']) for (const f of L[nom] || []) {
+    if (f.t !== 3 || f.p.brunnel === 'tunnel') continue;
+    const s = sol(nom, f); if (!s) continue;
+    for (const po of polys(f)) T.sols.push({ po, c: s[0], o: s[1], bois: f.p.class === 'wood', parc: nom === 'landcover' && s[0] === SOL.herbe && f.p.subclass === 'park' });
+  }
+  for (const f of L.waterway || []) if (f.t === 2 && f.p.brunnel !== 'tunnel') for (const g of f.g) T.routes.push({ p: nettoie(conv(g, f.e)), cls: 'eau', w: f.p.class === 'river' || f.p.class === 'canal' ? 5 : 1.1, eau: true });
+  T.sols.sort((a, b) => a.o - b.o);
+  for (const s of T.sols) { const r = s.po.r[0]; s.x0 = s.z0 = 1e9; s.x1 = s.z1 = -1e9; for (let i = 0; i < r.length; i += 2) { s.x0 = Math.min(s.x0, r[i]); s.x1 = Math.max(s.x1, r[i]); s.z0 = Math.min(s.z0, r[i + 1]); s.z1 = Math.max(s.z1, r[i + 1]); } }
+  for (const f of L.poi || []) if (f.t === 1 && f.p.name) { const p = conv(f.g[0], f.e); T.poi.push({ x: p[0], z: p[1], n: f.p['name:latin'] || f.p.name, c: f.p.class, r: f.p.rank || 99 }); }
+
+  estime(T);
+  const c = (v, a, b) => Math.max(0, Math.min(DIV - 1, Math.floor(((v - a) / (b - a)) * DIV)));
+  T.cellule = (x, z) => c(x, X0, X1) + c(z, Z0, Z1) * DIV;
+  for (const b of T.bat) { if (b.dehors) continue; const k = T.cellule(b.cx, b.cz); if (!T.parCellule.has(k)) T.parCellule.set(k, []); T.parCellule.get(k).push(b); }
+  return T;
+}
+
+function nettoie(p) {
+  const o = [p[0], p[1]];
+  for (let i = 2; i < p.length; i += 2) if (Math.hypot(p[i] - o[o.length - 2], p[i + 1] - o[o.length - 1]) > 0.4) o.push(p[i], p[i + 1]);
+  return o;
+}
+function parcours(p, pas, debut, f) {
+  let reste = debut;
+  for (let i = 2; i < p.length; i += 2) {
+    const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], L = Math.hypot(dx, dz);
+    if (!L) continue;
+    while (reste <= L) { f(p[i - 2] + (dx * reste) / L, p[i - 1] + (dz * reste) / L, dx / L, dz / L, i); reste += pas; }
+    reste -= L;
+  }
+}
+
+// Hauteurs : celle d'OpenStreetMap quand elle existe, sinon une estimation d'après la surface et le voisinage.
+function estime(T) {
+  for (const b of T.bat) {
+    const alea = b.id;
+    let mitoyen = 0, per = 0;
+    const r = b.r;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1], L = Math.hypot(dx, dz); if (L < 1) continue; per += L;
+      const nx = (dz / L) * b.sens, nz = (-dx / L) * b.sens;
+      const mx = (r[i] + r[j]) / 2, mz = (r[i + 1] + r[j + 1]) / 2;
+      const v = T.dansBat(mx + nx * 0.7, mz + nz * 0.7, b); if (v && v.a > 32) mitoyen++;
+    }
+    let voisins = 0; T.gB.autour(b.cx, b.cz, 24, () => { voisins++; });
+    const dense = mitoyen > 0 && voisins > 34;
+    b.mitoyen = mitoyen; b.dense = dense;
+    const connu = b.h !== 5 && b.h > 1;
+    const route = T.route(b.cx, b.cz, 45, true);
+    b.route = route;
+    // Orientation : axe du bâtiment le plus parallèle à la rue
+    let ux = 1, uz = 0, best = 1e18;
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1], L = Math.hypot(dx, dz); if (L < 1.5) continue;
+      const vx = dx / L, vz = dz / L;
+      let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9;
+      for (let k = 0; k < r.length; k += 2) { const p = r[k] * vx + r[k + 1] * vz, q = -r[k] * vz + r[k + 1] * vx; a0 = Math.min(a0, p); a1 = Math.max(a1, p); c0 = Math.min(c0, q); c1 = Math.max(c1, q); }
+      const s = (a1 - a0) * (c1 - c0);
+      if (s < best - 0.01) { best = s; ux = vx; uz = vz; b.la = a1 - a0; b.lc = c1 - c0; }
+    }
+    let ex = ux, ez = uz, long = b.la >= b.lc;
+    if (route) { const s = route.s, L = Math.hypot(s[2] - s[0], s[3] - s[1]) || 1; const rx = (s[2] - s[0]) / L, rz = (s[3] - s[1]) / L; if (Math.abs(rx * ux + rz * uz) < 0.707) { ex = -uz; ez = ux; long = !long; } }
+    if (mitoyen === 0 && !long && Math.max(b.la, b.lc) > Math.min(b.la, b.lc) * 1.35) { const t = ex; ex = -ez; ez = t; } // maison isolée : faîte dans la longueur
+    b.ex = ex; b.ez = ez;
+    let toit = 'plat', eaves, style;
+    if (b.bas > 0) { eaves = Math.max(b.h, b.bas + 2.5); style = STYLES.pierre; }
+    else if (b.a < 30) { eaves = connu && b.h < 5 ? b.h : 2.5 + alea * 0.5; style = alea < 0.5 ? STYLES.abri : STYLES.briqueRouge; }
+    else if (b.a < 300) {
+      const niv = connu ? 0 : dense ? (alea < 0.22 ? 2 : alea < 0.86 ? 3 : 4) : mitoyen ? (alea < 0.75 ? 2 : 3) : alea < 0.55 ? 1.6 : 2;
+      eaves = connu ? b.h : niv * 2.95 + 0.35;
+      toit = connu && b.h > 15 ? 'plat' : alea * 7.3 % 1 < (dense ? 0.9 : 0.93) ? 'pente' : 'plat';
+      const s = (alea * 17.7) % 1;
+      style = s < 0.34 ? STYLES.briqueRouge : s < 0.52 ? STYLES.briqueBrune : s < 0.62 ? STYLES.briqueJaune : s < 0.82 ? STYLES.enduit : s < 0.93 ? STYLES.enduitGris : STYLES.pierre;
+    } else if (b.a < 1100) {
+      eaves = connu ? b.h : dense ? 9.4 + Math.floor(alea * 2.4) * 3 : 5 + alea * 3;
+      toit = !connu && dense && alea < 0.5 ? 'pente' : 'plat';
+      const s = (alea * 17.7) % 1;
+      style = !dense && !connu && s < 0.4 ? STYLES.bardage : s < 0.3 ? STYLES.briqueRouge : s < 0.5 ? STYLES.pierre : s < 0.75 ? STYLES.enduit : STYLES.moderne;
+    } else { eaves = connu ? b.h : 7 + alea * 3; const s = (alea * 17.7) % 1; style = eaves > 12 ? (s < 0.5 ? STYLES.moderne : STYLES.pierre) : dense || s < 0.35 ? STYLES.briqueRouge : STYLES.bardage; }
+    if (eaves > 26) style = alea < 0.6 ? STYLES.moderne : STYLES.enduitGris;
+    // Toit en pente : f(p) = égout + pente x (D - |distance au faîte|)
+    if (toit === 'pente') {
+      const nx = -ez, nz = ex; let q0 = 1e9, q1 = -1e9;
+      for (let k = 0; k < r.length; k += 2) { const q = r[k] * nx + r[k + 1] * nz; q0 = Math.min(q0, q); q1 = Math.max(q1, q); }
+      const D = (q1 - q0) / 2; const mont = Math.min(D * (0.62 + alea * 0.22), 4.4);
+      if (connu) eaves = Math.max(2.6, b.h - mont);
+      b.toit = { nx, nz, q: (q0 + q1) / 2, D, k: mont / D, mont };
+    }
+    b.e = eaves; b.style = style; b.haut = eaves;
+  }
+}
+
+// ---------- Tampons ----------
+class Tampon {
+  constructor(n) { this.n = 0; this.pos = new Float32Array(n * 3); this.nor = new Int8Array(n * 4); this.uv = new Float32Array(n * 2); this.inf = new Uint8Array(n * 4); this.col = new Uint8Array(n * 4); this.idx = []; }
+  grandit() { const g = (a) => { const b = new a.constructor(a.length * 2); b.set(a); return b; }; this.pos = g(this.pos); this.nor = g(this.nor); this.uv = g(this.uv); this.inf = g(this.inf); this.col = g(this.col); }
+  s(x, y, z, nx, ny, nz, u, v, couche, graine, c) {
+    const i = this.n++; if (i * 3 >= this.pos.length) this.grandit();
+    this.pos[i * 3] = x; this.pos[i * 3 + 1] = y; this.pos[i * 3 + 2] = z;
+    this.nor[i * 4] = nx * 127; this.nor[i * 4 + 1] = ny * 127; this.nor[i * 4 + 2] = nz * 127;
+    this.uv[i * 2] = u; this.uv[i * 2 + 1] = v;
+    this.inf[i * 4] = couche; this.inf[i * 4 + 1] = graine;
+    this.col[i * 4] = c[0]; this.col[i * 4 + 1] = c[1]; this.col[i * 4 + 2] = c[2]; this.col[i * 4 + 3] = 255;
+    return i;
+  }
+  // Panneau vertical de a à b, hauteurs indépendantes à chaque bout
+  mur(ax, az, bx, bz, y0, ya, yb, nx, nz, u0, u1, v0, va, vb, couche, g, c, sens) {
+    const i = this.s(ax, y0, az, nx, 0, nz, u0, v0, couche, g, c); this.s(bx, y0, bz, nx, 0, nz, u1, v0, couche, g, c);
+    this.s(bx, yb, bz, nx, 0, nz, u1, vb, couche, g, c); this.s(ax, ya, az, nx, 0, nz, u0, va, couche, g, c);
+    if (sens) this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3); else this.idx.push(i, i + 2, i + 1, i, i + 3, i + 2);
+  }
+  fini() { return { n: this.n, pos: this.pos.slice(0, this.n * 3), nor: this.nor.slice(0, this.n * 4), uv: this.uv.slice(0, this.n * 2), inf: this.inf.slice(0, this.n * 4), col: this.col.slice(0, this.n * 4), idx: this.n < 65536 ? new Uint16Array(this.idx) : new Uint32Array(this.idx) }; }
+}
+class Plan { // géométrie au sol, dessinée dans l'ordre d'ajout
+  constructor() { this.p = []; this.c = []; this.i = []; }
+  s(x, z, c) { this.p.push(x, 0, z); this.c.push(c); return this.c.length - 1; }
+  quad(ax, az, bx, bz, cx, cz, dx, dz, c) { const i = this.s(ax, az, c); this.s(bx, bz, c); this.s(cx, cz, c); this.s(dx, dz, c); const f = (bx - ax) * (dz - az) - (bz - az) * (dx - ax) > 0; if (f) this.i.push(i, i + 2, i + 1, i, i + 3, i + 2); else this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); }
+  eventail(x, z, r, a0, a1, n, c) { const o = this.s(x, z, c); let av = -1; for (let k = 0; k <= n; k++) { const a = a0 + ((a1 - a0) * k) / n; const j = this.s(x + Math.cos(a) * r, z + Math.sin(a) * r, c); if (av >= 0) this.i.push(o, j, av); av = j; } }
+  fini() { return { pos: new Float32Array(this.p), c: new Uint8Array(this.c), idx: this.c.length < 65536 ? new Uint16Array(this.i) : new Uint32Array(this.i) }; }
+}
+
+// ---------- Une cellule ----------
+const TEINTES = {
+  [STYLES.briqueRouge]: [[255, 238, 232], [232, 214, 208], [255, 226, 214], [214, 198, 196]],
+  [STYLES.briqueBrune]: [[255, 245, 238], [226, 214, 206], [240, 224, 208]],
+  [STYLES.briqueJaune]: [[255, 250, 240], [238, 230, 214]],
+  [STYLES.enduit]: [[255, 255, 252], [250, 240, 220], [238, 232, 220], [246, 226, 200], [226, 232, 234], [240, 214, 196]],
+  [STYLES.enduitGris]: [[255, 255, 255], [222, 226, 230], [204, 200, 194]],
+  [STYLES.pierre]: [[255, 252, 246], [236, 230, 220]],
+  [STYLES.moderne]: [[255, 255, 255], [214, 222, 232]],
+  [STYLES.bardage]: [[255, 255, 255], [206, 216, 226], [190, 196, 200], [232, 224, 208]],
+  [STYLES.abri]: [[255, 255, 255], [222, 214, 204]],
+};
+const BLANC = [255, 255, 255];
+
+function batiment(b, T, B) {
+  const g = Math.floor(b.id * 255), t = TEINTES[b.style], tc = b.couleur ? hex(b.couleur, t[0]) : t[Math.floor(b.id * 97) % t.length];
+  const L0 = b.style * 4, FENETRE = L0, REZ = L0 + 1, PORTE = L0 + 2, PLEIN = L0 + 3;
+  const R = b.toit, f = R ? (x, z) => b.e + Math.max(0, R.k * (R.D - Math.abs(x * R.nx + z * R.nz - R.q))) : () => b.e;
+  const petit = b.a < 30, commerce = b.route && b.dense && b.route.d < 20 && (b.route.s[4].zone || /secondary|primary/.test(b.route.s[4].cls) ? b.id * 5.1 % 1 < 0.62 : b.id * 5.1 % 1 < 0.2);
+  const etages = Math.max(1, Math.round((b.e - b.bas) / 3)), hEt = (b.e - b.bas) / etages;
+  const anneaux = [b.r, ...b.trous];
+  let porteMise = false;
+  for (let ai = 0; ai < anneaux.length; ai++) {
+    const r = anneaux[ai];
+    for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+      let ax = r[j], az = r[j + 1], bx = r[i], bz = r[i + 1];
+      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+      if (L < 0.12) continue;
+      const nx = (dz / L) * b.sens, nz = (-dx / L) * b.sens; // normale extérieure
+      const sens = b.sens < 0;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      let y0 = b.bas, cache = false;
+      const v = T.dansBat(mx + nx * 0.6, mz + nz * 0.6, b);
+      if (v && v.bas <= b.bas) { if (v.haut >= b.e - 0.3 && !R) continue; if (v.haut > y0) { y0 = Math.min(v.haut, b.e); cache = true; } }
+      // Partie sous l'égout
+      if (y0 < b.e - 0.05) {
+        const n = Math.max(1, Math.round(L / 2.9));
+        const q = b.route && !cache ? T.route(mx + nx * 4, mz + nz * 4, 26, true) : null;
+        const rue = q && L > 2 && versRoute(q.s, mx, mz, nx, nz) > 0.45 && !T.dansBat(mx + nx * 3.5, mz + nz * 3.5, b);
+        const aveugle = cache || petit && !rue || L < 1.5 || (!rue && b.a < 300 && ((g + i) % 5 < 2));
+        if (aveugle) B.mur(ax, az, bx, bz, y0, b.e, b.e, nx, nz, 0, L / 2.9, y0 / 2.95, b.e / 2.95, b.e / 2.95, PLEIN, g, tc, sens);
+        else {
+          const p = (k) => [ax + (dx * k) / n, az + (dz * k) / n];
+          const y1 = y0 + hEt;
+          let porte = -1;
+          if (rue && !porteMise && !commerce) { porte = Math.floor(b.id * 31) % n; porteMise = true; }
+          let k = 0;
+          while (k < n) {
+            const type = commerce && rue ? MUR.vitrine + (g % MUR.nVitrines) : k === porte ? PORTE : rue ? REZ : FENETRE;
+            let m = k + 1; while (m < n && (commerce && rue || m !== porte) && k !== porte) m++;
+            const a = p(k), c = p(m); B.mur(a[0], a[1], c[0], c[1], y0, y1, y1, nx, nz, k, m, 0, 1, 1, type, g, commerce && rue ? BLANC : tc, sens); k = m;
+          }
+          if (etages > 1) B.mur(ax, az, bx, bz, y1, b.e, b.e, nx, nz, 0, n, 1, etages, etages, FENETRE, g, tc, sens);
+          if (rue && b.a > 30) { // corniche
+            const s = 0.28, h0 = b.e - 0.28, h1 = b.e + (R ? 0.02 : 0.12), cc = [236, 232, 226];
+            const ex = ax + nx * s, ez = az + nz * s, fx = bx + nx * s, fz = bz + nz * s;
+            B.mur(ex, ez, fx, fz, h0, h1, h1, nx, nz, 0, 1, 0, 1, 1, MUR.uni, g, cc, sens);
+            const o = B.s(ax, h0, az, 0, -1, 0, 0, 0, MUR.uni, g, cc); B.s(bx, h0, bz, 0, -1, 0, 0, 0, MUR.uni, g, cc); B.s(fx, h0, fz, 0, -1, 0, 0, 0, MUR.uni, g, cc); B.s(ex, h0, ez, 0, -1, 0, 0, 0, MUR.uni, g, cc);
+            if (sens) B.idx.push(o, o + 2, o + 1, o, o + 3, o + 2); else B.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+            const q = B.s(ax, h1, az, 0, 1, 0, 0, 0, MUR.uni, g, cc); B.s(bx, h1, bz, 0, 1, 0, 0, 0, MUR.uni, g, cc); B.s(fx, h1, fz, 0, 1, 0, 0, 0, MUR.uni, g, cc); B.s(ex, h1, ez, 0, 1, 0, 0, 0, MUR.uni, g, cc);
+            if (sens) B.idx.push(q, q + 1, q + 2, q, q + 2, q + 3); else B.idx.push(q, q + 2, q + 1, q, q + 3, q + 2);
+            for (const [px, pz, qx, qz, k] of [[ax, az, ex, ez, 1], [bx, bz, fx, fz, -1]]) B.mur(px, pz, qx, qz, h0, h1, h1, (-dx / L) * k, (-dz / L) * k, 0, 1, 0, 1, 1, MUR.uni, g, cc, sens === k < 0);
+          }
+        }
+      }
+      // Pignon : du bas du toit jusqu'à la pente, coupé au faîte
+      if (R) {
+        const qa = ax * R.nx + az * R.nz - R.q, qb = bx * R.nx + bz * R.nz - R.q;
+        const pts = [[ax, az, 0]]; if (qa * qb < 0) { const s = qa / (qa - qb); pts.push([ax + dx * s, az + dz * s, s]); } pts.push([bx, bz, 1]);
+        for (let k = 1; k < pts.length; k++) {
+          const a = pts[k - 1], c = pts[k], ya = f(a[0], a[1]), yc = f(c[0], c[1]);
+          if (ya < b.e + 0.05 && yc < b.e + 0.05) continue;
+          B.mur(a[0], a[1], c[0], c[1], b.e, ya, yc, nx, nz, (a[2] * L) / 2.9, (c[2] * L) / 2.9, b.e / 2.95, ya / 2.95, yc / 2.95, PLEIN, g, tc, sens);
+        }
+      }
+    }
+  }
+  // Toit
+  const trous = b.trous.filter((h) => h.length >= 6);
+  if (!R || trous.length) nappe(b.r, trous, B, () => (R ? b.e + R.mont * 0.4 : b.e), 0, 1, 0, b.bas > 0 || b.a > 900 ? MUR.toitGris : MUR.toitPlat, g, BLANC);
+  else {
+    const L = Math.hypot(R.k, 1), couche = b.style === STYLES.briqueRouge && b.id * 3.3 % 1 < 0.6 || b.style === STYLES.enduit && b.id * 3.3 % 1 < 0.4 ? MUR.tuile : MUR.ardoise;
+    const tt = [[255, 255, 255], [226, 220, 216], [244, 232, 224]][g % 3];
+    for (const s of [1, -1]) { const m = coupe(b.r, R.nx * s, R.nz * s, R.q * s); if (m.length >= 6) nappe(m, [], B, f, (R.nx * R.k * s) / L, 1 / L, (R.nz * R.k * s) / L, couche, g, tt, R); }
+    if (b.a > 45 && b.id * 9.7 % 1 < 0.8) { // cheminée
+      const s = (b.id * 13 % 1 - 0.5) * 0.7 * (Math.abs(R.nx * b.ex) < 0.5 ? Math.max(b.la, b.lc) : Math.min(b.la, b.lc));
+      const cx = b.cx + b.ex * s * 0.8, cz = b.cz + b.ez * s * 0.8;
+      if (dedans(cx, cz, b.r)) boite(B, cx, cz, 0.38, f(cx, cz) - 0.6, b.e + R.mont + 0.9, b.ex, b.ez, STYLES.briqueBrune * 4 + 3, g);
+    }
+  }
+}
+function versRoute(s, x, z, nx, nz) {
+  const dx = s[2] - s[0], dz = s[3] - s[1], L = dx * dx + dz * dz || 1; let t = ((x - s[0]) * dx + (z - s[1]) * dz) / L; t = Math.max(0, Math.min(1, t));
+  const vx = s[0] + dx * t - x, vz = s[1] + dz * t - z, d = Math.hypot(vx, vz) || 1; return (vx * nx + vz * nz) / d;
+}
+function coupe(r, nx, nz, q) { // demi-plan n.p >= q
+  const o = [];
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    const a = r[j] * nx + r[j + 1] * nz - q, b = r[i] * nx + r[i + 1] * nz - q;
+    if (a >= 0 !== b >= 0) { const t = a / (a - b); o.push(r[j] + (r[i] - r[j]) * t, r[j + 1] + (r[i + 1] - r[j + 1]) * t); }
+    if (b >= 0) o.push(r[i], r[i + 1]);
+  }
+  return o;
+}
+function nappe(r, trous, B, f, nx, ny, nz, couche, g, c, R) {
+  const pts = Array.from(r), h = [];
+  for (const t of trous) { h.push(pts.length / 2); for (const v of t) pts.push(v); }
+  const tri = earcut(pts, h.length ? h : null), o = B.n;
+  for (let i = 0; i < pts.length; i += 2) {
+    const x = pts[i], z = pts[i + 1], y = f(x, z);
+    const u = R ? (-x * R.nz + z * R.nx) / 3 : x / 4, v = R ? ((x * R.nx + z * R.nz - R.q) * Math.hypot(1, R.k)) / 3 : z / 4;
+    B.s(x, y, z, nx, ny, nz, u, v, couche, g, c);
+  }
+  for (let i = 0; i < tri.length; i += 3) { // face vers le haut
+    const a = tri[i], b = tri[i + 1], d = tri[i + 2];
+    const s = (pts[b * 2] - pts[a * 2]) * (pts[d * 2 + 1] - pts[a * 2 + 1]) - (pts[b * 2 + 1] - pts[a * 2 + 1]) * (pts[d * 2] - pts[a * 2]);
+    if (s > 0) B.idx.push(o + a, o + d, o + b); else B.idx.push(o + a, o + b, o + d);
+  }
+}
+function boite(B, cx, cz, d, y0, y1, ex, ez, couche, g) {
+  const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + (ex * a - ez * b) * d, cz + (ez * a + ex * b) * d]);
+  for (let i = 0; i < 4; i++) { const p = c[i], q = c[(i + 1) % 4]; const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz); B.mur(p[0], p[1], q[0], q[1], y0, y1, y1, dz / L, -dx / L, 0, 0.3, 0, (y1 - y0) / 2.95, (y1 - y0) / 2.95, couche, g, BLANC, false); }
+  const o = B.n; for (const p of c) B.s(p[0], y1, p[1], 0, 1, 0, 0, 0, MUR.uni, g, [90, 84, 80]); B.idx.push(o, o + 2, o + 1, o, o + 3, o + 2);
+}
+function hex(c, d) { const m = /^#?([0-9a-f]{6})$/i.exec(c); if (!m) return d; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.min(255, v + 60)); }
+
+// Ruban le long d'une ligne : décalages gauche/droite, raccords en onglet, triangles rangés par cellule
+function ruban(p, g, d, couche, ici, P, bouts) {
+  const n = p.length / 2, ox = [], oz = [], G = typeof g !== 'number', rb = typeof bouts === 'number' ? bouts : d; // g et d : nombres, ou un décalage par point
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+    let x1 = p[i * 2] - p[a * 2], z1 = p[i * 2 + 1] - p[a * 2 + 1], x2 = p[b * 2] - p[i * 2], z2 = p[b * 2 + 1] - p[i * 2 + 1];
+    const l1 = Math.hypot(x1, z1) || 1, l2 = Math.hypot(x2, z2) || 1;
+    if (i === 0) { x1 = x2 / l2; z1 = z2 / l2; } else { x1 /= l1; z1 /= l1; }
+    if (i === n - 1) { x2 = x1; z2 = z1; } else { x2 /= l2; z2 /= l2; }
+    let mx = -(z1 + z2), mz = x1 + x2; const lm = Math.hypot(mx, mz) || 1; mx /= lm; mz /= lm;
+    const k = Math.min(1.9, 1 / Math.max(0.3, mx * -z1 + mz * x1));
+    ox.push(mx * k); oz.push(mz * k);
+  }
+  for (let i = 1; i < n; i++) {
+    const x0 = p[i * 2 - 2], z0 = p[i * 2 - 1], x1 = p[i * 2], z1 = p[i * 2 + 1];
+    if (!ici((x0 + x1) / 2, (z0 + z1) / 2)) continue;
+    const g0 = G ? g[i - 1] : g, g1 = G ? g[i] : g, d0 = G ? d[i - 1] : d, d1 = G ? d[i] : d;
+    P.quad(x0 + ox[i - 1] * g0, z0 + oz[i - 1] * g0, x1 + ox[i] * g1, z1 + oz[i] * g1, x1 + ox[i] * d1, z1 + oz[i] * d1, x0 + ox[i - 1] * d0, z0 + oz[i - 1] * d0, couche);
+  }
+  if (bouts) {
+    if (ici(p[0], p[1])) { const a = Math.atan2(p[3] - p[1], p[2] - p[0]); P.eventail(p[0], p[1], rb, a + Math.PI / 2, a + Math.PI * 1.5, 6, couche); }
+    const e = p.length; if (ici(p[e - 2], p[e - 1])) { const a = Math.atan2(p[e - 1] - p[e - 3], p[e - 2] - p[e - 4]); P.eventail(p[e - 2], p[e - 1], rb, a - Math.PI / 2, a + Math.PI / 2, 6, couche); }
+  }
+}
+
+// Trottoir prolongé jusqu'à la façade quand elle est proche, sinon largeur courante
+function bordsTrottoir(T, l) {
+  const e = (l.e = decoupe(l.p, 7)), n = e.length / 2; l.tg = []; l.td = [];
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = e[b * 2] - e[a * 2], dz = e[b * 2 + 1] - e[a * 2 + 1], L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+    for (const c of [-1, 1]) {
+      let r = Math.min(1.9, Math.max(l.tr, 1.4));
+      for (let k = l.w + 0.5; k < l.w + 8; k += 0.8) if (T.dansBat(e[i * 2] + nx * k * c, e[i * 2 + 1] + nz * k * c)) { r = k - l.w + 0.9; break; }
+      (c < 0 ? l.tg : l.td).push(c * (l.w + r));
+    }
+  }
+}
+
+function rogne(r, x0, z0, x1, z1) { let o = coupe(r, 1, 0, x0); if (o.length) o = coupe(o, -1, 0, -x1); if (o.length) o = coupe(o, 0, 1, z0); if (o.length) o = coupe(o, 0, -1, -z1); return o; }
+
+// Longs segments coupés pour que chaque morceau tombe dans la bonne cellule
+function decoupe(p, max = 60) { const o = [p[0], p[1]]; for (let i = 2; i < p.length; i += 2) { const L = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]), k = Math.ceil(L / max); for (let j = 1; j <= k; j++) o.push(p[i - 2] + ((p[i] - p[i - 2]) * j) / k, p[i - 1] + ((p[i + 1] - p[i - 1]) * j) / k); } return o; }
+
+function cellule(T, ci, cj) {
+  const dx = (T.X1 - T.X0) / DIV, dz = (T.Z1 - T.Z0) / DIV, x0 = T.X0 + ci * dx, z0 = T.Z0 + cj * dz, x1 = x0 + dx, z1 = z0 + dz;
+  const ici = (x, z) => x >= x0 && x < x1 && z >= z0 && z < z1;
+  const B = new Tampon(4096), fond = new Plan(), bas = new Plan(), route = new Plan(), traits = new Plan();
+  const arbres = [], lampes = [], autos = [], segs = [], voies = [];
+  for (const b of T.parCellule.get(ci + cj * DIV) || []) { try { batiment(b, T, B); } catch (e) { /* contour invalide : on passe */ } }
+
+  const lb = T.parCellule.get(ci + cj * DIV) || [], dense = lb.length > 25 && lb.filter((b) => b.dense).length > lb.length * 0.45;
+  fond.quad(x0, z0, x1, z0, x1, z1, x0, z1, dense ? SOL.dalle : SOL.pre);
+  const nature = (x, z) => { let c = SOL.pre; for (const s of T.sols) if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && dedans(x, z, s.po.r[0]) && !s.po.r.slice(1).some((h) => dedans(x, z, h))) c = s.c; return c; };
+  for (const s of T.sols) {
+    if (s.x1 < x0 || s.x0 > x1 || s.z1 < z0 || s.z0 > z1) continue;
+    const e = rogne(s.po.r[0], x0, z0, x1, z1); if (e.length < 6) continue;
+    const pts = e, h = [];
+    for (const t of s.po.r.slice(1)) { const q = rogne(t, x0, z0, x1, z1); if (q.length >= 6 && Math.abs(aire(q)) > 1) { h.push(pts.length / 2); pts.push(...q); } }
+    const tri = earcut(pts, h.length ? h : null), o = fond.c.length;
+    const sc = dense && s.c === SOL.jardin ? SOL.dalle : s.c;
+    for (let i = 0; i < pts.length; i += 2) fond.s(pts[i], pts[i + 1], sc);
+    for (let i = 0; i < tri.length; i += 3) { const a = tri[i], b = tri[i + 1], d = tri[i + 2]; const q = (pts[b * 2] - pts[a * 2]) * (pts[d * 2 + 1] - pts[a * 2 + 1]) - (pts[b * 2 + 1] - pts[a * 2 + 1]) * (pts[d * 2] - pts[a * 2]); if (q > 0) fond.i.push(o + a, o + d, o + b); else fond.i.push(o + a, o + b, o + d); }
+  }
+  const R = T.routes.filter((l) => { l.b = l.b || bornes(l.p); return !(l.b[2] < x0 - 9 || l.b[0] > x1 + 9 || l.b[3] < z0 - 9 || l.b[1] > z1 + 9); });
+  for (const l of R) if (!l.d) l.d = decoupe(l.p);
+  for (const l of R) if (l.eau) ruban(l.d, -l.w, l.w, SOL.eau, ici, fond, true);
+  const auto = R.filter((l) => !l.eau && !l.rail && !l.tunnel);
+  for (const l of auto) if (l.tr) { if (!l.tg) bordsTrottoir(T, l); ruban(l.e, l.tg, l.td, dense ? SOL.dalle : SOL.trottoir, ici, bas, l.w + 1.4); }
+  for (const l of auto) if (l.tr && dense) ruban(l.d, -l.w - 1.5, l.w + 1.5, SOL.trottoir, ici, bas, l.w + 1.2);
+  for (const l of auto) if (l.tr) ruban(l.d, -l.w - 0.16, l.w + 0.16, SOL.bordure, ici, bas, true);
+  for (const l of auto) if (l.park) ruban(l.d, l.w - 0.1, l.w + 2.05, SOL.bitume, ici, bas, false);
+  const rang = { path: 0, track: 1, service: 2, minor: 3, tertiary: 4, secondary: 5, primary: 6, trunk: 7, motorway: 8 };
+  auto.sort((a, b) => (rang[a.cls] ?? 3) - (rang[b.cls] ?? 3));
+  for (const l of auto) ruban(l.d, -l.w, l.w, l.non || l.cls === 'track' ? SOL.terre : l.zone ? SOL.paves : l.pieton ? SOL.sentier : SOL.bitume, ici, route, true);
+  for (const l of R) if (l.rail && !l.tunnel) { ruban(l.d, -1.7, 1.7, SOL.gravier, ici, route, false); ruban(l.d, -0.78, -0.68, SOL.metal, ici, traits, false); ruban(l.d, 0.68, 0.78, SOL.metal, ici, traits, false); }
+  for (const l of auto) {
+    if (l.pieton || /service|track/.test(l.cls)) continue;
+    const p = l.p; let LT = 0; for (let i = 2; i < p.length; i += 2) LT += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+    if (!l.un && l.w >= 2.8 && LT > 26) { let s = 9; const pas = l.urbain > 0.2 ? 6 : 10; parcours(p, pas, 9, (x, z, ux, uz) => { s += pas; if (s > LT - 6 || !ici(x, z)) return; const e = 0.065, m = 1.35; traits.quad(x - ux * m - uz * e, z - uz * m + ux * e, x + ux * m - uz * e, z + uz * m + ux * e, x + ux * m + uz * e, z + uz * m - ux * e, x - ux * m + uz * e, z - uz * m - ux * e, SOL.blanc); }); }
+    if (l.cls === 'motorway' || l.cls === 'trunk' || (l.urbain < 0.15 && l.w > 3.3)) for (const s of [-1, 1]) ruban(l.d, s * (l.w - 0.3) - 0.07, s * (l.w - 0.3) + 0.07, SOL.blanc, ici, traits, false);
+    if (l.cls === 'motorway') { let s = 0; parcours(p, 12, 6, (x, z, ux, uz) => { if (!ici(x, z)) return; const e = 0.07, m = 1.5; traits.quad(x - ux * m - uz * e, z - uz * m + ux * e, x + ux * m - uz * e, z + uz * m + ux * e, x + ux * m + uz * e, z + uz * m - ux * e, x - ux * m + uz * e, z - uz * m - ux * e, SOL.blanc); }); }
+    // Mobilier : lampadaires, arbres d'alignement, voitures garées
+    let k = 0;
+    if (l.urbain > 0.3 && LT > 20) parcours(p, 27, 13, (x, z, ux, uz) => { k++; if (!ici(x, z)) return; const c = k % 2 ? 1 : -1, d = l.w + 0.55 + (l.park && c > 0 ? 2.1 : 0), qx = x - uz * d * c, qz = z + ux * d * c; if (T.libre(qx, qz, 1) > 0.35 && !T.dansBat(qx, qz) && !surRoute(T, qx, qz, l, 0.3)) lampes.push(qx, qz, Math.atan2(uz * c, -ux * c)); });
+    if (/primary|secondary|tertiary/.test(l.cls) && l.c > l.w + 4 && LT > 40) { k = 0; parcours(p, 15, 7, (x, z, ux, uz) => { k++; for (const c of [1, -1]) { if (hasard(Math.round(x * 3), Math.round(z * 3) + c) < 0.45) continue; const d = l.w + 2.7, qx = x - uz * d * c, qz = z + ux * d * c; if (ici(qx, qz) && T.libre(qx, qz, 4) > 3.2 && !T.dansBat(qx, qz) && !surRoute(T, qx, qz, l, 1)) arbres.push(qx, qz, 0.8 + hasard(Math.round(qx), Math.round(qz)) * 0.4, 0); } }); }
+    if (l.park && LT > 34) { let s = 12; parcours(p, 6.1, 13, (x, z, ux, uz) => { s += 6.1; if (s > LT - 9 || !ici(x, z)) return; const a = hasard(Math.round(x * 5), Math.round(z * 5)); if (a < 0.42) return; const d = l.w + 1.02, qx = x - uz * d, qz = z + ux * d; if (T.libre(qx, qz, 2) > 1.1 && !surRoute(T, qx, qz, l, 0.9)) autos.push(qx, qz, Math.atan2(ux, -uz), a); }); }
+  }
+  // Arbres : bois, parcs et jardins
+  for (const s of T.sols) {
+    if (!(s.bois || s.parc) || s.x1 < x0 || s.x0 > x1 || s.z1 < z0 || s.z0 > z1) continue;
+    const pas = s.bois ? 7.5 : 17; let n = 0;
+    for (let i = Math.floor(Math.max(x0, s.x0) / pas); i <= Math.min(x1, s.x1) / pas; i++) for (let j = Math.floor(Math.max(z0, s.z0) / pas); j <= Math.min(z1, s.z1) / pas; j++) {
+      const a = hasard(i, j), x = (i + 0.15 + a * 0.7) * pas, z = (j + 0.15 + hasard(j, i) * 0.7) * pas;
+      if (n > 260 || !ici(x, z) || a < 0.25 || !dedans(x, z, s.po.r[0]) || T.libre(x, z, 3) < 2.5 || T.dansBat(x, z) || surRoute(T, x, z, null, 1.6)) continue; n++;
+      arbres.push(x, z, 0.85 + a * 0.6, s.bois && hasard(i + 7, j) < 0.35 ? 1 : 0);
+    }
+  }
+  if (T.bat.length) for (let i = Math.floor(x0 / 15); i <= x1 / 15; i++) for (let j = Math.floor(z0 / 15); j <= z1 / 15; j++) {
+    const a = hasard(i * 3 + 1, j * 5 + 2); if (a < 0.6) continue;
+    const x = (i + 0.1 + hasard(i, j + 9) * 0.8) * 15, z = (j + 0.1 + hasard(i + 9, j) * 0.8) * 15;
+    if (!ici(x, z)) continue; const c = nature(x, z); if (c !== SOL.jardin && c !== SOL.herbe) continue;
+    const d = T.libre(x, z, 14); if (d < 2.8 || d > 13.5 || T.dansBat(x, z) || surRoute(T, x, z, null, 2)) continue;
+    arbres.push(x, z, 0.45 + a * 0.45, hasard(j, i) < 0.3 ? 1 : 0);
+  }
+  // Tronçons pour savoir sur quelle rue on roule
+  for (const l of R) { if (l.eau || l.rail || (l.pieton && !l.zone)) continue; const p = l.d; for (let i = 2; i < p.length; i += 2) { const mx = (p[i] + p[i - 2]) / 2, mz = (p[i + 1] + p[i - 1]) / 2; if (ici(mx, mz)) segs.push(p[i - 2], p[i - 1], p[i], p[i + 1], l.w, l.un ? 1 : 0, T.nomEn(mx, mz), l.tunnel ? 1 : 0); } }
+  const poi = T.poi.filter((p) => ici(p.x, p.z) && p.r < 30);
+  return { cle: `${T.tx}/${T.ty}/${ci}/${cj}`, x: (x0 + x1) / 2, z: (z0 + z1) / 2, r: Math.hypot(dx, dz) / 2, bat: B.fini(), fond: fond.fini(), bas: bas.fini(), route: route.fini(), traits: traits.fini(), arbres: new Float32Array(arbres), lampes: new Float32Array(lampes), autos: new Float32Array(autos), segs: new Float32Array(segs), noms: T.noms, poi };
+}
+function surRoute(T, x, z, sauf, m) { let o = false; T.gR.autour(x, z, 9, (q) => { if (o || q[4] === sauf || q[4].tunnel || q[4].eau) return; if (dSeg(x, z, q[0], q[1], q[2], q[3]) < q[4].w + m) o = true; }); return o; }
+function bornes(p) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } return [a, b, c, d]; }
+
+// ---------- Travail demandé par la page ----------
+async function travaille() {
+  if (enCours) return; enCours = true;
+  let erreurs = 0;
+  try {
+    while (besoin) {
+      const { x, z, r } = besoin, lon = O.lon + x / O.kx, lat = O.lat - z / O.ky;
+      const fx = txDe(lon), fy = tyDe(lat), cote = ((lonDe(1) - lonDe(0)) * O.kx) / DIV;
+      const k = Math.ceil(r / cote), ci = Math.floor(fx * DIV), cj = Math.floor(fy * DIV);
+      let choix = null, dm = r;
+      for (let i = ci - k; i <= ci + k; i++) for (let j = cj - k; j <= cj + k; j++) {
+        const cle = `${Math.floor(i / DIV)}/${Math.floor(j / DIV)}/${((i % DIV) + DIV) % DIV}/${((j % DIV) + DIV) % DIV}`;
+        if (envoyees.has(cle)) continue;
+        const d = Math.hypot(((i + 0.5) / DIV - fx) * DIV * cote, ((j + 0.5) / DIV - fy) * DIV * cote);
+        if (d < dm) { dm = d; choix = [cle, Math.floor(i / DIV), Math.floor(j / DIV), ((i % DIV) + DIV) % DIV, ((j % DIV) + DIV) % DIV]; }
+      }
+      if (!choix) { poste({ t: 'complet' }); break; }
+      try {
+        const T = await tuile(choix[1], choix[2]);
+        const c = cellule(T, choix[3], choix[4]);
+        envoyees.add(choix[0]);
+        const tr = [c.arbres.buffer, c.lampes.buffer, c.autos.buffer, c.segs.buffer, c.bat.pos.buffer, c.bat.nor.buffer, c.bat.uv.buffer, c.bat.inf.buffer, c.bat.col.buffer, c.bat.idx.buffer];
+        for (const p of [c.fond, c.bas, c.route, c.traits]) tr.push(p.pos.buffer, p.c.buffer, p.idx.buffer);
+        poste({ t: 'cellule', c }, tr);
+      } catch (e) { erreurs++; poste({ t: 'erreur', m: String((e && e.message) || e) }); if (erreurs > 3) break; await new Promise((f) => setTimeout(f, 1500)); }
+      await new Promise((f) => setTimeout(f, 0)); // laisse passer les nouveaux messages
+    }
+  } finally { enCours = false; }
+}
+
+// Appelé depuis fil.js (Web Worker) ou, si le navigateur refuse les workers, directement par la page.
+export function branche(f) { poste = f; }
+export async function recoit(m) {
+  if (m.t === 'debut') {
+    O = m.origine; tuiles.clear(); envoyees.clear(); source = m.source;
+    if (m.tilejson) { try { const j = await (await fetch(m.tilejson)).json(); source = j.tiles[0]; } catch (err) { poste({ t: 'erreur', m: 'carte injoignable' }); return; } }
+    travaille();
+  } else if (m.t === 'besoin') { besoin = m; if (source) travaille(); }
+  else if (m.t === 'jette') for (const k of m.cles) envoyees.delete(k);
+}
