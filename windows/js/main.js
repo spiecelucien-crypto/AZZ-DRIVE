@@ -17,7 +17,7 @@ import * as G from './geo.js';
 import { Radars, beep, unlockAudio } from './radars.js';
 import { $, $$, esc, toast, openSheet, closeSheet, seg, sw, avatar } from './ui.js';
 import { vue, VUES } from './vue.js';
-import { ESSAI, trajetEssai } from './plan.js';
+import { PLAN, ESSAI, trajetEssai } from './plan.js';
 import { amis } from './amis.js';
 import { avertir } from './avertir.js';
 import { brancheAmisCarte } from './amis-carte.js';
@@ -143,7 +143,7 @@ function explorePadding() {
 // ---------------------------------------------------------------- Recherche
 let searchAbort = null, searchTimer = null;
 function openSearch(mode = 'go') {
-  if (ESSAI) { openSheet('Essai à Mons', `<p class="note" style="font-size:16px;margin-top:0">Cet essai contient le centre de Mons et une boucle de 5 km. L'application complète cherche une adresse partout et calcule l'itinéraire depuis votre position.</p><button class="btn primary block" id="esGo">${icon('wheel', 20)}Rouler dans Mons</button>`, (el) => { $('#esGo', el).onclick = () => { closeSheet(true); partEssai(); }; }); return; }
+  if (ESSAI) { openSheet('Essai à Mons', `<p class="note" style="font-size:16px;margin-top:0">Cet essai contient le centre de Mons et un trajet de 3 km. L'application complète cherche une adresse partout et calcule l'itinéraire depuis votre position.</p><button class="btn primary block" id="esGo">${icon('wheel', 20)}Rouler dans Mons</button>`, (el) => { $('#esGo', el).onclick = () => { closeSheet(true); partEssai(); }; }); return; }
   S.searchMode = mode;
   const title = mode === 'setHome' ? 'Adresse de la maison' : mode === 'setWork' ? 'Adresse du travail' : 'Où allez-vous ?';
   $('#search').innerHTML = `
@@ -365,7 +365,7 @@ async function startLibre() {
 async function suiviAuto() { if (!S.simulating && !share.active && store.get('avisSuivi') && avertir.actifs.length) await startShare(); }
 const infosTrajet = () => ({ but: S.nav && S.dest ? S.dest.title : '', eta: S.nav?.state ? Date.now() + S.nav.state.remTime * 1000 : S.nav ? Date.now() + S.nav.route.duration * 1000 : 0, lien: share.active ? share.link : '', rue: S.rue });
 
-// Essai sans GPS : une boucle dans le vrai centre de Mons
+// Essai sans GPS : trois kilomètres dans le vrai centre de Mons
 async function partEssai() {
   try {
     const r = await trajetEssai(); r.cum = G.cumulative(r.coords);
@@ -586,9 +586,17 @@ function showBanner(kind, text, ms = 0) {
   const rt = REPORT_TYPES[kind];
   b.className = 'banner card' + (rt || kind === 'alert' ? ' alert' : '');
   b.innerHTML = `<span class="bi" style="background:${rt ? rt.color : kind === 'alert' ? '#ff9f0a' : '#0fb7c9'}">${icon(rt ? rt.icon : kind === 'alert' ? 'alert' : kind === 'ami' ? 'users' : 'route', 20)}</span><span>${esc(text)}</span>`;
-  b.classList.remove('hidden');
+  b.classList.remove('hidden'); placeBanner(b);
   clearTimeout(bannerTimer);
   if (ms) bannerTimer = setTimeout(() => b.classList.add('hidden'), ms);
+}
+
+// Le bandeau se glisse sous la manœuvre (téléphone droit) ou entre les deux cartes (couché) : il ne couvre jamais la voiture
+function placeBanner(b) {
+  const m = $('#mcard')?.getBoundingClientRect(), r = $('#tripCard')?.getBoundingClientRect(), W = $('#drive').clientWidth;
+  if (!m?.width) { b.style.cssText = ''; return; }
+  const droit = document.body.classList.contains('port'), g = droit ? 12 : m.right + 12, d = droit ? 12 : (r?.width && r.top < m.bottom ? W - r.left : 0) + 12;
+  b.style.cssText = `left:${g}px;right:${d}px;bottom:auto;top:${droit ? m.bottom + 10 : m.top}px;transform:none;max-width:none;justify-content:center`;
 }
 
 // ---------------------------------------------------------------- HUD de conduite
@@ -1253,7 +1261,8 @@ async function boot() {
   const styleParam = params.get('style');
   if (styleParam && ['nuit', 'jour', 'satellite', 'auto'].includes(styleParam)) store.data.mapStyle = styleParam;
   const lp = store.get('lastPos');
-  mapView = new MapView($('#map'), { mode: resolveStyleMode(store.get('mapStyle'), lp), center: ESSAI ? MONS : lp || DEFAULT_CENTER, zoom: lp || ESSAI ? 15.5 : 13.5 });
+  if (ESSAI && !store.data.car.vid) store.data.car = { ...store.data.car, vid: 'peugeot-208', model: 'citadine', color: '#e8b30d' }; // bien visible, de jour comme de nuit
+  mapView = new MapView($('#map'), { mode: resolveStyleMode(store.get('mapStyle'), lp), center: ESSAI ? PLAN.depart : lp || DEFAULT_CENTER, zoom: lp || ESSAI ? 15.5 : 13.5 });
   map = await mapView.ready;
   vue.brancher({ mapView, surRue: montreRue });
   brancheAmisCarte(map, () => openCercle('amis'));
@@ -1280,7 +1289,7 @@ async function boot() {
   setInterval(() => { if (S.screen === 'explore' && !document.querySelector('.sheet-wrap')) { const h2 = $('.ex-sheet h2'); if (h2) h2.innerHTML = greeting(); } if (store.get('mapStyle') === 'auto') { const m = resolveStyleMode('auto', S.pos?.coord); if (m !== mapView.mode) mapView.setMode(m); } store.save(); }, 60000);
 
   if (DEMO) return demo(DEMO);
-  if (ESSAI) { store.data.onboarded = true; onFix({ coord: MONS, speed: 0, heading: 200, accuracy: 5, t: Date.now(), real: false }); }
+  if (ESSAI) { store.data.onboarded = true; onFix({ coord: PLAN.depart, speed: 0, heading: 200, accuracy: 5, t: Date.now(), real: false }); }
   if (!store.get('onboarded')) await onboarding();
   amis.demarre().then(() => amis.relance()).catch(() => {}); avertir.vide();
   const inv = /^#ami=/.test(location.hash) ? location.href : ''; if (inv) { history.replaceState(null, '', location.pathname + location.search); accueilleAmi(inv); }

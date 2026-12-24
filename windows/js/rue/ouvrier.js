@@ -59,7 +59,7 @@ async function charge(x, y) {
   for (let essai = 0; ; essai++) {
     try {
       const r = await fetch(url);
-      if (r.status === 404 || r.status === 204) return null;
+      if (r.status === 404 || r.status === 204 || /html/.test(r.headers.get('content-type') || '')) return null; // pas de tuile ici
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return new Uint8Array(await r.arrayBuffer());
     } catch (e) { if (essai >= 2) throw e; await new Promise((f) => setTimeout(f, 600 * (essai + 1))); }

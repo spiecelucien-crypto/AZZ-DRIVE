@@ -1,4 +1,6 @@
 // Données locales (restent sur l'appareil) : réglages, véhicule, favoris, récents, proches.
+import { VEHICLES } from './vehicles.js';
+
 const KEY = 'azzdrive.v1';
 
 const DEFAULTS = {
@@ -46,9 +48,19 @@ function load() {
   } catch { return structuredClone(DEFAULTS); }
 }
 
+// Voiture choisie dans le garage du site AZZ DRIVE, quand l'application est servie à la même adresse
+function duSite(d) {
+  try {
+    const t = localStorage.getItem('azz-voiture'); if (!t || t === d.duSite) return d;
+    const { vid, color, plate } = JSON.parse(t), v = VEHICLES[vid]; d.duSite = t;
+    if (v) d.car = { ...d.car, vid, model: v.base, color: /^#[0-9a-f]{6}$/i.test(color) ? color : d.car.color, plate: String(plate || d.car.plate).slice(0, 10) };
+  } catch { /* rien à reprendre */ }
+  return d;
+}
+
 const listeners = new Set();
 export const store = {
-  data: load(),
+  data: duSite(load()),
   get(k) { return this.data[k]; },
   set(k, v) { this.data[k] = v; this.save(); listeners.forEach((f) => f(k, v)); },
   patch(k, obj) { this.set(k, { ...this.data[k], ...obj }); },

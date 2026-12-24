@@ -1,6 +1,7 @@
 // Radars fixes : base embarquée (OpenStreetMap, highway=speed_camera) + compléments Overpass
 // autour de la position, mis en cache localement. Index en grille pour des recherches en O(1)
 // et projection sur le trajet pour un compte à rebours précis, sans à-coups.
+import { ESSAI } from './plan.js';
 import * as G from './geo.js';
 
 const CELL = 0.05; // ~5 km
@@ -51,7 +52,7 @@ export class Radars {
   // Complète la base autour d'un point (zones hors Benelux/France/Suisse ou radars récents).
   async watch(coord) {
     const z = `${Math.floor(coord[0] / 0.5)}:${Math.floor(coord[1] / 0.5)}`;
-    if (this.fetched.has(z) || this.pending) return;
+    if (ESSAI || this.fetched.has(z) || this.pending) return;
     this.pending = true;
     try {
       const [zx, zy] = z.split(':').map(Number);
