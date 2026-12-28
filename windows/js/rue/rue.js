@@ -27,6 +27,7 @@ export class Rue {
     this.resEcart = new Ressort(4.2); this.resCam = new Ressort(4.6); this.decal = 0; this.decalVoulu = 0; this.rueActuelle = ''; this.complet = false; this.qualite = 2;
     const tactile = matchMedia('(pointer: coarse)').matches;
     const r = (this.rendu = new THREE.WebGLRenderer({ antialias: !tactile || devicePixelRatio < 2.5, powerPreference: 'high-performance', ...webgl }));
+    r.debug.checkShaderErrors = false; // cette vérification fige l'écran pendant la préparation de la 3D
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     this.ratioMax = Math.min(devicePixelRatio || 1, tactile ? 1.75 : 2); this.ratio = this.ratioMax; r.setPixelRatio(this.ratio);
     hote.appendChild(r.domElement); r.domElement.setAttribute('aria-label', 'Vue de la rue en 3D');

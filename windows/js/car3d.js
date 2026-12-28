@@ -260,7 +260,7 @@ export function disposeCar(car) {
 const portraits = new Map();
 export function portrait(spec, W = 612, H = 408) {
   const cle = JSON.stringify([spec.vid, spec.model, spec.color, spec.plate]); if (portraits.has(cle)) return portraits.get(cle);
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.debug.checkShaderErrors = false; r.setSize(W, H, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
   const s = new THREE.Scene(); s.environment = environmentFor(r, 'day'); const k = new THREE.DirectionalLight(0xfff3df, 2.6); k.position.set(-3, 7, -4); s.add(k, new THREE.HemisphereLight(0xffffff, 0xb9b2a4, 1.1));
   const v = buildCar(spec); v.userData.glow.visible = v.userData.beam.visible = false; animateCar(v, { night: false, turnRate: 0, dt: 1 }); for (const w of v.userData.wheels) if (w.front) w.pivot.rotation.y = 0.32; v.userData.feux.uPhare.value = 1; s.add(v);
   const L = v.userData.spec.L, a = 2.28 + Math.PI, c = new THREE.PerspectiveCamera(24, W / H, 0.1, 60), d = L * 2.08 + 1.2; c.position.set(Math.sin(a) * d, 1.75, Math.cos(a) * d); c.lookAt(0, 0.62, 0); r.render(s, c);
@@ -272,6 +272,7 @@ export class Garage {
   constructor(canvas) {
     this.canvas = canvas;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.debug.checkShaderErrors = false; // cette vérification fige l'écran pendant la préparation de la 3D
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -349,6 +350,7 @@ export class CarLayer {
     if (!this.renderer || this.gl !== gl) {
       this.gl = gl;
       this.renderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+      this.renderer.debug.checkShaderErrors = false;
       this.renderer.autoClear = false;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.0;

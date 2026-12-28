@@ -1,7 +1,7 @@
 // Service worker AZZ DRIVE : ouverture instantanée, même avec peu de réseau ou sans réseau.
 // L'application s'ouvre depuis le téléphone. Une nouvelle version se prépare à côté et prend le relais à l'ouverture suivante :
 // tous les fichiers d'une page viennent ainsi de la même version.
-const V = 'azz-fd81137283e9'; // empreinte des fichiers, écrite par scripts/precharge.mjs
+const V = 'azz-7974063f2f05'; // empreinte des fichiers, écrite par scripts/precharge.mjs
 const TILES = 'azz-tiles';
 const MAX_TILES = 2500;
 let puts = 0;
