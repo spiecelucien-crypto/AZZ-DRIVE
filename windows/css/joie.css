@@ -143,3 +143,28 @@ body.land:not(.wide) .ex-sheet, body.land:not(.wide) .pv-sheet { overflow: visib
 @media (prefers-reduced-motion: reduce) { .splash::after, .rue-charge::after, .ex-auto img, .arrive { animation: none; } }
 /* Au volant, la petite carte laisse voir le compteur */
 body.port.volant.rue #map, body.port.volant .mini { width: 84px; height: 84px; }
+
+/* Compte gratuit */
+.co { display: grid; gap: 14px; padding: 2px 2px 6px; } .co > * { margin: 0; }
+.co-dit { font-size: 17px; line-height: 1.45; } .co-l { font-weight: 700; font-size: 15px; margin-bottom: -6px; }
+.co .field { height: 54px; font-size: 18px; border-radius: 16px; } .co-code { font-family: ui-monospace, Menlo, Consolas, monospace; } .co .co-code { font-size: 15px; letter-spacing: 0; }
+.co .note { font-size: 14px; } .co .am-qr { margin: 0 auto; } .co .note a, .onb .note a { color: var(--cyan); font-weight: 600; }
+.co-souci { color: var(--red); font-weight: 600; font-size: 15px; line-height: 1.4; } .co-souci:empty { display: none; }
+.co-grand { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font: 700 22px/1 ui-monospace, Menlo, Consolas, monospace; text-align: center; -webkit-user-select: all; user-select: all; }
+.co-grand span { padding: 15px 4px; border-radius: 14px; background: var(--champ); border: 1px solid var(--line-2); letter-spacing: 1px; }
+.onb-lien { display: block; width: 100%; padding: 16px 10px 2px; font-weight: 600; font-size: 16px; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.onb ~ .sheet-wrap { z-index: 26; } body:has(.onb) #explore { visibility: hidden; }
+body:not(.land) .onb-card { max-height: 100%; overflow-y: auto; } @media (max-height: 780px) { .onb .feat { gap: 7px; margin-bottom: 14px; } .onb .feat .ic { padding: 6px; } .onb .feat div { font-size: 15px; } .onb p { margin-bottom: 12px; } body:not(.land) .onb h1 { font-size: 32px; margin-top: 8px; } .onb-lien { padding-top: 12px; } }
+body.land:not(.wide) .onb .feat { display: none; }
+
+/* Installation */
+button.installbar { width: 100%; text-align: left; color: inherit; } .installbar span { flex: 1; min-width: 0; font-size: 14px; } .installbar b { display: block; font-size: 16px; }
+.ex-inst.card { position: absolute; left: calc(var(--sal) + 12px); right: calc(var(--sar) + 76px); top: calc(var(--sat) + 84px); display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 10px; border-radius: 22px; pointer-events: auto; animation: toastin .35s ease both; }
+.ex-inst > button:first-child { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 44px; text-align: left; } .ex-inst img { border-radius: 11px; flex: none; }
+.ex-inst b { display: block; font-size: 16px; font-weight: 700; line-height: 1.2; } .ex-inst span { font-size: 13px; color: var(--muted); } .ex-inst b { color: var(--text); } .ex-inst .sh-close { width: 36px; height: 36px; flex: none; }
+@keyframes toastin { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+body.land:not(.wide) .ex-inst.card { left: calc(var(--sal) + min(420px, 48vw) + 22px); }
+.in-pas { list-style: none; padding: 0; display: grid; gap: 10px; counter-reset: pas; } .in-pas li { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 18px; background: var(--card-2); counter-increment: pas; }
+.in-ic { width: 58px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--card-solid); color: var(--cyan); box-shadow: 0 2px 0 var(--line-2); }
+.in-pas b { display: block; font-weight: 650; font-size: 16px; line-height: 1.3; } .in-pas b::before { content: counter(pas) '. '; color: var(--cyan); } .in-pas small { display: block; color: var(--muted); font-size: 13.5px; line-height: 1.35; margin-top: 3px; }
+@media (prefers-reduced-motion: reduce) { .ex-inst.card { animation: none; } }

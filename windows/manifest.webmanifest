@@ -9,10 +9,76 @@
   "orientation": "any",
   "background_color": "#2f5bff",
   "theme_color": "#2f5bff",
-  "categories": ["navigation", "travel"],
+  "categories": [
+    "navigation",
+    "travel"
+  ],
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "shortcuts": [
+    {
+      "name": "Rentrer à la maison",
+      "short_name": "Maison",
+      "url": "./?vers=maison",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Aller au travail",
+      "short_name": "Travail",
+      "url": "./?vers=travail",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "captures/rue.jpg",
+      "sizes": "648x1152",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "La route en 3D, avec votre voiture"
+    },
+    {
+      "src": "captures/carte.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Où allez-vous ? Maison, travail ou une adresse"
+    },
+    {
+      "src": "captures/garage.jpg",
+      "sizes": "1080x1920",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Votre modèle, votre couleur, votre plaque"
+    }
   ]
 }

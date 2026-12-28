@@ -1,7 +1,7 @@
 // Service worker AZZ DRIVE : ouverture instantanée, même avec peu de réseau ou sans réseau.
 // L'application s'ouvre depuis le téléphone. Une nouvelle version se prépare à côté et prend le relais à l'ouverture suivante :
 // tous les fichiers d'une page viennent ainsi de la même version.
-const V = 'azz-7974063f2f05'; // empreinte des fichiers, écrite par scripts/precharge.mjs
+const V = 'azz-4a5a0b7f5ba2'; // empreinte des fichiers, écrite par scripts/precharge.mjs
 const TILES = 'azz-tiles';
 const MAX_TILES = 2500;
 let puts = 0;
@@ -9,10 +9,10 @@ let puts = 0;
 async function trim(c) { const keys = await c.keys(); if (keys.length > MAX_TILES) await Promise.all(keys.slice(0, keys.length - MAX_TILES + 300).map((k) => c.delete(k))); }
 // Gardés dès la première visite. Les matières, les arbres et les voix (4 Mo) le sont à leur première utilisation.
 const SHELL = [
-  './', 'suivre.html', 'proche.html', 'essai.html', 'css/app.css', 'css/enhance.css', 'css/rue.css', 'css/joie.css', 'polices/rubik.woff2',
+  './', 'suivre.html', 'proche.html', 'essai.html', 'donnees.html', 'css/app.css', 'css/enhance.css', 'css/rue.css', 'css/joie.css', 'polices/rubik.woff2',
   'manifest.webmanifest', 'js/amis-carte.js', 'js/amis.js', 'js/api.js', 'js/avertir.js', 'js/canal.js', 'js/car3d.js', 'js/carrosserie.js',
-  'js/cle.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/exemple.js', 'js/fete.js', 'js/geo.js',
-  'js/graphics.js', 'js/icons.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/mouvement.js', 'js/nav.js',
+  'js/cle.js', 'js/compte.js', 'js/config.js', 'js/ecran-cercle.js', 'js/ecran-compte.js', 'js/ecran-musique.js', 'js/ecran-voix.js', 'js/exemple.js', 'js/fete.js', 'js/geo.js',
+  'js/graphics.js', 'js/icons.js', 'js/installer.js', 'js/live.js', 'js/locate.js', 'js/main.js', 'js/map.js', 'js/mavoix.js', 'js/mouvement.js', 'js/nav.js',
   'js/plan.js', 'js/proche.js', 'js/radars.js', 'js/share.js', 'js/sim.js', 'js/soleil.js', 'js/spotify.js', 'js/store.js', 'js/suivre.js',
   'js/ui.js', 'js/vehicles.js', 'js/voice.js', 'js/vue.js', 'js/rue/arbres.js', 'js/rue/autos.js', 'js/rue/autres.js', 'js/rue/chemin.js',
   'js/rue/ciel.js', 'js/rue/couches.js', 'js/rue/fil.js', 'js/rue/habitacle.js', 'js/rue/matieres.js', 'js/rue/nuances.js', 'js/rue/objets.js',

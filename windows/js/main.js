@@ -26,6 +26,9 @@ import { brancheAmisCarte } from './amis-carte.js';
 import { brancheCercle, openCercle, accueilleAmi } from './ecran-cercle.js';
 import { openMusique, rendCarteMusique } from './ecran-musique.js';
 import { openVoix } from './ecran-voix.js';
+import { compte } from './compte.js';
+import { brancheCompte, monCompte, openCompte } from './ecran-compte.js';
+import { bandeauInstaller, brancheInstaller, ligneInstaller, surInstallation } from './installer.js';
 import { lanceExemple, arreteExemple } from './exemple.js';
 
 const params = new URLSearchParams(location.search);
@@ -86,6 +89,7 @@ function renderExplore() {
       <button class="searchbar card" id="exSearch">${LOGO}<span><b>Où allez-vous ?</b></span></button>
       <button class="roundbtn" id="exSettings" aria-label="Réglages">${icon('settings')}</button>
     </div>
+    ${S.essai || DEMO ? '' : bandeauInstaller()}
     <div class="ex-right">
       <button class="roundbtn" id="exStyle" aria-label="Style de carte : ${STYLE_LABEL[store.get('mapStyle')]}">${icon(STYLE_ICON[store.get('mapStyle')])}</button>
       <button class="roundbtn" id="exLocate" aria-label="Me localiser">${icon('locate')}</button>
@@ -108,7 +112,7 @@ function renderExplore() {
       </div>
     </div>`;
   $('#exSearch').onclick = () => openSearch('go');
-  $('#exSettings').onclick = openSettings;
+  $('#exSettings').onclick = openSettings; brancheInstaller($('#explore'));
   $('#exGarage').onclick = $('#exAuto').onclick = openGarage;
   setTimeout(() => { const b = $('#exAuto'); if (b && !b.firstChild) try { b.innerHTML = `<img alt="" src="${portrait(store.get('car'))}">`; } catch { b.remove(); } }, S.carteVue ? 0 : 500); S.carteVue = true;
   $('#exReport').onclick = openReport;
@@ -1039,23 +1043,15 @@ function openSettings() {
   openSheet('Réglages', '<div id="setSheet"></div>', renderSettings);
 }
 
-function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
-function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-
-function installHTML() {
-  if (isStandalone()) return '';
-  if (isIOS()) return `<div class="installbar">${icon('download', 22)}<span>Installer sur l'iPhone : touchez <b>Partager</b> dans Safari puis <b>Sur l'écran d'accueil</b>. L'app s'ouvre ensuite en plein écran, comme Waze.</span></div>`;
-  return `<div class="installbar">${icon('download', 22)}<span>Installer l'app : menu du navigateur puis <b>Installer AZZ DRIVE</b> (ou « Ajouter à l'écran d'accueil »).</span></div>`;
-}
-
 function renderSettings() {
   const el = $('#setSheet');
   if (!el) return;
   const sp = Spotify.state;
   el.innerHTML = `
-    ${installHTML()}
+    ${ligneInstaller()}
     <div class="group-t">Profil</div>
-    <div class="group" style="padding:14px"><input class="field" id="stName" maxlength="24" placeholder="Votre prénom (vu par vos proches)" value="${esc(store.get('name'))}"></div>
+    <div class="group"><div style="padding:14px"><input class="field" id="stName" maxlength="24" placeholder="Votre prénom (vu par vos proches)" aria-label="Votre prénom" value="${esc(store.get('name'))}"></div>
+      ${compte.pret && !ESSAI ? `<button class="row" id="stCompte"><span class="rl"><b>${compte.actif ? 'Mon compte' : 'Créer un compte gratuit'}</b><span>${compte.actif ? `${esc(compte.etat.pseudo)}, compte gratuit` : 'Pour vos amis, vos proches et vos autres appareils'}</span></span>${icon('chevron', 20)}</button>` : ''}</div>
     <button class="row group" id="stGarage" style="margin-bottom:14px">${icon('car', 22)}<span class="rl"><b>${esc(store.get('car').nick)}</b><span>${esc(carTitle(store.get('car')))} · ${esc(store.get('car').plate)}</span></span>${icon('chevron', 20)}</button>
     <div class="group-t">Carte</div>
     <div class="group" style="padding:12px">${seg('stStyle', [['auto', 'Auto', 'auto'], ['nuit', 'Nuit', 'moon'], ['jour', 'Jour', 'sun'], ['satellite', 'Satellite', 'globe']], store.get('mapStyle'))}</div>
@@ -1089,10 +1085,12 @@ function renderSettings() {
     <div class="group" style="padding:14px">
       <p class="note" style="margin:0">Cartes © OpenStreetMap, OpenFreeMap, OpenMapTiles · Imagerie satellite © Esri · Itinéraires Valhalla (FOSSGIS) et OSRM · Adresses Photon (Komoot) · Voix enregistrées avec elevenlabs.io · Temps réel par relais MQTT publics (EMQX, HiveMQ).</p>
       <p class="note">Dans la rue en 3D, l'emplacement, la forme et souvent la hauteur des bâtiments viennent d'OpenStreetMap. Quand la hauteur manque, elle est estimée. Les façades, les voitures et les lampadaires sont dessinés par AZZ DRIVE. Matières : ambientCG et Poly Haven (domaine public). Arbres faits avec EZ-Tree (Daniel Greenheck, licence MIT). Lettres : Rubik (licence OFL).</p>
-      <p class="note">Vos réglages restent sur cet appareil. Respectez toujours le code de la route : ne manipulez pas le téléphone en conduisant.</p>
+      <p class="note"><a href="donnees.html" target="_blank" rel="noopener" style="color:var(--cyan);font-weight:600">Vos données : ce que nous gardons</a>. Respectez toujours le code de la route : ne manipulez pas le téléphone en conduisant.</p>
     </div>
     <button class="btn secondary block" id="stReset">Réinitialiser l'application</button>`;
   $('#stName', el).onchange = (e) => store.set('name', e.target.value.trim());
+  brancheInstaller(el);
+  const co = $('#stCompte', el); if (co) co.onclick = () => (compte.actif ? monCompte() : openCompte());
   $('#stGarage', el).onclick = () => { closeSheet(); setTimeout(openGarage, 220); };
   $('#stContacts', el).onclick = () => { closeSheet(); setTimeout(() => openCercle('prevenir'), 220); };
   $('#stAmis', el).onclick = () => { closeSheet(); setTimeout(() => openCercle('amis'), 220); };
@@ -1111,7 +1109,7 @@ function renderSettings() {
   bindSw('stRadars', 'radarsEnabled', refreshRadarLayer); bindSw('stRadarZone', 'radarZone', refreshRadarLayer);
   const spIn = $('#stSpIn', el); if (spIn) spIn.onclick = () => { closeSheet(); setTimeout(() => openMusique(rienApres), 220); };
   const spOut = $('#stSpOut', el); if (spOut) spOut.onclick = () => { Spotify.logout(); renderSettings(); };
-  $('#stReset', el).onclick = () => { if (confirmInline(el, 'Effacer tous les réglages, favoris et la voiture ?')) { store.reset(); Spotify.logout(); location.reload(); } };
+  $('#stReset', el).onclick = () => { if (confirmInline(el, 'Effacer tous les réglages, favoris et la voiture ?')) { if (compte.actif) compte.sors(); store.reset(); Spotify.logout(); location.reload(); } };
 }
 
 function confirmInline(el, msg) {
@@ -1129,6 +1127,7 @@ function onboarding() {
   return new Promise((resolve) => {
     const car = { ...store.get('car') };
     let step = 0;
+    const fini = () => { enableCompass(); el._garage?.destroy(); store.set('car', car); store.set('onboarded', true); el.remove(); resolve(true); };
     const el = document.createElement('div');
     el.className = 'onb';
     document.body.appendChild(el);
@@ -1139,8 +1138,10 @@ function onboarding() {
           <h1>La route, en 3D.<br>Avec votre voiture.</h1>
           <p>Roulez dans les vraies rues reconstruites en 3D, comme si vous les voyiez à travers le pare-brise.</p>
           <div class="feat"><div>${icon('car')}Votre voiture en 3D : modèle, couleur, plaque</div><div>${icon('users')}Vos amis visibles sur la route et sur la carte</div><div>${icon('mic')}Douze voix, ou la vôtre</div><div>${icon('share')}Un lien pour qu'un proche suive votre trajet</div></div>
-          ${installHTML()}
-          <button class="btn primary block" id="oNext">Commencer</button>${dots}</div>`;
+          ${ligneInstaller()}
+          <button class="btn primary block" id="oNext">Commencer</button>${compte.pret && !compte.actif ? '<button class="onb-lien" id="oDeja">J\'ai déjà un compte</button>' : ''}${dots}</div>`;
+        brancheInstaller(el);
+        const d = $('#oDeja', el); if (d) d.onclick = () => openCompte({ entrer: true, suite: () => { Object.assign(car, store.get('car')); fini(); } });
       } else if (step === 1) {
         el.innerHTML = `<div class="onb-card card"><h1>Comment vous appelez-vous ?</h1><p>Vos amis et vos proches verront ce prénom, personne d'autre.</p>
           <input class="field" id="oName" placeholder="Votre prénom" maxlength="24" value="${esc(store.get('name'))}" style="height:54px;font-size:18px;margin-bottom:16px">
@@ -1161,15 +1162,7 @@ function onboarding() {
       }
       $('#oNext', el).onclick = () => {
         if (step === 1) store.set('name', $('#oName', el).value.trim());
-        if (step === 2) {
-          enableCompass();
-          el._garage && el._garage.destroy();
-          store.set('car', car);
-          store.set('onboarded', true);
-          el.remove();
-          resolve(true);
-          return;
-        }
+        if (step === 2) { fini(); return; }
         step++; render();
       };
     };
@@ -1324,6 +1317,8 @@ async function boot() {
   map = await mapView.ready;
   vue.brancher({ mapView, surRue: montreRue });
   brancheAmisCarte(map, () => openCercle('amis'));
+  brancheCompte(() => { mapView.setCar(store.get('car')); vue.voiture(store.get('car')); vue.prends(store.get('vue')); applyStyle(); if (S.screen === 'explore') renderExplore(); });
+  compte.sur(() => renderSettings()); compte.relit(); surInstallation(() => { if (S.screen === 'explore') renderExplore(); });
   radars.loadStatic('data/radars.json');
   window.__azz = { S, map, mapView, store, share, reports, Spotify, vue, amis, avertir, live, Voice };
   mapView.setCar(store.get('car'));
@@ -1353,6 +1348,9 @@ async function boot() {
   amis.demarre().then(() => amis.relance()).catch(() => {}); avertir.vide();
   const inv = /^#ami=/.test(location.hash) ? location.href : ''; if (inv) { history.replaceState(null, '', location.pathname + location.search); accueilleAmi(inv); }
   if (!ESSAI) startGPS(true);
+  // Raccourcis de l'icône (appui long) : Maison, Travail
+  const but = { maison: 'home', travail: 'work' }[params.get('vers')], lieu = but && store.get('favorites')[but];
+  if (but) { history.replaceState(null, '', location.pathname); if (!lieu) return openSearch(but === 'home' ? 'setHome' : 'setWork'); toast('Recherche de votre position…'); const t0 = Date.now(), t = setInterval(() => { if (!S.pos && Date.now() - t0 < 8000) return; clearInterval(t); if (S.screen === 'explore') goPreview(lieu); }, 200); }
 }
 // Essai lancé depuis la page « Essayer » du site : départ et arrivée déjà choisis
 async function essaiDuSite() {

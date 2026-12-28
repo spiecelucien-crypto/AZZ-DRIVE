@@ -136,7 +136,7 @@ const STRICTES = new Set(['POST /compte', 'POST /entre', 'POST /entre-code']);
 
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url), origine = req.headers.get('origin') || '', site = PERMISES[origine] || (env.APERCUS && new RegExp(env.APERCUS).test(origine) ? env.SITE_APERCU || new URL(origine).hostname : '');
+    const u = new URL(req.url), origine = req.headers.get('origin') || '', site = (env.OUVERT !== 'non' && PERMISES[origine]) || (env.APERCUS && new RegExp(env.APERCUS).test(origine) ? env.SITE_APERCU || new URL(origine).hostname : '');
     const cors = site ? { 'access-control-allow-origin': origine, 'access-control-allow-methods': 'GET, PUT, POST, DELETE', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400', vary: 'origin' } : {};
     const rep = (corps, status = 200) => new Response(corps === null ? null : JSON.stringify(corps), { status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
     if (u.pathname === '/etat' && req.method === 'GET') { try { await une(env, 'SELECT count(*) AS n FROM comptes'); return rep({ ok: true }); } catch { return rep({ ok: false }, 503); } }

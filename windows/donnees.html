@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vos données · AZZ DRIVE</title>
+<meta name="description" content="Ce qu'AZZ DRIVE garde, ce qu'elle ne garde pas, et comment tout effacer.">
+<meta name="theme-color" content="#2f5bff">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="preload" href="polices/rubik.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/joie.css">
+<style>
+  html, body { height: auto; overflow: auto; position: static; }
+  body { background: var(--bg); min-height: 100dvh; -webkit-user-select: text; user-select: text; }
+  main { max-width: 640px; margin: 0 auto; padding: calc(var(--sat) + 22px) 20px calc(var(--sab) + 48px); font-size: 17px; line-height: 1.55; }
+  h1 { font-size: 36px; line-height: 1.08; letter-spacing: -1px; font-weight: 800; margin: 26px 0 12px; text-wrap: balance; }
+  h2 { font-size: 22px; font-weight: 750; margin: 34px 0 8px; }
+  p { margin: 0 0 12px; } ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 7px; }
+  main a, main .lien { color: var(--cyan); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .essentiel { background: var(--soleil); color: #2b1f00; border-radius: 26px; padding: 20px 22px; font-size: 19px; font-weight: 600; line-height: 1.4; margin: 20px 0 6px; }
+  .date { color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body class="clair">
+<main>
+  <a href="./">Retour à AZZ DRIVE</a>
+  <h1>Ce que nous gardons, et ce que nous ne gardons pas</h1>
+  <p class="essentiel">Nous ne recevons ni vos trajets, ni vos adresses, ni votre plaque, ni la liste de vos amis. Pas de publicité, pas de revente, pas d'outil qui vous suit.</p>
+
+  <h2>Le compte gratuit</h2>
+  <p>Le GPS marche sans compte. Si vous en créez un, il garde :</p>
+  <ul>
+    <li>votre prénom ou votre pseudo&nbsp;;</li>
+    <li>le modèle et la couleur de votre voiture, sans la plaque&nbsp;;</li>
+    <li>la voix et l'affichage choisis&nbsp;;</li>
+    <li>la date de création et le dernier jour d'utilisation&nbsp;;</li>
+    <li>la partie publique de vos clés d'accès, et une empreinte de votre code de secours.</li>
+  </ul>
+  <p>Votre visage, votre empreinte digitale et le code de votre téléphone ne nous parviennent jamais : c'est le téléphone qui vérifie. Il n'y a ni mot de passe ni adresse e-mail.</p>
+  <p>Ces données servent à vous rendre vos réglages et rien d'autre. Elles sont enregistrées dans l'Union européenne, chez Cloudflare. Un compte jamais rouvert pendant deux ans est effacé.</p>
+
+  <h2>Votre position</h2>
+  <ul>
+    <li><b>Rouler seul&nbsp;:</b> votre position reste dans le téléphone. Pour afficher la carte et calculer la route, l'application demande la zone, le départ et l'arrivée à des services de cartes : OpenFreeMap, Valhalla (FOSSGIS), OSRM, Photon (Komoot), Overpass, et Esri pour la vue satellite. Ils ne reçoivent pas votre nom, mais ils voient l'adresse internet de votre appareil, comme tout site visité.</li>
+    <li><b>Avec vos amis, ou quand un proche suit votre trajet&nbsp;:</b> votre position part chiffrée. Seules les personnes choisies peuvent la lire. Les relais qui la transportent (EMQX, HiveMQ, Mosquitto) ne voient pas son contenu.</li>
+    <li><b>Prévenir un proche&nbsp;:</b> le message de départ et d'arrivée est chiffré jusqu'à son téléphone.</li>
+    <li><b>Signaler un danger&nbsp;:</b> l'endroit et l'heure sont visibles par tous les conducteurs, sans votre nom.</li>
+  </ul>
+
+  <h2>Spotify</h2>
+  <p>La connexion se fait chez Spotify et reste dans votre téléphone. Nous ne recevons ni votre compte ni ce que vous écoutez.</p>
+
+  <h2>Tout effacer</h2>
+  <ul>
+    <li><b>Votre compte&nbsp;:</b> Réglages, «&nbsp;Mon compte&nbsp;», «&nbsp;Supprimer mon compte&nbsp;». L'effacement est immédiat.</li>
+    <li><b>Votre téléphone&nbsp;:</b> Réglages, «&nbsp;Réinitialiser l'application&nbsp;».</li>
+  </ul>
+
+  <h2>Vos droits</h2>
+  <p>Vous pouvez voir, corriger et effacer ces données dans «&nbsp;Mon compte&nbsp;». Pour en recevoir une copie ou poser une question, <button class="lien" id="ecrire">écrivez-nous</button><span id="mail"></span>. Si notre réponse ne vous convient pas, vous pouvez vous adresser à l'<a href="https://www.autoriteprotectiondonnees.be" rel="noopener">Autorité de protection des données</a>.</p>
+  <p>Moins de 13 ans ? Demandez à un parent de créer le compte avec vous.</p>
+  <p>AZZ DRIVE est un projet de Lucien Spiece, responsable de ces données.</p>
+  <p class="date">Mis à jour le 28 décembre 2026.</p>
+</main>
+<script>
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.body.classList.remove('clair');
+  document.getElementById('ecrire').onclick = (e) => { // l'adresse n'est pas écrite dans la page : les robots la ramassent
+    const a = document.createElement('a'), m = ['spicelucien', 'gmail.com'].join('@'); a.href = 'mailto:' + m + '?subject=' + encodeURIComponent('Mes données AZZ DRIVE'); a.textContent = m; document.getElementById('mail').append(' : ', a); e.target.disabled = true; a.click();
+  };
+</script>
+</body>
+</html>

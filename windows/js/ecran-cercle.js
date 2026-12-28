@@ -5,6 +5,8 @@ import { store } from './store.js';
 import { ESSAI } from './plan.js';
 import { amis } from './amis.js';
 import { avertir } from './avertir.js';
+import { compte } from './compte.js';
+import { avecCompte } from './ecran-compte.js';
 import { fmtDistance, fmtClock } from './geo.js';
 import qrcode from '../vendor/qrcode.js';
 
@@ -16,8 +18,13 @@ export function brancheCercle(c) {
   setInterval(() => { if (onglet === 'amis' && $('#cercle')) majAmis(); }, 5000);
 }
 
+// Qui a déjà des amis ou des proches reliés garde tout, même sans compte
+const dejaRelie = () => amis.liste.length + amis.demandes.length + amis.envoyees.length + avertir.contacts.length > 0 || ctx.share.active;
 export function openCercle(t = onglet) {
   onglet = t;
+  if (dejaRelie()) ouvre(); else avecCompte(t, ouvre);
+}
+function ouvre() {
   openSheet('Amis et proches', `${seg('ceOng', [['amis', 'Amis', 'users'], ['prevenir', 'Prévenir', 'bell'], ['suivi', 'Suivi', 'share']], onglet)}<div id="cercle" style="margin-top:14px"></div>`, (el) => {
     bindSeg(el, 'ceOng', (v) => { onglet = v; rend(); }); rend();
   }, () => ctx.apresFermeture());
@@ -85,8 +92,8 @@ export async function accueilleAmi(texte) {
   if (!a) { toast('Lien d\'ami incomplet : demandez-le à nouveau', 4000); return; }
   if (amis.liste.some((x) => x.id === a.id)) { toast(`${a.nom} est déjà dans vos amis`); openCercle('amis'); return; }
   openSheet('Rouler ensemble', `<div class="am-inv">${avatar({ name: a.nom })}<h3>${esc(a.nom)} vous invite</h3><p class="note" style="font-size:15px">Une fois la demande acceptée, vous verrez sa voiture sur la route et sur la carte, et ${esc(a.nom)} verra la vôtre. Vous pouvez arrêter quand vous voulez.</p>
-    ${store.get('name') ? '' : '<input class="field" id="inNom" maxlength="24" placeholder="Votre prénom" style="height:52px;margin-bottom:12px">'}<button class="btn primary block" id="inOui">Demander à ${esc(a.nom)}</button></div>`, (el) => {
-    $('#inOui', el).onclick = async () => { const n = $('#inNom', el); if (n) { if (!n.value.trim()) { toast('Indiquez votre prénom'); n.focus(); return; } store.set('name', n.value.trim()); } closeSheet(true); await demande(texte); openCercle('amis'); };
+    ${store.get('name') || (compte.pret && !compte.actif) ? '' : '<input class="field" id="inNom" maxlength="24" placeholder="Votre prénom" style="height:52px;margin-bottom:12px">'}<button class="btn primary block" id="inOui">Demander à ${esc(a.nom)}</button></div>`, (el) => {
+    $('#inOui', el).onclick = async () => { const n = $('#inNom', el); if (n) { if (!n.value.trim()) { toast('Indiquez votre prénom'); n.focus(); return; } store.set('name', n.value.trim()); } avecCompte('amis', async () => { closeSheet(true); await demande(texte); onglet = 'amis'; ouvre(); }); };
   });
 }
 
