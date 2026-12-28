@@ -117,7 +117,7 @@ Sans ce droit (identifiant Apple gratuit, Sideloadly), tout le reste de l'app fo
 | Sortie de route | Détectée après 3 positions hors trajet, recalcul automatique |
 | Arrivée | Détectée, annoncée, le partage passe à « arrivé » |
 | Conduite simulée | Le véhicule parcourt le trajet tout seul (×1 à ×8) : test sur simulateur ou au bureau |
-| Véhicule 3D | 5 modèles, 6 couleurs, roues qui tournent, cap lissé dans les virages |
+| Véhicule 3D | Les 108 voitures et silhouettes du web, avec recherche par marque, roues qui tournent et braquent, feux de freinage, cap lissé dans les virages |
 | Caméra de navigation | Vue de poursuite derrière le véhicule (inclinaison max. Apple Plans) ou vue d'ensemble, zoom selon la vitesse |
 | Écran de conduite | Mode paysage façon écran de voiture : onglets Navigation / Musique / Trajet, carte de manœuvre, vitesse, Spotify, trajet partagé |
 | Styles de carte | Nuit, Jour, Satellite 3D (relief et bâtiments réalistes) |
@@ -151,7 +151,7 @@ L'idée principale : **un seul moteur de navigation, sans interface, que tout le
 | `Sources/Services` | GPS (CoreLocation), itinéraires (MapKit), voix (AVFoundation) | Frameworks Apple |
 | `Sources/App` | Assemblage, réglages, `NavigationSession` | — |
 | `Sources/Map` | Carte `MKMapView` pilotée image par image | MapKit |
-| `Sources/Vehicle` | Modèles 3D et vue SceneKit transparente | SceneKit |
+| `Sources/Vehicle` | Garage, lecture de `Voitures3D/` et vue SceneKit transparente | SceneKit |
 | `Sources/Spotify` | Connexion PKCE, trousseau, API, contrôleur | AuthenticationServices |
 | `Sources/Sharing` | Suivi en direct : secret du lien (CryptoKit), relais MQTT, service | — |
 | `Sources/UI` | Écrans SwiftUI | SwiftUI |
@@ -159,7 +159,7 @@ L'idée principale : **un seul moteur de navigation, sans interface, que tout le
 
 ### Pourquoi c'est fluide
 
-1. **Seul le véhicule est en 3D.** La carte 3D est celle d'Apple (déjà optimisée). Le véhicule est une petite vue SceneKit transparente de 132 × 132 points posée au-dessus, avec quelques centaines de triangles, sans ombre calculée.
+1. **Seul le véhicule est en 3D.** La carte 3D est celle d'Apple (déjà optimisée). Le véhicule est une petite vue SceneKit transparente de 132 × 132 points posée au-dessus, sans ombre calculée.
 2. **Une seule boucle d'image** (`CADisplayLink`) règle la caméra et place le véhicule au même instant : aucun décalage entre la route et la voiture. 60 images/s en conduite, 30 en exploration.
 3. **Prédiction entre deux positions GPS.** Le GPS donne environ 1 position par seconde. Entre deux, le véhicule avance le long du tracé à la vitesse mesurée, puis l'écart est lissé (`PoseInterpolator`).
 4. **SwiftUI ne redessine presque rien.** Les données qui changent souvent sont isolées dans `LiveGuidance`. Seuls le bandeau et la barre du bas se mettent à jour, pas la carte.
@@ -211,10 +211,10 @@ Le secret du trajet est dans le lien, derrière le « # » : nom, destination et
 - [ ] **À faire par vous :** un essai réel en voiture (passager) pour régler les seuils d'annonce.
 
 ### Étape 2 — Scène 3D du véhicule (fait)
-- [x] Véhicule 3D léger, 5 modèles, 6 couleurs, aperçu tournant dans les réglages.
+- [x] Garage : les voitures et les couleurs de l'application web, aperçu tournant.
 - [x] Mouvement fluide entre deux positions, cap lissé, roues animées.
 - [x] Caméra de navigation : inclinaison 60°, zoom selon la vitesse, recentrage.
-- [ ] Option : remplacer un modèle par un fichier `.usdz` détaillé (déposez par exemple `suv.usdz` dans un dossier `Sources/Vehicle/Models`, relancez `xcodegen generate` : il remplace automatiquement le modèle en code). Restez sous 20 000 triangles.
+- [x] Voitures partagées avec le web : `node scripts/voitures-ios.mjs` les construit avec `windows/js/carrosserie.js`, puis écrit `Voitures3D/` (formes, couleurs, peinture traduite pour Metal). À relancer après chaque changement du garage web.
 
 ### Étape 3 — Spotify (fait, à configurer)
 - [x] Connexion sécurisée PKCE, jeton dans le trousseau, rafraîchissement automatique.

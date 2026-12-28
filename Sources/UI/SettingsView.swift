@@ -5,6 +5,8 @@ struct SettingsView: View {
     @EnvironmentObject private var spotify: SpotifyController
     @EnvironmentObject private var alerts: TripAlertService
     @Environment(\.dismiss) private var dismiss
+    /// `-AZZGarage` : garage ouvert d'office pour les captures automatiques.
+    @State private var showGarage = ProcessInfo.processInfo.arguments.contains("-AZZGarage")
 
     var body: some View {
         NavigationStack {
@@ -90,6 +92,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Réglages")
+            .navigationDestination(isPresented: $showGarage) { GarageView() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }

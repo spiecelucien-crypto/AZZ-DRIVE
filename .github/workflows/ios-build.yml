@@ -90,7 +90,7 @@ jobs:
           sleep 8; shot 4-navigation-virage
           xcrun simctl terminate "$UDID" "$BID"
 
-          xcrun simctl launch "$UDID" "$BID" -AZZDemo -AZZDemoHUD -AZZVehicle suv; sleep 18; shot 5-navigation-suv
+          xcrun simctl launch "$UDID" "$BID" -AZZDemo -AZZDemoHUD -AZZVehicle peugeot-208; sleep 18; shot 5-navigation-208
           xcrun simctl terminate "$UDID" "$BID"
 
           # Interface complète en paysage (comme un écran de voiture).
@@ -106,7 +106,9 @@ jobs:
             H=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
             if [ "$H" -gt "$W" ]; then sips -r 270 "$f" >/dev/null; fi
           done
-          xcrun simctl launch "$UDID" "$BID" -AZZSettings -AZZVehicle sportive; sleep 10; shot 6-reglages-vehicule
+          xcrun simctl launch "$UDID" "$BID" -AZZSettings -AZZVehicle bmw-serie-3; sleep 10; shot 6-reglages-vehicule
+          xcrun simctl terminate "$UDID" "$BID"
+          xcrun simctl launch "$UDID" "$BID" -AZZSettings -AZZGarage; sleep 10; shot 10-garage
           xcrun simctl terminate "$UDID" "$BID"
           ls -la screenshots
 
