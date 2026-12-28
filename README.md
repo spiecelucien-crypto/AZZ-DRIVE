@@ -125,7 +125,8 @@ Sans ce droit (identifiant Apple gratuit, Sideloadly), tout le reste de l'app fo
 | Proches qui suivent | Nombre et initiales des personnes qui regardent le trajet en direct |
 | Spotify | Lecture/pause, suivant/précédent, playlists, recherche rapide, sans quitter la carte |
 | Suivi par les proches | Lien à partager, page web en direct, heure d'arrivée, petits mots lus à voix haute ; tout est chiffré |
-| Tests | 31 tests du moteur et du suivi (Linux et iOS), 8 tests Spotify et chiffrement (iOS) |
+| Proches prévenus | Notification au départ et à l'arrivée par le même relais que le web (`relais/`), chiffrée ; repart seule quand le réseau revient |
+| Tests | 37 tests du moteur, du suivi et des avis (Linux et iOS), 10 tests Spotify et chiffrement (iOS) |
 
 ## Architecture
 
