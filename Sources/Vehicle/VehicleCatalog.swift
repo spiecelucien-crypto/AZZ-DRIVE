@@ -258,7 +258,7 @@ final class VehicleBuild {
 enum VehicleLighting {
     static func apply(to scene: SCNScene) {
         scene.lightingEnvironment.contents = sky
-        scene.lightingEnvironment.intensity = 1.3
+        scene.lightingEnvironment.intensity = 1.1
         for (intensity, x, y) in [(900, -Float.pi / 2.6, Float.pi / 4), (350, -Float.pi / 7, 0)] as [(CGFloat, Float, Float)] {
             let node = SCNNode()
             node.light = SCNLight()

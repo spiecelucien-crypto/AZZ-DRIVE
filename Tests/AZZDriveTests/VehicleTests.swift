@@ -31,13 +31,15 @@ final class VehicleTests: XCTestCase {
     @MainActor
     func testPaintShader() throws {
         let image = try render(VehicleStyle(modelID: "peugeot-208", colorID: "rouge"))
-        let pixels = try rgb(image)
+        // Fond gris et ombre au sol mis à part : les proportions se comptent sur la voiture seule.
+        let pixels = try rgb(image).filter { max($0.0, $0.1, $0.2) - min($0.0, $0.1, $0.2) > 12 || $0.0 < 60 }
         let total = Double(pixels.count)
+        XCTAssertGreaterThan(total, 1000)
         let red = pixels.filter { $0.0 > 90 && $0.1 < 70 && $0.2 < 80 }.count
         let dark = pixels.filter { $0.0 < 45 && $0.1 < 45 && $0.2 < 50 }.count
         let pink = pixels.filter { $0.0 > 230 && $0.1 < 40 && $0.2 > 200 }.count
-        XCTAssertGreaterThan(Double(red) / total, 0.05)
-        XCTAssertGreaterThan(Double(dark) / total, 0.02)
+        XCTAssertGreaterThan(Double(red) / total, 0.12)
+        XCTAssertGreaterThan(Double(dark) / total, 0.05)
         XCTAssertEqual(pink, 0)
     }
 
@@ -72,7 +74,7 @@ final class VehicleTests: XCTestCase {
         let renderer = SCNRenderer(device: try XCTUnwrap(MTLCreateSystemDefaultDevice()), options: nil)
         renderer.scene = scene
         renderer.pointOfView = camera
-        return renderer.snapshot(atTime: 0, with: CGSize(width: 900, height: 500), antialiasingMode: .multisampling4X)
+        return renderer.snapshot(atTime: 0, with: CGSize(width: 1440, height: 800), antialiasingMode: .multisampling4X)
     }
 
     private func rgb(_ image: UIImage) throws -> [(UInt8, UInt8, UInt8)] {

@@ -63,8 +63,9 @@ jobs:
             | tee build.log | grep -E "error:|warning: .*AZZ|Test Case|TEST SUCCEEDED|TEST FAILED|\*\*" || true
           grep -q "TEST SUCCEEDED" build.log
 
+      # Même après un essai raté : les Mac de GitHub sont rares, et l'application est déjà fabriquée.
       - name: Captures d'écran (mode démo)
-        if: success() && inputs.seulement == ''
+        if: "!cancelled() && inputs.seulement == ''"
         timeout-minutes: 16
         env:
           UDID: ${{ steps.sim.outputs.udid }}
@@ -114,7 +115,7 @@ jobs:
 
       # Le droit CarPlay suffit au simulateur : la voiture affiche l'app sans l'accord d'Apple.
       - name: Captures CarPlay (simulateur)
-        if: success() && inputs.seulement == ''
+        if: "!cancelled() && inputs.seulement == ''"
         continue-on-error: true
         timeout-minutes: 8
         env:
