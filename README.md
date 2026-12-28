@@ -77,6 +77,14 @@ Avant chaque mise en ligne : `node scripts/precharge.mjs` (liste des modules à 
 
 Crédits : données © OpenStreetMap (ODbL) par OpenFreeMap et OpenMapTiles ; essai de Mons par Overture Maps ; voix enregistrées avec [elevenlabs.io](https://elevenlabs.io) (offre gratuite, usage non commercial) ; matières ambientCG et Poly Haven (CC0) ; arbres faits avec EZ-Tree (MIT, `windows/data/arbres/LICENCE-EZ-Tree.txt`) ; police Rubik (OFL) ; MapLibre GL, Three.js, earcut, qrcode-generator (licences libres).
 
+## Application Android (Google Play)
+
+Le dossier `android/` ouvre l'application web en plein écran (Trusted Web Activity) : une mise à jour du site suffit, sans nouvel envoi à Google. La position et les notifications sont demandées au nom d'AZZ DRIVE, les liens d'amis s'ouvrent dans l'application, et un appui long sur l'icône propose Maison et Travail.
+
+- Fabrication : `.github/workflows/android-build.yml`, à chaque changement du dossier. L'artefact contient un `.apk` d'essai et un `.aab` non signé pour Google Play.
+- Avant l'envoi : signer le `.aab` avec une clé gardée hors du dépôt.
+- Après l'envoi : publier `https://vitrioweb.be/.well-known/assetlinks.json` avec l'empreinte SHA-256 du certificat donnée par la Play Console. Sans ce fichier, une barre d'adresse reste affichée en haut.
+
 ## Installer l'app iOS native sur iPhone (depuis Windows)
 
 Chaque mise à jour de `main` publie un fichier `AZZ-DRIVE.ipa` dans la release **ios-latest** (onglet Releases du dépôt). Il n'est pas signé : on le signe avec son propre identifiant Apple.
