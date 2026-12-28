@@ -3,15 +3,11 @@ import UIKit
 
 final class VehicleSceneView: SCNView {
     private let vehicleHolder = SCNNode()
-    private let bodyNode = SCNNode()
     private let cameraNode = SCNNode()
-    private let contactShadow = SCNNode()
-    private let brakeGlow = SCNNode()
-    private var wheels: [SCNNode] = []
+    private var vehicle: VehicleBuild?
     private var currentStyle: VehicleStyle?
     private var lastYaw: Float = .nan
     private var lastPitch: Double = .nan
-    private var wheelAngle: Float = 0
     private var smoothedYaw: Float = 0
     private var roll: Float = 0
     private var suspension: Float = 0
@@ -35,39 +31,6 @@ final class VehicleSceneView: SCNView {
         scene.background.contents = UIColor.clear
         scene.rootNode.addChildNode(vehicleHolder)
 
-        let shadowGeometry = SCNPlane(width: 2.35, height: 4.65)
-        shadowGeometry.cornerRadius = 0.55
-        let shadowMaterial = SCNMaterial()
-        shadowMaterial.isDoubleSided = true
-        shadowMaterial.lightingModel = .constant
-        shadowMaterial.diffuse.contents = UIColor(white: 0, alpha: 0.22)
-        shadowMaterial.writesToDepthBuffer = false
-        shadowGeometry.materials = [shadowMaterial]
-
-        contactShadow.geometry = shadowGeometry
-        contactShadow.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
-        contactShadow.position = SCNVector3(0, 0.005, 0)
-        contactShadow.renderingOrder = -1
-        vehicleHolder.addChildNode(contactShadow)
-        vehicleHolder.addChildNode(bodyNode)
-
-        // Halo rouge discret derrière le véhicule, visible uniquement lors d'une décélération.
-        let glowGeometry = SCNPlane(width: 1.7, height: 0.5)
-        glowGeometry.cornerRadius = 0.2
-        let glowMaterial = SCNMaterial()
-        glowMaterial.isDoubleSided = true
-        glowMaterial.lightingModel = .constant
-        glowMaterial.diffuse.contents = UIColor(red: 1, green: 0.08, blue: 0.08, alpha: 1)
-        glowMaterial.writesToDepthBuffer = false
-        glowGeometry.materials = [glowMaterial]
-
-        brakeGlow.geometry = glowGeometry
-        brakeGlow.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
-        brakeGlow.position = SCNVector3(0, 0.55, 2.1) // l'avant pointe vers -Z
-        brakeGlow.opacity = 0
-        brakeGlow.renderingOrder = 2
-        bodyNode.addChildNode(brakeGlow)
-
         let camera = SCNCamera()
         camera.usesOrthographicProjection = true
         camera.orthographicScale = 3.0
@@ -76,35 +39,7 @@ final class VehicleSceneView: SCNView {
         cameraNode.camera = camera
         scene.rootNode.addChildNode(cameraNode)
 
-        let ambient = SCNNode()
-        ambient.light = SCNLight()
-        ambient.light?.type = .ambient
-        ambient.light?.intensity = 260
-        scene.rootNode.addChildNode(ambient)
-
-        let sun = SCNNode()
-        sun.light = SCNLight()
-        sun.light?.type = .directional
-        sun.light?.intensity = 1100
-        sun.eulerAngles = SCNVector3(-Float.pi / 2.6, Float.pi / 4, 0)
-        scene.rootNode.addChildNode(sun)
-
-        let fill = SCNNode()
-        fill.light = SCNLight()
-        fill.light?.type = .directional
-        fill.light?.intensity = 380
-        fill.eulerAngles = SCNVector3(-Float.pi / 5, -Float.pi * 0.75, 0)
-        scene.rootNode.addChildNode(fill)
-
-        let rear = SCNNode()
-        rear.light = SCNLight()
-        rear.light?.type = .directional
-        rear.light?.intensity = 520
-        rear.eulerAngles = SCNVector3(-Float.pi / 7, 0, 0)
-        scene.rootNode.addChildNode(rear)
-
-        scene.lightingEnvironment.contents = Self.environmentImage
-        scene.lightingEnvironment.intensity = 1.0
+        VehicleLighting.apply(to: scene)
 
         self.scene = scene
         setPitch(60)
@@ -113,27 +48,13 @@ final class VehicleSceneView: SCNView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) non utilisé") }
 
-    private static let environmentImage: UIImage = {
-        let size = CGSize(width: 128, height: 64)
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            let colors = [UIColor(red: 0.12, green: 0.15, blue: 0.24, alpha: 1).cgColor,
-                          UIColor(red: 0.32, green: 0.36, blue: 0.46, alpha: 1).cgColor,
-                          UIColor(red: 0.55, green: 0.55, blue: 0.6, alpha: 1).cgColor,
-                          UIColor(red: 0.05, green: 0.05, blue: 0.06, alpha: 1).cgColor] as CFArray
-            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.38, 0.5, 0.56])!
-            ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
-        }
-    }()
-
     func configure(_ style: VehicleStyle) {
         guard style != currentStyle else { return }
         currentStyle = style
-        bodyNode.childNodes.forEach { $0.removeFromParentNode() }
-        let built = VehicleFactory.make(style)
-        bodyNode.addChildNode(built.root)
-        wheels = built.wheels
-        // Le halo de freinage doit rester au-dessus du modèle reconstruit.
-        bodyNode.addChildNode(brakeGlow)
+        vehicle?.root.removeFromParentNode()
+        let built = VehicleBuild(style: style)
+        vehicleHolder.addChildNode(built.root)
+        vehicle = built
     }
 
     func setPitch(_ pitch: Double) {
@@ -180,7 +101,6 @@ final class VehicleSceneView: SCNView {
         let deceleration = (lastSpeed - smoothedSpeed) / max(dt, 0.001)
         let targetBrake = Float(min(1, max(0, (deceleration - 0.5) / 1.5)))
         brakeIntensity += (targetBrake - brakeIntensity) * Float(min(1, dt * 8.0))
-        brakeGlow.opacity = CGFloat(brakeIntensity * 0.75)
         lastSpeed = smoothedSpeed
 
         let targetScale: Float = 3.0 + speedFactor * 0.35
@@ -188,14 +108,9 @@ final class VehicleSceneView: SCNView {
         cameraNode.camera?.orthographicScale = Double(cameraScale)
 
         vehicleHolder.eulerAngles.y = smoothedYaw
-        bodyNode.eulerAngles = SCNVector3(0, 0, roll)
-        bodyNode.position = SCNVector3(0, suspension, 0)
-        contactShadow.opacity = CGFloat(0.82 - speedFactor * 0.10)
+        vehicle?.body.eulerAngles = SCNVector3(-0.014 * brakeIntensity, 0, roll)
+        vehicle?.body.position = SCNVector3(0, suspension, 0)
 
-        if speed > 0.5, !wheels.isEmpty {
-            wheelAngle -= Float(speed * dt / 0.34)
-            wheelAngle = wheelAngle.truncatingRemainder(dividingBy: 2 * .pi)
-            for wheel in wheels { wheel.eulerAngles.x = wheelAngle }
-        }
+        vehicle?.animate(speed: Float(max(0, speed)), turnRate: turnRate, brake: brakeIntensity, dt: Float(dt))
     }
 }

@@ -1,4 +1,3 @@
-import SceneKit
 import SwiftUI
 
 struct SettingsView: View {
@@ -12,24 +11,14 @@ struct SettingsView: View {
             Form {
                 Section("Mon véhicule") {
                     VehiclePreview(style: settings.vehicleStyle)
-                        .frame(height: 180)
+                        .frame(height: 190)
                         .listRowInsets(EdgeInsets())
-                    Picker("Modèle", selection: $settings.vehicleModel) {
-                        ForEach(VehicleModel.allCases) { Text($0.displayName).tag($0) }
+                    NavigationLink {
+                        GarageView()
+                    } label: {
+                        LabeledContent("Modèle", value: VehicleModel.named(settings.vehicleModel).displayName)
                     }
-                    HStack(spacing: 12) {
-                        ForEach(VehicleColor.all) { c in
-                            Button { settings.vehicleColorID = c.id } label: {
-                                Circle().fill(Color(uiColor: c.color))
-                                    .frame(width: 34, height: 34)
-                                    .overlay(Circle().stroke(settings.vehicleColorID == c.id ? Theme.accent : Theme.line,
-                                                             lineWidth: settings.vehicleColorID == c.id ? 3 : 1))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(c.name)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+                    VehicleColorPicker()
                 }
 
                 Section {
@@ -104,43 +93,5 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("OK") { dismiss() } } }
         }
-    }
-}
-
-/// Aperçu 3D tournant du véhicule choisi (rendu uniquement quand la feuille est ouverte).
-private struct VehiclePreview: UIViewRepresentable {
-    let style: VehicleStyle
-
-    func makeUIView(context: Context) -> SCNView {
-        let view = SCNView()
-        view.backgroundColor = UIColor(Theme.background)
-        view.antialiasingMode = .multisampling4X
-        view.autoenablesDefaultLighting = true
-        view.allowsCameraControl = true
-        view.scene = SCNScene()
-        let camera = SCNNode()
-        camera.camera = SCNCamera()
-        camera.camera?.fieldOfView = 35
-        camera.position = SCNVector3(0, 4.5, 9)
-        camera.look(at: SCNVector3(0, 0.6, 0))
-        view.scene?.rootNode.addChildNode(camera)
-        view.pointOfView = camera
-        context.coordinator.holder.runAction(.repeatForever(.rotateBy(x: 0, y: .pi * 2, z: 0, duration: 10)))
-        view.scene?.rootNode.addChildNode(context.coordinator.holder)
-        return view
-    }
-
-    func updateUIView(_ view: SCNView, context: Context) {
-        guard context.coordinator.style != style else { return }
-        context.coordinator.style = style
-        context.coordinator.holder.childNodes.forEach { $0.removeFromParentNode() }
-        context.coordinator.holder.addChildNode(VehicleFactory.make(style).root)
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    final class Coordinator {
-        let holder = SCNNode()
-        var style: VehicleStyle?
     }
 }

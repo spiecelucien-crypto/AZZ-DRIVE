@@ -94,9 +94,8 @@ struct AZZDriveApp: App {
                     if args.contains("-AZZDemo") {
                         model.session.startDemo(autoStart: !args.contains("-AZZDemoPreview"))
                     }
-                    if let i = args.firstIndex(of: "-AZZVehicle"), i + 1 < args.count,
-                       let m = VehicleModel(rawValue: args[i + 1]) {
-                        model.settings.vehicleModel = m
+                    if let i = args.firstIndex(of: "-AZZVehicle"), i + 1 < args.count {
+                        model.settings.vehicleModel = VehicleModel.named(args[i + 1]).id
                     }
                     if let i = args.firstIndex(of: "-AZZMapStyle"), i + 1 < args.count,
                        let style = MapStyle(rawValue: args[i + 1]) {

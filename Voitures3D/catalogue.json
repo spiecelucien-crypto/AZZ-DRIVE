@@ -1,0 +1,704 @@
+{
+ "voitures": [
+  {
+   "id": "citadine",
+   "marque": "",
+   "nom": "Citadine",
+   "type": "citadine"
+  },
+  {
+   "id": "berline",
+   "marque": "",
+   "nom": "Berline",
+   "type": "berline"
+  },
+  {
+   "id": "suv",
+   "marque": "",
+   "nom": "SUV",
+   "type": "suv"
+  },
+  {
+   "id": "sportive",
+   "marque": "",
+   "nom": "Sportive",
+   "type": "sportive"
+  },
+  {
+   "id": "break",
+   "marque": "",
+   "nom": "Break",
+   "type": "break"
+  },
+  {
+   "id": "utilitaire",
+   "marque": "",
+   "nom": "Utilitaire",
+   "type": "utilitaire"
+  },
+  {
+   "id": "peugeot-208",
+   "marque": "Peugeot",
+   "nom": "208",
+   "type": "citadine"
+  },
+  {
+   "id": "peugeot-2008",
+   "marque": "Peugeot",
+   "nom": "2008",
+   "type": "suv"
+  },
+  {
+   "id": "peugeot-308",
+   "marque": "Peugeot",
+   "nom": "308",
+   "type": "citadine"
+  },
+  {
+   "id": "peugeot-3008",
+   "marque": "Peugeot",
+   "nom": "3008",
+   "type": "suv"
+  },
+  {
+   "id": "peugeot-508",
+   "marque": "Peugeot",
+   "nom": "508",
+   "type": "berline"
+  },
+  {
+   "id": "peugeot-e-208",
+   "marque": "Peugeot",
+   "nom": "e-208",
+   "type": "citadine"
+  },
+  {
+   "id": "renault-clio",
+   "marque": "Renault",
+   "nom": "Clio",
+   "type": "citadine"
+  },
+  {
+   "id": "renault-captur",
+   "marque": "Renault",
+   "nom": "Captur",
+   "type": "suv"
+  },
+  {
+   "id": "renault-megane-e-tech",
+   "marque": "Renault",
+   "nom": "Mégane E-Tech",
+   "type": "suv"
+  },
+  {
+   "id": "renault-austral",
+   "marque": "Renault",
+   "nom": "Austral",
+   "type": "suv"
+  },
+  {
+   "id": "renault-scenic-e-tech",
+   "marque": "Renault",
+   "nom": "Scénic E-Tech",
+   "type": "suv"
+  },
+  {
+   "id": "renault-5-e-tech",
+   "marque": "Renault",
+   "nom": "5 E-Tech",
+   "type": "citadine"
+  },
+  {
+   "id": "renault-kangoo",
+   "marque": "Renault",
+   "nom": "Kangoo",
+   "type": "utilitaire"
+  },
+  {
+   "id": "renault-trafic",
+   "marque": "Renault",
+   "nom": "Trafic",
+   "type": "utilitaire"
+  },
+  {
+   "id": "citroen-c3",
+   "marque": "Citroën",
+   "nom": "C3",
+   "type": "citadine"
+  },
+  {
+   "id": "citroen-c4",
+   "marque": "Citroën",
+   "nom": "C4",
+   "type": "citadine"
+  },
+  {
+   "id": "citroen-c5-aircross",
+   "marque": "Citroën",
+   "nom": "C5 Aircross",
+   "type": "suv"
+  },
+  {
+   "id": "citroen-berlingo",
+   "marque": "Citroën",
+   "nom": "Berlingo",
+   "type": "utilitaire"
+  },
+  {
+   "id": "dacia-sandero",
+   "marque": "Dacia",
+   "nom": "Sandero",
+   "type": "citadine"
+  },
+  {
+   "id": "dacia-duster",
+   "marque": "Dacia",
+   "nom": "Duster",
+   "type": "suv"
+  },
+  {
+   "id": "dacia-jogger",
+   "marque": "Dacia",
+   "nom": "Jogger",
+   "type": "break"
+  },
+  {
+   "id": "dacia-spring",
+   "marque": "Dacia",
+   "nom": "Spring",
+   "type": "citadine"
+  },
+  {
+   "id": "volkswagen-polo",
+   "marque": "Volkswagen",
+   "nom": "Polo",
+   "type": "citadine"
+  },
+  {
+   "id": "volkswagen-golf",
+   "marque": "Volkswagen",
+   "nom": "Golf",
+   "type": "citadine"
+  },
+  {
+   "id": "volkswagen-id-3",
+   "marque": "Volkswagen",
+   "nom": "ID.3",
+   "type": "citadine"
+  },
+  {
+   "id": "volkswagen-id-4",
+   "marque": "Volkswagen",
+   "nom": "ID.4",
+   "type": "suv"
+  },
+  {
+   "id": "volkswagen-tiguan",
+   "marque": "Volkswagen",
+   "nom": "Tiguan",
+   "type": "suv"
+  },
+  {
+   "id": "volkswagen-passat",
+   "marque": "Volkswagen",
+   "nom": "Passat",
+   "type": "break"
+  },
+  {
+   "id": "volkswagen-transporter",
+   "marque": "Volkswagen",
+   "nom": "Transporter",
+   "type": "utilitaire"
+  },
+  {
+   "id": "bmw-serie-1",
+   "marque": "BMW",
+   "nom": "Série 1",
+   "type": "citadine"
+  },
+  {
+   "id": "bmw-serie-3",
+   "marque": "BMW",
+   "nom": "Série 3",
+   "type": "berline"
+  },
+  {
+   "id": "bmw-serie-5",
+   "marque": "BMW",
+   "nom": "Série 5",
+   "type": "berline"
+  },
+  {
+   "id": "bmw-x1",
+   "marque": "BMW",
+   "nom": "X1",
+   "type": "suv"
+  },
+  {
+   "id": "bmw-x5",
+   "marque": "BMW",
+   "nom": "X5",
+   "type": "suv"
+  },
+  {
+   "id": "bmw-i4",
+   "marque": "BMW",
+   "nom": "i4",
+   "type": "berline"
+  },
+  {
+   "id": "bmw-m4",
+   "marque": "BMW",
+   "nom": "M4",
+   "type": "sportive"
+  },
+  {
+   "id": "mercedes-benz-classe-a",
+   "marque": "Mercedes-Benz",
+   "nom": "Classe A",
+   "type": "citadine"
+  },
+  {
+   "id": "mercedes-benz-classe-c",
+   "marque": "Mercedes-Benz",
+   "nom": "Classe C",
+   "type": "berline"
+  },
+  {
+   "id": "mercedes-benz-classe-e",
+   "marque": "Mercedes-Benz",
+   "nom": "Classe E",
+   "type": "berline"
+  },
+  {
+   "id": "mercedes-benz-gla",
+   "marque": "Mercedes-Benz",
+   "nom": "GLA",
+   "type": "suv"
+  },
+  {
+   "id": "mercedes-benz-glc",
+   "marque": "Mercedes-Benz",
+   "nom": "GLC",
+   "type": "suv"
+  },
+  {
+   "id": "mercedes-benz-classe-g",
+   "marque": "Mercedes-Benz",
+   "nom": "Classe G",
+   "type": "suv"
+  },
+  {
+   "id": "mercedes-benz-sprinter",
+   "marque": "Mercedes-Benz",
+   "nom": "Sprinter",
+   "type": "utilitaire"
+  },
+  {
+   "id": "audi-a1",
+   "marque": "Audi",
+   "nom": "A1",
+   "type": "citadine"
+  },
+  {
+   "id": "audi-a3",
+   "marque": "Audi",
+   "nom": "A3",
+   "type": "citadine"
+  },
+  {
+   "id": "audi-a4-avant",
+   "marque": "Audi",
+   "nom": "A4 Avant",
+   "type": "break"
+  },
+  {
+   "id": "audi-a6",
+   "marque": "Audi",
+   "nom": "A6",
+   "type": "berline"
+  },
+  {
+   "id": "audi-q3",
+   "marque": "Audi",
+   "nom": "Q3",
+   "type": "suv"
+  },
+  {
+   "id": "audi-q5",
+   "marque": "Audi",
+   "nom": "Q5",
+   "type": "suv"
+  },
+  {
+   "id": "audi-e-tron-gt",
+   "marque": "Audi",
+   "nom": "e-tron GT",
+   "type": "sportive"
+  },
+  {
+   "id": "tesla-model-3",
+   "marque": "Tesla",
+   "nom": "Model 3",
+   "type": "berline"
+  },
+  {
+   "id": "tesla-model-y",
+   "marque": "Tesla",
+   "nom": "Model Y",
+   "type": "suv"
+  },
+  {
+   "id": "tesla-model-s",
+   "marque": "Tesla",
+   "nom": "Model S",
+   "type": "berline"
+  },
+  {
+   "id": "toyota-yaris",
+   "marque": "Toyota",
+   "nom": "Yaris",
+   "type": "citadine"
+  },
+  {
+   "id": "toyota-corolla",
+   "marque": "Toyota",
+   "nom": "Corolla",
+   "type": "citadine"
+  },
+  {
+   "id": "toyota-c-hr",
+   "marque": "Toyota",
+   "nom": "C-HR",
+   "type": "suv"
+  },
+  {
+   "id": "toyota-rav4",
+   "marque": "Toyota",
+   "nom": "RAV4",
+   "type": "suv"
+  },
+  {
+   "id": "toyota-gr86",
+   "marque": "Toyota",
+   "nom": "GR86",
+   "type": "sportive"
+  },
+  {
+   "id": "ford-fiesta",
+   "marque": "Ford",
+   "nom": "Fiesta",
+   "type": "citadine"
+  },
+  {
+   "id": "ford-puma",
+   "marque": "Ford",
+   "nom": "Puma",
+   "type": "suv"
+  },
+  {
+   "id": "ford-kuga",
+   "marque": "Ford",
+   "nom": "Kuga",
+   "type": "suv"
+  },
+  {
+   "id": "ford-mustang",
+   "marque": "Ford",
+   "nom": "Mustang",
+   "type": "sportive"
+  },
+  {
+   "id": "ford-transit",
+   "marque": "Ford",
+   "nom": "Transit",
+   "type": "utilitaire"
+  },
+  {
+   "id": "fiat-500",
+   "marque": "Fiat",
+   "nom": "500",
+   "type": "citadine"
+  },
+  {
+   "id": "fiat-panda",
+   "marque": "Fiat",
+   "nom": "Panda",
+   "type": "citadine"
+  },
+  {
+   "id": "fiat-ducato",
+   "marque": "Fiat",
+   "nom": "Ducato",
+   "type": "utilitaire"
+  },
+  {
+   "id": "mini-cooper",
+   "marque": "Mini",
+   "nom": "Cooper",
+   "type": "citadine"
+  },
+  {
+   "id": "mini-countryman",
+   "marque": "Mini",
+   "nom": "Countryman",
+   "type": "suv"
+  },
+  {
+   "id": "kia-picanto",
+   "marque": "Kia",
+   "nom": "Picanto",
+   "type": "citadine"
+  },
+  {
+   "id": "kia-ceed",
+   "marque": "Kia",
+   "nom": "Ceed",
+   "type": "citadine"
+  },
+  {
+   "id": "kia-sportage",
+   "marque": "Kia",
+   "nom": "Sportage",
+   "type": "suv"
+  },
+  {
+   "id": "kia-niro",
+   "marque": "Kia",
+   "nom": "Niro",
+   "type": "suv"
+  },
+  {
+   "id": "kia-ev6",
+   "marque": "Kia",
+   "nom": "EV6",
+   "type": "suv"
+  },
+  {
+   "id": "hyundai-i20",
+   "marque": "Hyundai",
+   "nom": "i20",
+   "type": "citadine"
+  },
+  {
+   "id": "hyundai-kona",
+   "marque": "Hyundai",
+   "nom": "Kona",
+   "type": "suv"
+  },
+  {
+   "id": "hyundai-tucson",
+   "marque": "Hyundai",
+   "nom": "Tucson",
+   "type": "suv"
+  },
+  {
+   "id": "hyundai-ioniq-5",
+   "marque": "Hyundai",
+   "nom": "Ioniq 5",
+   "type": "suv"
+  },
+  {
+   "id": "skoda-fabia",
+   "marque": "Škoda",
+   "nom": "Fabia",
+   "type": "citadine"
+  },
+  {
+   "id": "skoda-octavia-combi",
+   "marque": "Škoda",
+   "nom": "Octavia Combi",
+   "type": "break"
+  },
+  {
+   "id": "skoda-kodiaq",
+   "marque": "Škoda",
+   "nom": "Kodiaq",
+   "type": "suv"
+  },
+  {
+   "id": "skoda-enyaq",
+   "marque": "Škoda",
+   "nom": "Enyaq",
+   "type": "suv"
+  },
+  {
+   "id": "seat-ibiza",
+   "marque": "Seat",
+   "nom": "Ibiza",
+   "type": "citadine"
+  },
+  {
+   "id": "cupra-leon",
+   "marque": "Cupra",
+   "nom": "Leon",
+   "type": "citadine"
+  },
+  {
+   "id": "cupra-formentor",
+   "marque": "Cupra",
+   "nom": "Formentor",
+   "type": "suv"
+  },
+  {
+   "id": "opel-corsa",
+   "marque": "Opel",
+   "nom": "Corsa",
+   "type": "citadine"
+  },
+  {
+   "id": "opel-astra",
+   "marque": "Opel",
+   "nom": "Astra",
+   "type": "citadine"
+  },
+  {
+   "id": "opel-mokka",
+   "marque": "Opel",
+   "nom": "Mokka",
+   "type": "suv"
+  },
+  {
+   "id": "nissan-juke",
+   "marque": "Nissan",
+   "nom": "Juke",
+   "type": "suv"
+  },
+  {
+   "id": "nissan-qashqai",
+   "marque": "Nissan",
+   "nom": "Qashqai",
+   "type": "suv"
+  },
+  {
+   "id": "volvo-xc40",
+   "marque": "Volvo",
+   "nom": "XC40",
+   "type": "suv"
+  },
+  {
+   "id": "volvo-xc60",
+   "marque": "Volvo",
+   "nom": "XC60",
+   "type": "suv"
+  },
+  {
+   "id": "volvo-xc90",
+   "marque": "Volvo",
+   "nom": "XC90",
+   "type": "suv"
+  },
+  {
+   "id": "volvo-v60",
+   "marque": "Volvo",
+   "nom": "V60",
+   "type": "break"
+  },
+  {
+   "id": "volvo-ex30",
+   "marque": "Volvo",
+   "nom": "EX30",
+   "type": "suv"
+  },
+  {
+   "id": "land-rover-defender",
+   "marque": "Land Rover",
+   "nom": "Defender",
+   "type": "suv"
+  },
+  {
+   "id": "land-rover-range-rover-evoque",
+   "marque": "Land Rover",
+   "nom": "Range Rover Evoque",
+   "type": "suv"
+  },
+  {
+   "id": "porsche-911",
+   "marque": "Porsche",
+   "nom": "911",
+   "type": "sportive"
+  },
+  {
+   "id": "porsche-taycan",
+   "marque": "Porsche",
+   "nom": "Taycan",
+   "type": "sportive"
+  },
+  {
+   "id": "porsche-macan",
+   "marque": "Porsche",
+   "nom": "Macan",
+   "type": "suv"
+  },
+  {
+   "id": "porsche-cayenne",
+   "marque": "Porsche",
+   "nom": "Cayenne",
+   "type": "suv"
+  },
+  {
+   "id": "ferrari-roma",
+   "marque": "Ferrari",
+   "nom": "Roma",
+   "type": "sportive"
+  },
+  {
+   "id": "lamborghini-huracan",
+   "marque": "Lamborghini",
+   "nom": "Huracán",
+   "type": "sportive"
+  }
+ ],
+ "couleurs": [
+  {
+   "id": "noir",
+   "nom": "Noir",
+   "hex": "#0d0f13"
+  },
+  {
+   "id": "blanc",
+   "nom": "Blanc nacré",
+   "hex": "#e9ebee"
+  },
+  {
+   "id": "gris",
+   "nom": "Gris titane",
+   "hex": "#5b6068"
+  },
+  {
+   "id": "argent",
+   "nom": "Argent",
+   "hex": "#a9aeb5"
+  },
+  {
+   "id": "rouge",
+   "nom": "Rouge",
+   "hex": "#b3121b"
+  },
+  {
+   "id": "bleu",
+   "nom": "Bleu nuit",
+   "hex": "#163a8a"
+  },
+  {
+   "id": "vert",
+   "nom": "Vert anglais",
+   "hex": "#1f4d3a"
+  },
+  {
+   "id": "jaune",
+   "nom": "Jaune",
+   "hex": "#e8b30d"
+  },
+  {
+   "id": "orange",
+   "nom": "Orange",
+   "hex": "#e2621b"
+  },
+  {
+   "id": "violet",
+   "nom": "Violet",
+   "hex": "#4b2a7b"
+  }
+ ]
+}

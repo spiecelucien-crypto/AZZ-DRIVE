@@ -19,6 +19,10 @@ targets:
     platform: iOS
     sources:
       - Sources
+      # Voitures partagées avec le web, écrites par scripts/voitures-ios.mjs.
+      - path: Voitures3D
+        type: folder
+        buildPhase: resources
     info:
       path: Generated/Info.plist
       properties:

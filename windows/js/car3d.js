@@ -238,7 +238,7 @@ export function animateCar(car, { speed = 0, turnRate = 0, braking = false, nigh
   const cible = THREE.MathUtils.clamp(Math.atan2(u.spec.wheelBase * turnRate, Math.max(2.5, speed)), -0.55, 0.55); u.braque = vers(u.braque, cible, 0.12);
   for (const w of u.wheels) { w.wheel.rotation.x = w.side < 0 ? u.spin : -u.spin; w.pivot.rotation.y = w.front ? -u.braque : 0; }
   u.body.rotation.z = vers(u.body.rotation.z, THREE.MathUtils.clamp(turnRate * speed * 0.006, -0.04, 0.04), 0.28);
-  u.body.rotation.x = vers(u.body.rotation.x, braking ? 0.014 : 0, 0.3);
+  u.body.rotation.x = vers(u.body.rotation.x, braking ? -0.014 : 0, 0.3);
   const intensite = braking ? 2.6 : night ? 1.25 : 0.55; u.feux.uFeu.value.setRGB(intensite, intensite * 0.05, intensite * 0.04); u.feux.uPhare.value = night ? 1.4 : 0.3;
   u.mats.stop.color.setHex(braking ? 0xff3b3b : 0x5a080b);
   u.glow.material.opacity = braking ? 0.6 : night ? 0.35 : 0;

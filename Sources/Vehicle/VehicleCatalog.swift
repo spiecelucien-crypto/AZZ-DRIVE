@@ -1,22 +1,40 @@
 import SceneKit
 import UIKit
 
-/// Véhicules disponibles. Les modèles sont construits en code (quelques centaines
-/// de triangles) : aucun fichier 3D à charger, rendu instantané et très léger.
-/// Pour un modèle détaillé, déposez `<id>.usdz` dans Sources/Vehicle/Models :
-/// il remplacera automatiquement la version en code.
-enum VehicleModel: String, CaseIterable, Identifiable, Codable {
-    case citadine, berline, suv, sportive, utilitaire
+/// Modèle du garage. Les voitures sans marque sont les silhouettes générales (« Citadine », « SUV »…).
+struct VehicleModel: Decodable, Identifiable, Equatable {
+    var id: String
+    var marque: String
+    var nom: String
+    /// Silhouette de base : citadine, berline, break, suv, sportive ou utilitaire.
+    var type: String
 
-    var id: String { rawValue }
+    var displayName: String { marque.isEmpty ? nom : "\(marque) \(nom)" }
 
-    var displayName: String {
-        switch self {
-        case .citadine: return "Citadine"
-        case .berline: return "Berline"
-        case .suv: return "SUV"
-        case .sportive: return "Sportive"
-        case .utilitaire: return "Utilitaire"
+    static var all: [VehicleModel] { VehicleLibrary.models }
+    /// Un modèle retiré du catalogue redevient la voiture de départ.
+    static func named(_ id: String) -> VehicleModel { all.first { $0.id == id } ?? all[0] }
+
+    /// Recherche sans accents ni majuscules, sur la marque et le nom.
+    static func search(_ query: String) -> [VehicleModel] {
+        let words = query.split(separator: " ")
+        return all.filter { model in
+            words.allSatisfy { model.displayName.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
+    }
+
+    struct Group: Identifiable {
+        /// Vide pour les silhouettes générales.
+        var brand: String
+        var models: [VehicleModel]
+        var id: String { brand }
+    }
+
+    /// Marques dans l'ordre du catalogue, silhouettes générales d'abord.
+    static func grouped(_ models: [VehicleModel]) -> [Group] {
+        models.reduce(into: []) { groups, model in
+            if let i = groups.firstIndex(where: { $0.brand == model.marque }) { groups[i].models.append(model) }
+            else { groups.append(Group(brand: model.marque, models: [model])) }
         }
     }
 }
@@ -24,265 +42,174 @@ enum VehicleModel: String, CaseIterable, Identifiable, Codable {
 struct VehicleColor: Identifiable, Equatable {
     let id: String
     let name: String
-    let color: UIColor
+    /// « #b3121b », comme sur le web et dans la page de suivi des proches.
+    let hex: String
 
-    static let all: [VehicleColor] = [
-        VehicleColor(id: "cyan", name: "Cyan AZZ", color: UIColor(red: 0.15, green: 0.84, blue: 0.91, alpha: 1)),
-        VehicleColor(id: "rouge", name: "Rouge", color: UIColor(red: 0.86, green: 0.13, blue: 0.17, alpha: 1)),
-        VehicleColor(id: "blanc", name: "Blanc", color: UIColor(white: 0.94, alpha: 1)),
-        VehicleColor(id: "noir", name: "Noir", color: UIColor(white: 0.12, alpha: 1)),
-        VehicleColor(id: "jaune", name: "Jaune", color: UIColor(red: 0.98, green: 0.78, blue: 0.12, alpha: 1)),
-        VehicleColor(id: "vert", name: "Vert", color: UIColor(red: 0.56, green: 0.89, blue: 0.36, alpha: 1)),
-    ]
+    var color: UIColor { UIColor(hex: hex) }
 
+    static var all: [VehicleColor] { VehicleLibrary.colors }
     static func named(_ id: String) -> VehicleColor { all.first { $0.id == id } ?? all[0] }
+}
 
-    /// « #dc2129 », pour la page de suivi des proches.
-    var hex: String {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
-        color.getRed(&r, green: &g, blue: &b, alpha: nil)
-        return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+extension UIColor {
+    /// « #rrvvbb ».
+    convenience init(hex: String) {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        self.init(red: CGFloat(value >> 16 & 255) / 255, green: CGFloat(value >> 8 & 255) / 255,
+                  blue: CGFloat(value & 255) / 255, alpha: 1)
     }
 }
 
 struct VehicleStyle: Equatable {
-    var model: VehicleModel
+    var modelID: String
     var colorID: String
 
-    static let `default` = VehicleStyle(model: .citadine, colorID: "noir")
+    static let `default` = VehicleStyle(modelID: "citadine", colorID: "noir")
 }
 
-/// Construction des nœuds 3D. Repère : l'avant du véhicule pointe vers -Z,
-/// le haut vers +Y, 1 unité = 1 mètre.
-///
-/// Chaque carrosserie est un profil latéral (capot, pare-brise, toit, hayon) extrudé
-/// sur la largeur, avec bords arrondis : une vraie silhouette de voiture pour
-/// quelques centaines de triangles seulement.
-enum VehicleFactory {
-    struct Built {
-        let root: SCNNode
-        let wheels: [SCNNode]
-    }
+/// Voiture montée, prête à rouler. Repère : avant vers -Z, haut vers +Y, 1 unité = 1 mètre.
+final class VehicleBuild {
+    let root = SCNNode()
+    /// Caisse seule : elle penche et plonge, les roues restent au sol.
+    let body = SCNNode()
+    private let wheelRadius: Float
+    private let wheelbase: Float
+    private var spinning: [SCNNode] = []
+    private var steering: [SCNNode] = []
+    private let paint: SCNMaterial
+    private let stopLight = SCNMaterial()
+    private let glow: SCNNode
+    private var angle: Float = 0
+    private var steer: Float = 0
+    private var lastBrake: Float = -1
 
-    /// Profil latéral en mètres : x le long du véhicule (avant > 0), y vers le haut.
-    private struct Profile {
-        var length: Float, width: Float, wheelRadius: Float
-        var sill: Float          // bas de caisse
-        var noseHeight: Float    // haut du pare-chocs avant
-        var hoodFront: Float     // avant du capot
-        var belt: Float          // ligne de caisse (base des vitres)
-        var windshieldBase: Float, roofFront: Float, roofRear: Float, rearGlassBase: Float
-        var roof: Float
-        var tail: Float          // haut de la face arrière
-        var spoiler = false
-        var van = false
-    }
-
-    private static func profile(_ model: VehicleModel) -> Profile {
-        switch model {
-        case .citadine:
-            return Profile(length: 4.05, width: 1.8, wheelRadius: 0.32, sill: 0.28, noseHeight: 0.62, hoodFront: 0.76,
-                           belt: 0.9, windshieldBase: 0.55, roofFront: -0.3, roofRear: -1.4, rearGlassBase: -1.88,
-                           roof: 1.36, tail: 0.9)
-        case .berline:
-            return Profile(length: 4.7, width: 1.82, wheelRadius: 0.33, sill: 0.28, noseHeight: 0.62, hoodFront: 0.74,
-                           belt: 0.92, windshieldBase: 0.95, roofFront: 0.05, roofRear: -1.15, rearGlassBase: -1.6,
-                           roof: 1.42, tail: 0.92)
-        case .suv:
-            return Profile(length: 4.6, width: 1.9, wheelRadius: 0.40, sill: 0.42, noseHeight: 0.92, hoodFront: 1.02,
-                           belt: 1.15, windshieldBase: 0.75, roofFront: -0.05, roofRear: -1.95, rearGlassBase: -2.18,
-                           roof: 1.72, tail: 1.12)
-        case .sportive:
-            return Profile(length: 4.45, width: 1.92, wheelRadius: 0.34, sill: 0.22, noseHeight: 0.48, hoodFront: 0.58,
-                           belt: 0.78, windshieldBase: 0.55, roofFront: -0.35, roofRear: -0.95, rearGlassBase: -1.9,
-                           roof: 1.18, tail: 0.82, spoiler: true)
-        case .utilitaire:
-            return Profile(length: 5.0, width: 2.0, wheelRadius: 0.36, sill: 0.35, noseHeight: 0.85, hoodFront: 1.0,
-                           belt: 1.2, windshieldBase: 1.7, roofFront: 1.15, roofRear: -2.5, rearGlassBase: -2.5,
-                           roof: 2.05, tail: 2.05, van: true)
+    init(style: VehicleStyle) {
+        // Le garage est contrôlé par les tests : chaque modèle du catalogue a son fichier.
+        guard let mesh = VehicleLibrary.mesh(VehicleModel.named(style.modelID).id) else {
+            fatalError("Voitures3D : fichier illisible pour \(style.modelID)")
         }
-    }
+        let card = mesh.card
+        wheelRadius = card.rayon
+        wheelbase = card.empattement
+        paint = Self.paintMaterial(color: VehicleColor.named(style.colorID).color, card: card)
+        stopLight.lightingModel = .constant
+        glow = Self.groundDecal(UIColor(red: 1, green: 0.12, blue: 0.1, alpha: 0.9),
+                                width: card.w * 1.5, length: 1.7, z: card.l / 2 + 0.45, additive: true, order: -2)
 
-    static func make(_ style: VehicleStyle) -> Built {
-        if let url = Bundle.main.url(forResource: style.model.rawValue, withExtension: "usdz"),
-           let scene = try? SCNScene(url: url) {
-            let root = SCNNode()
-            scene.rootNode.childNodes.forEach { root.addChildNode($0) }
-            return Built(root: root, wheels: [])
+        var materials: [String: SCNMaterial] = ["paint": paint, "stop": stopLight]
+        for (name, look) in card.matieres {
+            let m = SCNMaterial()
+            m.lightingModel = .physicallyBased
+            m.diffuse.contents = UIColor(hex: look.c)
+            m.metalness.contents = look.metal
+            m.roughness.contents = look.rug
+            // Pneus et jantes sont ouverts : on en voit l'intérieur.
+            m.isDoubleSided = true
+            materials[name] = m
         }
-        return procedural(style)
+        var wheel: [SCNGeometry] = [], caliper: [SCNGeometry] = []
+        for (piece, geometry) in zip(card.morceaux, mesh.geometries) {
+            geometry.materials = [materials[piece.m] ?? SCNMaterial()]
+            switch piece.p {
+            case .caisse: body.addChildNode(SCNNode(geometry: geometry))
+            case .roue: wheel.append(geometry)
+            case .etrier: caliper.append(geometry)
+            }
+        }
+        root.addChildNode(body)
+        addPlates(card)
+
+        for place in card.roues {
+            let pivot = SCNNode(), spin = SCNNode(), side = SCNNode()
+            pivot.position = SCNVector3(place.x, wheelRadius, place.z)
+            // La même roue sert des deux côtés, retournée à gauche pour montrer sa jante.
+            if place.x < 0 { side.eulerAngles.y = .pi }
+            wheel.forEach { side.addChildNode(SCNNode(geometry: $0)) }
+            spin.addChildNode(side)
+            pivot.addChildNode(spin)
+            caliper.forEach { pivot.addChildNode(SCNNode(geometry: $0)) }
+            root.addChildNode(pivot)
+            spinning.append(spin)
+            if place.avant { steering.append(pivot) }
+        }
+
+        // Ombre douce et reflet des feux sur la route : des plans transparents, bien plus légers que de vraies lumières.
+        root.addChildNode(Self.groundDecal(UIColor(white: 0, alpha: 0.6), width: card.w * 1.45, length: card.l * 1.2,
+                                           z: 0, additive: false, order: -4))
+        root.addChildNode(Self.groundDecal(UIColor(white: 0, alpha: 0.75), width: card.w * 1.08, length: card.l * 0.98,
+                                           z: 0, additive: false, order: -3))
+        root.addChildNode(glow)
+        setBrake(0)
     }
 
-    private static func material(_ color: UIColor, metal: CGFloat = 0.1, rough: CGFloat = 0.5,
-                                 emission: UIColor? = nil, clearCoat: Bool = false) -> SCNMaterial {
+    /// `turnRate` en radians par seconde, positif vers la gauche. `brake` de 0 à 1.
+    func animate(speed: Float, turnRate: Float, brake: Float, dt: Float) {
+        angle = (angle - speed * dt / wheelRadius).truncatingRemainder(dividingBy: 2 * .pi)
+        spinning.forEach { $0.eulerAngles.x = angle }
+        // Angle des roues : celui du virage réellement suivi, limité comme sur une vraie voiture.
+        let target = max(-0.55, min(0.55, atan2(wheelbase * turnRate, max(2.5, speed))))
+        steer += (target - steer) * (1 - exp(-dt / 0.12))
+        steering.forEach { $0.eulerAngles.y = steer }
+        if abs(brake - lastBrake) > 0.02 { setBrake(brake) }
+    }
+
+    private func setBrake(_ brake: Float) {
+        lastBrake = brake
+        let power = 1.1 + 1.6 * brake
+        paint.setValue(NSValue(scnVector3: SCNVector3(power, power * 0.05, power * 0.04)), forKey: "uFeu")
+        stopLight.diffuse.contents = UIColor(red: 0.35 + 0.65 * CGFloat(brake), green: 0.03 + 0.2 * CGFloat(brake),
+                                             blue: 0.04 + 0.19 * CGFloat(brake), alpha: 1)
+        glow.opacity = CGFloat(0.2 + 0.5 * brake)
+    }
+
+    /// Peinture vernie. Vitres, phares, feux, calandre et joints de portes sont dessinés par le nuanceur
+    /// du web, traduit en Metal : nets de près comme de loin, sans aucune image à charger.
+    private static func paintMaterial(color: UIColor, card: VehicleMesh.Card) -> SCNMaterial {
         let m = SCNMaterial()
         m.lightingModel = .physicallyBased
         m.diffuse.contents = color
-        m.metalness.contents = metal
-        m.roughness.contents = rough
-        if let emission { m.emission.contents = emission }
-        if clearCoat {
-            // Vernis : reflets nets sur la peinture, même sombre.
-            m.clearCoat.contents = 1.0
-            m.clearCoatRoughness.contents = 0.08
+        m.metalness.contents = 0.35
+        m.roughness.contents = 0.27
+        m.clearCoat.contents = 1.0
+        m.clearCoatRoughness.contents = 0.03
+        m.isDoubleSided = true
+        m.shaderModifiers = [
+            .geometry: """
+            #pragma varyings
+            float vV; float vZ; float3 vP; float3 vN;
+            #pragma body
+            out.vV = _geometry.texcoords[0].x;
+            out.vZ = _geometry.texcoords[0].y;
+            out.vP = _geometry.position.xyz;
+            out.vN = _geometry.normal;
+            """,
+            .surface: VehicleLibrary.paintShader,
+        ]
+        for (name, v) in zip(["uA", "uB", "uC", "uD"], card.cotes) {
+            m.setValue(NSValue(scnVector4: SCNVector4(v[0], v[1], v[2], v[3])), forKey: name)
         }
+        m.setValue(NSNumber(value: 0.9), forKey: "uPhare")
         return m
     }
 
-    /// Profil extrudé sur la largeur, tourné pour que l'avant pointe vers -Z.
-    private static func extrude(_ points: [(Float, Float)], width: Float, chamfer: CGFloat, material: SCNMaterial) -> SCNNode {
-        let path = UIBezierPath()
-        path.move(to: CGPoint(x: CGFloat(points[0].0), y: CGFloat(points[0].1)))
-        for p in points.dropFirst() { path.addLine(to: CGPoint(x: CGFloat(p.0), y: CGFloat(p.1))) }
-        path.close()
-        path.flatness = 0.01
-        let shape = SCNShape(path: path, extrusionDepth: CGFloat(width))
-        shape.chamferRadius = chamfer
-        shape.chamferMode = .both
-        shape.materials = [material]
-        let node = SCNNode(geometry: shape)
-        node.eulerAngles.y = .pi / 2
-        return node
+    private func addPlates(_ card: VehicleMesh.Card) {
+        for (place, isFront) in zip(card.plaques, [false, true]) {
+            let node = SCNNode(geometry: SCNPlane(width: 0.52, height: 0.113))
+            let m = SCNMaterial()
+            m.diffuse.contents = Self.plateImage
+            m.lightingModel = .constant
+            m.multiply.contents = UIColor(white: 0.8, alpha: 1)
+            node.geometry?.materials = [m]
+            node.position = SCNVector3(0, place[0], place[1])
+            if isFront { node.eulerAngles.y = .pi }
+            body.addChildNode(node)
+        }
     }
 
-    private static func procedural(_ style: VehicleStyle) -> Built {
-        let p = profile(style.model)
-        let L = p.length, W = p.width
-        let paintColor = VehicleColor.named(style.colorID).color
-        let paint = material(paintColor, metal: 0.15, rough: 0.38, clearCoat: true)
-        // Vitres teintées sans reflet d'environnement : restent sombres sous tous les angles.
-        let glass = SCNMaterial()
-        glass.lightingModel = .blinn
-        glass.diffuse.contents = UIColor(red: 0.03, green: 0.04, blue: 0.06, alpha: 1)
-        glass.specular.contents = UIColor(white: 0.35, alpha: 1)
-        glass.shininess = 0.8
-        let trim = material(UIColor(white: 0.05, alpha: 1), metal: 0, rough: 0.7)
-        let tire = material(UIColor(white: 0.06, alpha: 1), metal: 0, rough: 0.9)
-        let rim = material(UIColor(white: 0.7, alpha: 1), metal: 0.9, rough: 0.25)
-        let headlight = material(.white, emission: UIColor(white: 1, alpha: 1))
-        let taillight = material(UIColor(red: 0.6, green: 0, blue: 0, alpha: 1),
-                                 emission: UIColor(red: 1, green: 0.08, blue: 0.1, alpha: 1))
-
-        let root = SCNNode()
-
-        // Carrosserie.
-        var body: [(Float, Float)] = [
-            (-L / 2, p.sill + 0.08), (-L / 2 + 0.1, p.sill), (L / 2 - 0.12, p.sill), (L / 2, p.sill + 0.12),
-            (L / 2, p.noseHeight), (L / 2 - 0.28, p.hoodFront), (p.windshieldBase, p.belt),
-        ]
-        if p.van {
-            body += [(p.roofFront, p.roof), (-L / 2 + 0.05, p.roof), (-L / 2, p.roof - 0.08)]
-        } else {
-            body += [(p.rearGlassBase, p.belt + 0.03), (-L / 2 + 0.03, p.tail)]
-        }
-        root.addChildNode(extrude(body, width: W, chamfer: 0.18, material: paint))
-
-        // Vitrage et toit.
-        if p.van {
-            let ws = extrude([(p.windshieldBase + 0.03, p.belt + 0.03), (p.roofFront + 0.03, p.roof - 0.06),
-                              (p.roofFront - 0.02, p.roof - 0.06), (p.windshieldBase - 0.02, p.belt + 0.03)],
-                             width: W * 0.86, chamfer: 0.02, material: glass)
-            root.addChildNode(ws)
-            for side: Float in [-1, 1] {
-                let win = SCNNode(geometry: SCNBox(width: 0.02, height: CGFloat(p.roof - p.belt - 0.15), length: 0.8, chamferRadius: 0.01))
-                win.geometry?.materials = [glass]
-                win.position = SCNVector3(side * (W / 2 + 0.005), (p.belt + p.roof) / 2, -(p.roofFront - 0.45))
-                root.addChildNode(win)
-            }
-        } else {
-            let green = extrude([(p.windshieldBase, p.belt - 0.02), (p.roofFront, p.roof), (p.roofRear, p.roof),
-                                 (p.rearGlassBase, p.belt + 0.01)],
-                                width: W * 0.8, chamfer: 0.08, material: glass)
-            root.addChildNode(green)
-            let roofLen = p.roofFront - p.roofRear - 0.08
-            let roofPanel = SCNNode(geometry: SCNBox(width: CGFloat(W * 0.76), height: 0.05, length: CGFloat(roofLen), chamferRadius: 0.025))
-            roofPanel.geometry?.materials = [paint]
-            roofPanel.position = SCNVector3(0, p.roof + 0.005, -(p.roofFront + p.roofRear) / 2)
-            root.addChildNode(roofPanel)
-            // Rétroviseurs.
-            for side: Float in [-1, 1] {
-                let mirror = SCNNode(geometry: SCNBox(width: 0.2, height: 0.12, length: 0.1, chamferRadius: 0.03))
-                mirror.geometry?.materials = [paint]
-                mirror.position = SCNVector3(side * (W / 2 + 0.02), p.belt + 0.08, -(p.windshieldBase - 0.15))
-                root.addChildNode(mirror)
-            }
-        }
-
-        // Boucliers et bas de caisse sombres.
-        let bumperY = p.sill + 0.1
-        for z: Float in [-L / 2 - 0.005, L / 2 + 0.005] {
-            let bumper = SCNNode(geometry: SCNBox(width: CGFloat(W * 0.92), height: 0.14, length: 0.04, chamferRadius: 0.02))
-            bumper.geometry?.materials = [trim]
-            bumper.position = SCNVector3(0, bumperY, z)
-            root.addChildNode(bumper)
-        }
-
-        // Phares, feux arrière et plaque.
-        let lightY = p.van ? p.noseHeight + 0.05 : (p.noseHeight + p.hoodFront) / 2
-        let tailY = p.van ? p.belt : p.tail - 0.1
-        for side: Float in [-1, 1] {
-            // Phare : plan tourné vers l'avant, invisible depuis l'arrière (vue de poursuite).
-            let hl = SCNNode(geometry: SCNPlane(width: 0.42, height: 0.09))
-            hl.geometry?.materials = [headlight]
-            hl.eulerAngles.y = .pi
-            hl.position = SCNVector3(side * W * 0.31, lightY, -L / 2 - 0.03)
-            root.addChildNode(hl)
-
-            let tl = SCNNode(geometry: SCNBox(width: 0.44, height: 0.1, length: 0.04, chamferRadius: 0.02))
-            tl.geometry?.materials = [taillight]
-            tl.position = SCNVector3(side * W * 0.32, tailY, L / 2 + 0.02)
-            root.addChildNode(tl)
-        }
-        let lightBar = SCNNode(geometry: SCNBox(width: CGFloat(W * 0.4), height: 0.025, length: 0.03, chamferRadius: 0.01))
-        lightBar.geometry?.materials = [taillight]
-        lightBar.position = SCNVector3(0, tailY, L / 2 + 0.02)
-        root.addChildNode(lightBar)
-
-        let plate = SCNNode(geometry: SCNPlane(width: 0.52, height: 0.12))
-        let plateMat = SCNMaterial()
-        plateMat.diffuse.contents = plateImage
-        plateMat.emission.contents = plateImage
-        plateMat.emission.intensity = 0.35
-        plateMat.lightingModel = .constant
-        plate.geometry?.materials = [plateMat]
-        plate.position = SCNVector3(0, bumperY + 0.17, L / 2 + 0.03)
-        root.addChildNode(plate)
-
-        if p.spoiler {
-            let wing = SCNNode(geometry: SCNBox(width: CGFloat(W * 0.9), height: 0.04, length: 0.28, chamferRadius: 0.02))
-            wing.geometry?.materials = [paint]
-            wing.position = SCNVector3(0, p.tail + 0.18, L / 2 - 0.2)
-            root.addChildNode(wing)
-        }
-
-        // Roues : un pivot par roue, qui tourne autour de l'axe X.
-        var wheels: [SCNNode] = []
-        let axle = L / 2 - p.wheelRadius - 0.42
-        for (x, z) in [(-1, -1), (1, -1), (-1, 1), (1, 1)] as [(Float, Float)] {
-            let pivot = SCNNode()
-            pivot.position = SCNVector3(x * (W / 2 - 0.1), p.wheelRadius, z * axle)
-            let tireGeo = SCNCylinder(radius: CGFloat(p.wheelRadius), height: 0.24)
-            tireGeo.radialSegmentCount = 20
-            tireGeo.materials = [tire, rim, rim]
-            let tireNode = SCNNode(geometry: tireGeo)
-            tireNode.eulerAngles.z = .pi / 2
-            pivot.addChildNode(tireNode)
-            root.addChildNode(pivot)
-            wheels.append(pivot)
-        }
-
-        // Ombre douce et reflets des feux sur la route (plans transparents, bien plus légers que de vraies lumières).
-        root.addChildNode(groundDecal(image: shadowImage, width: W * 1.45, length: L * 1.2, z: 0, additive: false, order: -3))
-        root.addChildNode(groundDecal(image: glowImage(red: 1, green: 0.1, blue: 0.08, alpha: 0.55),
-                                      width: W * 1.5, length: 3.2, z: L / 2 + 1.3, additive: true, order: -2))
-
-        return Built(root: root, wheels: wheels)
-    }
-
-    private static func groundDecal(image: UIImage, width: Float, length: Float, z: Float, additive: Bool, order: Int) -> SCNNode {
+    private static func groundDecal(_ color: UIColor, width: Float, length: Float, z: Float, additive: Bool, order: Int) -> SCNNode {
         let plane = SCNPlane(width: CGFloat(width), height: CGFloat(length))
         let m = SCNMaterial()
-        m.diffuse.contents = image
+        m.diffuse.contents = radial(color)
         m.lightingModel = .constant
         m.writesToDepthBuffer = false
         if additive { m.blendMode = .add }
@@ -292,12 +219,6 @@ enum VehicleFactory {
         node.position = SCNVector3(0, 0.01, z)
         node.renderingOrder = order
         return node
-    }
-
-    private static let shadowImage: UIImage = radial(UIColor(white: 0, alpha: 0.55))
-
-    private static func glowImage(red: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) -> UIImage {
-        radial(UIColor(red: red, green: green, blue: blue, alpha: alpha))
     }
 
     private static func radial(_ color: UIColor) -> UIImage {
@@ -326,6 +247,40 @@ enum VehicleFactory {
             let text = "AZZ-DRIVE" as NSString
             let textSize = text.size(withAttributes: attrs)
             text.draw(at: CGPoint(x: 26 + (234 - textSize.width) / 2, y: (60 - textSize.height) / 2), withAttributes: attrs)
+        }
+    }()
+}
+
+/// Lumière commune à la carte et au garage : un ciel à refléter, deux projecteurs.
+enum VehicleLighting {
+    static func apply(to scene: SCNScene) {
+        scene.lightingEnvironment.contents = sky
+        scene.lightingEnvironment.intensity = 1.3
+        for (intensity, x, y) in [(900, -Float.pi / 2.6, Float.pi / 4), (350, -Float.pi / 7, 0)] as [(CGFloat, Float, Float)] {
+            let node = SCNNode()
+            node.light = SCNLight()
+            node.light?.type = .directional
+            node.light?.intensity = intensity
+            node.eulerAngles = SCNVector3(x, y, 0)
+            scene.rootNode.addChildNode(node)
+        }
+    }
+
+    /// Ciel en image panoramique : zénith sombre (le toit garde sa couleur), horizon clair,
+    /// et quatre bandes lumineuses qui glissent sur la carrosserie.
+    private static let sky: UIImage = {
+        let size = CGSize(width: 512, height: 256)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            let colors = [UIColor(hex: "#34465e"), UIColor(hex: "#8d9db0"), UIColor(hex: "#c8d4e2"),
+                          UIColor(hex: "#6a6d72"), UIColor(hex: "#2a2c30")].map(\.cgColor) as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.35, 0.5, 0.56, 1])!
+            ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            UIColor.white.setFill()
+            for i in 0..<4 {
+                UIBezierPath(roundedRect: CGRect(x: 14 + 128 * i, y: 104, width: 100, height: 12), cornerRadius: 6).fill()
+            }
         }
     }()
 }

@@ -2,6 +2,10 @@ name: iOS build & tests
 
 on:
   workflow_dispatch:
+    inputs:
+      seulement:
+        description: "Une seule classe d'essais, sans captures ni IPA (par exemple VehicleTests)"
+        default: ""
   push:
     branches: [ main ]
   pull_request:
@@ -43,9 +47,13 @@ jobs:
         env:
           # Active l'essai du suivi en direct par un vrai relais (voir TripSecretTests).
           TEST_RUNNER_AZZ_RELAIS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+          # Images des voitures du garage, rangées avec les captures.
+          TEST_RUNNER_AZZ_IMAGES: ${{ github.workspace }}/screenshots
+          SEULEMENT: ${{ inputs.seulement }}
         run: |
           set -o pipefail
-          xcodebuild test \
+          mkdir -p screenshots
+          xcodebuild test ${SEULEMENT:+-only-testing:AZZ-DRIVETests/$SEULEMENT} \
             -project AZZ-DRIVE.xcodeproj \
             -scheme AZZ-DRIVE \
             -destination "id=${{ steps.sim.outputs.udid }}" \
@@ -56,7 +64,7 @@ jobs:
           grep -q "TEST SUCCEEDED" build.log
 
       - name: Captures d'écran (mode démo)
-        if: success()
+        if: success() && inputs.seulement == ''
         timeout-minutes: 16
         env:
           UDID: ${{ steps.sim.outputs.udid }}
@@ -104,7 +112,7 @@ jobs:
 
       # Le droit CarPlay suffit au simulateur : la voiture affiche l'app sans l'accord d'Apple.
       - name: Captures CarPlay (simulateur)
-        if: success()
+        if: success() && inputs.seulement == ''
         continue-on-error: true
         timeout-minutes: 8
         env:
@@ -119,6 +127,7 @@ jobs:
         run: |
           [ -d screenshots ] || exit 0
           cd screenshots
+          shopt -s nullglob
           for f in *.png; do sips -s format jpeg -s formatOptions 82 -Z 1600 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
           git init -q -b captures-ios
           git add -A
@@ -142,6 +151,7 @@ jobs:
 
   ipa:
     name: IPA à installer sur iPhone (non signé)
+    if: inputs.seulement == '' || inputs.seulement == null
     runs-on: macos-15
     timeout-minutes: 40
     steps:

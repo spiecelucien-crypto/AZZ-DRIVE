@@ -13,7 +13,9 @@ struct TripInfo: Codable, Equatable {
         var coord: [Double]
     }
     struct Car: Codable, Equatable {
+        /// Silhouette générale, puis modèle précis quand il y en a un : la page de suivi dessine la même voiture.
         var model: String
+        var vid = ""
         var color: String
         var plate = ""
     }

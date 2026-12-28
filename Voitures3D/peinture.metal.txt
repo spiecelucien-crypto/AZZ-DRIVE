@@ -1,0 +1,62 @@
+#pragma arguments
+float4 uA; float4 uB; float4 uC; float4 uD; float3 uFeu; float uPhare;
+#pragma varyings
+float vV; float vZ; float3 vP; float3 vN;
+#pragma declaration
+float bo(float2 p, float2 c, float2 d, float r){ float2 q=abs(p-c)-d+r; return min(max(q.x,q.y),0.)+length(max(q,float2(0.)))-r; }
+float net(float d){ float w=max(fwidth(d),.0008); return clamp(.5-d/w,0.,1.); } // 1 à l'intérieur
+float trait(float d, float e){ float w=max(fwidth(d),.0005); return clamp((e-abs(d))/w+.5,0.,1.)*min(1.,e*2.2/w+.12); }
+#pragma body
+float vV=in.vV, vZ=in.vZ; float3 vP=in.vP, vN=normalize(in.vN);
+float4 diffuseColor=float4(_surface.diffuse);
+float rug=.27, met=.35, vernis=1.; float3 lum=float3(0.);
+float3 P=vP; float ax=abs(P.x), y=P.y, L2=uA.x, W2=uA.y, sill=uA.z, belt=uA.w, nose=uB.x, tail=uB.y, H=uB.w; int dr=int(uD.w+.5); bool fourgon=(dr&1)>0, protege=(dr&2)>0, toitNoir=(dr&4)>0, malle=(dr&16)>0;
+      float3 noir=float3(.012,.013,.015), verreC=float3(.010,.014,.018), chrome=float3(.72,.74,.76); float flanc=smoothstep(.55,.75,abs(normalize(vN).x));
+      if(vZ<.5||vZ>4.5){
+        float av=step(P.z,-L2+.62), ar=step(L2-.5,P.z);
+        if(toitNoir&&y>H-.12&&vV<0.) diffuseColor.rgb=noir;
+        // Joints de portes, capot, coffre
+        float j=0.; if(vZ<.5){ float bz=uC.w; if(y<belt+.01&&y>sill+.11){ j=max(j,trait(P.z-uC.z-.12-(belt-y)*.12,.0035)*flanc); j=max(j,trait(P.z-(fourgon?uC.z+1.4:bz),.0035)*flanc); if(!fourgon&&(dr&8)==0&&P.z<uC.y+.2) j=max(j,trait(P.z-min(bz+.95,uC.y-uB.z*.2)-max(0.,uB.z+.25-y)*-.25,.0035)*flanc); }
+          j=max(j,trait(y-sill-.11,.003)*flanc*step(uC.x+uB.z,P.z)*step(P.z,uC.y-uB.z));
+          if(P.z<uC.z) j=max(j,trait(ax-W2*.8-(P.z+L2)*.02,.0035)*step(.6,vN.y)*step(-L2+.12,P.z)); if(ar>.5) j=max(j,trait(bo(float2(ax,y),float2(0.,mix(sill+.26,malle?belt+.2:H,.5)),float2(W2*(fourgon?.93:.74),(malle?belt+.2:H)-sill-.26)*float2(1.,.5),.06),.0035)*step(.3,vN.z)); if(fourgon&&ar>.5) j=max(j,trait(P.x,.004)*step(sill+.3,y));
+          for(int i=0;i<2;i++){ if(i==1&&(fourgon||(dr&8)>0)) break; float hz2=(i==0?(fourgon?uC.z+1.4:bz):min(bz+.95,uC.y-uB.z*.2))-.17; float d=bo(float2(P.z,y),float2(hz2,belt-.105),float2(.085,.012),.012); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.45,flanc*(net(d-.012)-net(d))*.8); if(flanc>.5&&d<.0){ met=.8; rug=.2; } }
+          float jc=net(abs(vV+.012)-.006)*flanc*step(y,belt+.03); diffuseColor.rgb=mix(diffuseColor.rgb,chrome,jc*.9); met=mix(met,1.,jc); }
+        diffuseColor.rgb*=1.-j*.93;
+        // Bas de caisse et protections
+        float bas=net(y-sill-.085-(protege?.05:0.)); if(protege&&vZ<.5) for(int i=0;i<2;i++) bas=max(bas,net(length(float2(P.z-(i==0?uC.x:uC.y),y-uB.z))-uB.z-.115)*flanc); if(vZ>.5) bas=0.;
+        // Vitres et leur cadre noir
+        float dv=-vV; if(fourgon&&vZ<.5&&ar>.5&&vN.z>.5) dv=bo(float2(ax,y),float2(W2*.45,belt+(H-belt)*.48),float2(W2*.36,(H-belt)*.27),.05); float ve=net(dv), ca=net(dv-.02);
+        if(vZ>4.5){ ca=ve; }
+        diffuseColor.rgb=mix(diffuseColor.rgb,noir,max(bas,ca)); rug=mix(rug,.75,bas); met=mix(met,0.,max(bas,ca)); vernis*=1.-bas; rug=mix(rug,.18,ca);
+        float haut=clamp((y-belt)/(H-belt),0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,mix(float3(.034,.036,.038),verreC,smoothstep(0.,.55,haut)),ve); rug=mix(rug,.04,ve);
+        if(flanc>.5&&vZ<.5) { float mo=trait(P.z-(fourgon?uC.z+1.52:uC.w),.045)*ve; diffuseColor.rgb=mix(diffuseColor.rgb,noir*1.4,mo); rug=mix(rug,.3,mo); }
+        // Face avant
+        if(av>.5&&vZ<.5&&vN.z<.45){ float2 q=float2(ax,y); int fa=int(uD.x+.5), cg=int(uD.y+.5); float d, gr=1e3;
+          if(cg==0) gr=min(bo(q,float2(0.,nose-.135),float2(W2*.44,.035),.02),1e3); if(cg==1) gr=bo(q,float2(.155,nose-.17),float2(.125,.1),.04); if(cg==2) gr=bo(float2(ax-(y-nose+.2)*.18,y),float2(0.,nose-.21),float2(W2*.46,.15),.05); if(cg==3) gr=bo(float2(ax+(y-nose+.2)*.25,y),float2(0.,nose-.185),float2(W2*.5,.095),.05);
+          float pr=bo(float2(ax,y),float2(0.,sill+.155),float2(W2*(cg==4?.6:.68),cg==4?.04:.065),.03), la=max(net(gr),net(pr)), fil=.35+.65*step(.45,fract(y*42.));
+          float cad=net(gr-.012)-net(gr); if(cg>0&&cg<4){ diffuseColor.rgb=mix(diffuseColor.rgb,chrome,cad); met=mix(met,1.,cad); rug=mix(rug,.12,cad); }
+          diffuseColor.rgb=mix(diffuseColor.rgb,cg==1?noir*(.4+2.4*step(.5,fract(P.x*48.))):noir*(.35+1.8*fil),la); met*=1.-la; rug=mix(rug,.5,la); vernis*=1.-la;
+          if(cg==3){ float et=net(abs(length(float2(P.x,y-nose+.185))-.062)-.007); diffuseColor.rgb=mix(diffuseColor.rgb,chrome,et); met=mix(met,1.,et); }
+          float ab=net(bo(q,float2(W2*.83,sill+.2),float2(.05,.075),.03)); diffuseColor.rgb=mix(diffuseColor.rgb,noir,ab); vernis*=1.-ab;
+          if(fa==2) d=length(q-float2(W2*.72,nose-.1))-.1; else d=max(bo(float2(ax,y-(ax-W2*.5)*.16),float2(W2*.75,nose-.145),float2(W2*.24,.05),.03),P.z+L2-.34+(nose-.145-y)*1.1);
+          float ph=net(d); diffuseColor.rgb=mix(diffuseColor.rgb,float3(.05,.055,.062),ph); rug=mix(rug,.05,ph); met=mix(met,.2,ph);
+          float led=fa==2?net(abs(d+.018)-.008):net(abs(d+.014)-.0055)*max(step(y-(ax-W2*.5)*.16,nose-.172),0.); if(fa==1) led=max(led,net(bo(float2(ax-(nose-.2-y)*.22,y),float2(W2*.83,nose-.3),float2(.011,.11),.01)));
+          float pj=fa==2?net(length(q-float2(W2*.72,nose-.1))-.045):max(net(length(float2(ax-W2*.67,y-nose+.122))-.026),net(length(float2(ax-W2*.8,y-nose+.10))-.026)); diffuseColor.rgb=mix(diffuseColor.rgb,float3(.5,.54,.6),pj*.8); lum+=float3(1.,.97,.9)*(led*(.9+uPhare*1.6)+pj*uPhare*3.2)*ph+float3(1.,.97,.9)*led*(1.-ph)*(.9+uPhare); }
+        // Face arrière
+        if(ar>.5&&vZ<.5&&vN.z>-.2){ float2 q=float2(ax,y); int st=int(uD.z+.5); float ty=min(tail-.13,belt), d=1e3, l=1e3;
+          if(st==0){ d=bo(q,float2(W2*.8,ty),float2(W2*.24,.075),.035); l=min(abs(bo(q,float2(W2*.8,ty),float2(W2*.2,.05),.025))-.008,1e3); }
+          if(st==1){ d=bo(q,float2(0.,ty+.01),float2(W2*1.2,.048),.02); l=bo(q,float2(0.,ty+.014),float2(W2*1.2,.011),.008); l=min(l,bo(q,float2(W2*.82,ty+.002),float2(W2*.17,.03),.012)); }
+          if(st==2||st==5){ d=bo(q,float2(W2*.76,ty),float2(W2*.26,.082),.03); float o=st==2?(y-ty)*.45:0.; l=min(min(bo(float2(ax-o,y),float2(W2*.62,ty),float2(.017,.058),.01),bo(float2(ax-o,y),float2(W2*.74,ty),float2(.017,.058),.01)),bo(float2(ax-o,y),float2(W2*.86,ty),float2(.017,.058),.01)); }
+          if(st==3){ float a=length(q-float2(W2*.8,ty))-.085, b=length(q-float2(W2*.56,ty))-.085; d=min(a,b); l=min(abs(a+.026)-.011,abs(b+.026)-.011); }
+          if(st==4){ float v=fourgon?.17:.15; d=bo(q,float2(W2*(fourgon?.93:.88),ty-.02),float2(.062,v),.025); l=min(bo(q,float2(W2*(fourgon?.93:.88)-.012,ty-.02),float2(.018,v-.03),.012),1e3); }
+          if(fourgon&&st!=4){ d=bo(q,float2(W2*.93,ty-.05),float2(.075,.17),.02); l=bo(q,float2(W2*.93,ty-.02),float2(.03,.1),.015); }
+          d=max(d,L2-(fourgon?.12:.27)-P.z); float bl=net(d), le=net(l)*bl; diffuseColor.rgb=mix(diffuseColor.rgb,float3(.09,.004,.006),bl); rug=mix(rug,.06,bl); met=mix(met,0.,bl); lum+=uFeu*(le*1.55+bl*.10);
+          float ref=net(bo(q,float2(W2*.74,sill+.17),float2(.09,.014),.01)); diffuseColor.rgb=mix(diffuseColor.rgb,float3(.32,.01,.012),ref);
+          float cr=net(bo(q,float2(0.,fourgon?sill+.42:sill+.35),float2(.30,.085),.02)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.45,cr*.8); float di=net(y-sill-.13)*step(ax,W2*.78); diffuseColor.rgb=mix(diffuseColor.rgb,noir,di); vernis*=1.-di; rug=mix(rug,.7,di); }
+      } else if(vZ<1.5){ diffuseColor.rgb=float3(.006); rug=1.; met=0.; vernis=0.; }
+      else if(vZ<2.5){ diffuseColor.rgb=float3(.014,.014,.015); rug=.9; met=0.; vernis=0.; }
+      else if(vZ<3.5){ diffuseColor.rgb=float3(.52,.54,.56); rug=.28; met=.9; vernis=0.; }
+      else { diffuseColor.rgb=float3(.05,.052,.055); rug=.5; met=.7; vernis=0.; }
+_surface.diffuse=decltype(_surface.diffuse)(diffuseColor);
+_surface.roughness=rug; _surface.metalness=met; _surface.clearCoat=vernis;
+_surface.emission.rgb+=lum;

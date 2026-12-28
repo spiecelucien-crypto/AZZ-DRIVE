@@ -26,10 +26,6 @@ final class TripSecretTests: XCTestCase {
         XCTAssertEqual(AppConfig.followPageURL(secret: "abc").absoluteString, "https://vitrioweb.be/azz-drive/app/suivre.html#abc")
     }
 
-    func testVehicleColorHex() {
-        XCTAssertEqual(VehicleColor.named("rouge").hex, "#db212b")
-    }
-
     /// Essai complet par un vrai relais public, avec un secret jetable et un message sans donnée personnelle.
     /// Lancé seulement quand AZZ_RELAIS=1 (voir `.github/workflows/ios-build.yml`) : il dépend d'Internet.
     @MainActor

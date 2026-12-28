@@ -13,7 +13,7 @@ osascript <<'OSA'
 tell application "Simulator" to activate
 delay 2
 tell application "System Events" to tell process "Simulator"
-  click menu item 1 of (menu 1 of menu item "External Displays" of menu "I/O" of menu bar 1 whose name contains "CarPlay")
+  click menu item "CarPlay" of menu 1 of menu item "External Displays" of menu "I/O" of menu bar 1
 end tell
 OSA
 osascript -e 'tell application "System Events" to tell process "Simulator" to get name of menu items of menu 1 of menu item "External Displays" of menu "I/O" of menu bar 1' || true

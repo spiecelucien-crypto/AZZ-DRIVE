@@ -24,7 +24,8 @@ enum MapStyle: String, CaseIterable, Identifiable {
 final class AppSettings: ObservableObject {
     private let defaults = UserDefaults.standard
 
-    @Published var vehicleModel: VehicleModel { didSet { defaults.set(vehicleModel.rawValue, forKey: "vehicleModel") } }
+    /// Identifiant du modèle dans le catalogue (`VehicleModel`).
+    @Published var vehicleModel: String { didSet { defaults.set(vehicleModel, forKey: "vehicleModel") } }
     @Published var vehicleColorID: String { didSet { defaults.set(vehicleColorID, forKey: "vehicleColor") } }
     /// Conduite simulée le long de l'itinéraire (démo, simulateur, tests).
     @Published var simulateDrive: Bool { didSet { defaults.set(simulateDrive, forKey: "simulateDrive") } }
@@ -49,7 +50,7 @@ final class AppSettings: ObservableObject {
 
     init() {
         recents = defaults.data(forKey: "recents").flatMap { try? JSONDecoder().decode([SavedPlace].self, from: $0) } ?? []
-        vehicleModel = VehicleModel(rawValue: defaults.string(forKey: "vehicleModel") ?? "") ?? .citadine
+        vehicleModel = defaults.string(forKey: "vehicleModel") ?? VehicleStyle.default.modelID
         vehicleColorID = defaults.string(forKey: "vehicleColor") ?? "noir"
         #if targetEnvironment(simulator)
         simulateDrive = defaults.object(forKey: "simulateDrive") as? Bool ?? true
@@ -67,6 +68,6 @@ final class AppSettings: ObservableObject {
         showSpeedLimits = defaults.object(forKey: "showSpeedLimits") as? Bool ?? true
     }
 
-    var vehicleStyle: VehicleStyle { VehicleStyle(model: vehicleModel, colorID: vehicleColorID) }
+    var vehicleStyle: VehicleStyle { VehicleStyle(modelID: vehicleModel, colorID: vehicleColorID) }
     var routeOptions: RouteOptions { RouteOptions(avoidTolls: avoidTolls, avoidHighways: avoidHighways) }
 }

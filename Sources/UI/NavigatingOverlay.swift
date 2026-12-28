@@ -129,9 +129,10 @@ struct NavigatingOverlay: View {
         guard let route = session.activeRoute else { return }
         let name = session.destination?.name ?? "ma destination"
         let destination = route.path.end.map { TripInfo.Destination(title: name, coord: [$0.longitude, $0.latitude]) }
+        let car = VehicleModel.named(settings.vehicleModel)
         let url = share.start(route: route, destination: destination,
                               driver: settings.driverName.isEmpty ? "Un proche" : settings.driverName,
-                              car: .init(model: settings.vehicleModel.rawValue,
+                              car: .init(model: car.type, vid: car.marque.isEmpty ? "" : car.id,
                                          color: VehicleColor.named(settings.vehicleColorID).hex))
         sharedLink = SharedLink(url: url, message: "Suivez mon trajet vers \(name) en direct sur AZZ DRIVE :")
         // Envoie tout de suite une première position, sans attendre la suivante.
