@@ -7,7 +7,7 @@ UDID=$1 OUT=$2 BID=com.azzdrive.app APP="build/Build/Products/Debug-iphonesimula
 mkdir -p "$OUT"
 car() { xcrun simctl io "$UDID" screenshot --display=external "$OUT/$1.png" 2>/dev/null || true; }
 simulateur() { osascript -e "tell application \"System Events\" to tell process \"Simulator\" to $1"; }
-visible() { xcrun simctl spawn "$UDID" log show --start "$DEBUT" --predicate 'subsystem == "com.azzdrive.app"' 2>/dev/null | grep "Écran de la voiture" | tail -1 | grep -q "premier plan"; }
+visible() { xcrun simctl spawn "$UDID" log show --start "$DEBUT" --predicate 'subsystem == "com.azzdrive.app"' 2>/dev/null | grep -E "Écran de la voiture (au premier plan|quitté)" | tail -1 | grep -q "premier plan"; }
 
 # Au clavier : la première icône est entourée, comme avec la molette d'une voiture. Flèche vers le bas, puis Entrée.
 clavier() {
@@ -19,13 +19,14 @@ clavier() {
   car "carplay-$n-clavier-2"
 }
 
-# Par un essai d'interface, qui touche l'icône. Une capture toutes les 4 s pendant l'essai.
+# Par un essai d'interface, qui touche l'icône. Captures sans arrêt, car lire le journal prend trop de temps : on garde les 14 dernières.
 essai() {
   TEST_RUNNER_AZZ_OPTIONS="$1" xcodebuild test -project AZZ-DRIVE.xcodeproj -scheme AZZ-DRIVE-CarPlay -destination "id=$UDID" \
     -derivedDataPath build -parallel-testing-enabled NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
     CARPLAY_ENTITLEMENTS=Config/CarPlay.entitlements > "$OUT/carplay-essai-$n.txt" 2>&1 &
-  local fin=$! k=1
-  while kill -0 "$fin" 2>/dev/null; do sleep 4; if visible; then car "carplay-$n-essai-$k"; k=$((k + 1)); fi; done
+  local fin=$! k=100
+  while kill -0 "$fin" 2>/dev/null; do car "carplay-$n-essai-$k"; k=$((k + 1)); sleep 2; done
+  find "$OUT" -name "carplay-$n-essai-*.png" | sort | tail -r | tail -n +15 | xargs rm -f
   grep -E "VOITURE (com|icônes)|error:|TEST (SUCCEEDED|FAILED)" "$OUT/carplay-essai-$n.txt" | head -20
 }
 
@@ -41,6 +42,7 @@ osascript -e 'tell application "Simulator" to activate'
 sleep 2
 simulateur 'click menu item "CarPlay" of menu 1 of menu item "External Displays" of menu "I/O" of menu bar 1'
 sleep 8
+xcrun simctl location "$UDID" set 50.4480,3.9040 || true # la fenêtre du simulateur remet sa propre position à l'ouverture
 car carplay-0-accueil
 
 # Carte seule, aperçu de l'itinéraire, puis guidage.
