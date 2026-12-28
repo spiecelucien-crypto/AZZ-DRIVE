@@ -36,6 +36,9 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
 
     // MARK: Connexion
 
+    func sceneDidBecomeActive(_ scene: UIScene) { Self.log.notice("Écran de la voiture au premier plan") }
+    func sceneWillResignActive(_ scene: UIScene) { Self.log.notice("Écran de la voiture quitté") }
+
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController,
                                   to window: CPWindow) {
