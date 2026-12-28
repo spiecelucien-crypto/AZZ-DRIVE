@@ -6,7 +6,6 @@ struct RootView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var session: NavigationSession
     @EnvironmentObject private var spotify: SpotifyController
-    @EnvironmentObject private var share: TripShareService
 
     @State private var showSettings = false
 
@@ -258,7 +257,6 @@ private struct ArrivalOverlay: View {
 private struct ToastLayer: View {
     @EnvironmentObject private var session: NavigationSession
     @EnvironmentObject private var spotify: SpotifyController
-    @EnvironmentObject private var share: TripShareService
 
     var body: some View {
         VStack {

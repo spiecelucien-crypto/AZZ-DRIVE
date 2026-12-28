@@ -4,7 +4,6 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var spotify: SpotifyController
-    @EnvironmentObject private var share: TripShareService
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

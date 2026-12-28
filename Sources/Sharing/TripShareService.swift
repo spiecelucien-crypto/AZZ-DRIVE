@@ -60,7 +60,7 @@ final class TripShareService: ObservableObject {
         let url = AppConfig.followPageURL(secret: trip.secret.text)
         shareURL = url
 
-        relays = relayURLs.map(RealtimeRelay.init(url:))
+        relays = relayURLs.map { RealtimeRelay(url: $0) }
         for relay in relays {
             relay.onMessage = { [weak self] topic, payload in self?.receive(topic: topic, payload: payload) }
             relay.start(subscribing: ["\(trip.base)/viewer/+", "\(trip.base)/react"])
@@ -103,7 +103,13 @@ final class TripShareService: ObservableObject {
         guard let payload = try? trip.secret.seal(end) else { return }
 
         // iOS peut endormir l'app dès l'arrivée : on lui demande le temps d'envoyer le mot de la fin.
-        let background = UIApplication.shared.beginBackgroundTask()
+        var background = UIBackgroundTaskIdentifier.invalid
+        let release = {
+            guard background != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(background)
+            background = .invalid
+        }
+        background = UIApplication.shared.beginBackgroundTask(expirationHandler: release)
         Task {
             await withTaskGroup(of: Void.self) { group in
                 for relay in relays {
@@ -119,7 +125,7 @@ final class TripShareService: ObservableObject {
                     }
                 }
             }
-            UIApplication.shared.endBackgroundTask(background)
+            release()
         }
     }
 

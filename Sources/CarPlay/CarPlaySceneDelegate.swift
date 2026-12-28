@@ -253,7 +253,7 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
         }
         // Nouveau trajet, ou recalcul en route : toutes les manœuvres changent.
         guidedRouteID = route.id
-        maneuvers = route.maneuvers.map(makeManeuver)
+        maneuvers = route.maneuvers.map { makeManeuver($0) }
         currentManeuverIndex = nil
         if #available(iOS 17.4, *) { navSession?.add(maneuvers) }
         updateManeuver()
