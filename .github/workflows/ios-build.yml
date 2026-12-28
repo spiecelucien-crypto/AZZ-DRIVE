@@ -121,7 +121,7 @@ jobs:
       - name: Captures CarPlay (simulateur)
         if: "!cancelled() && (inputs.seulement == '' || inputs.carplay)"
         continue-on-error: true
-        timeout-minutes: 14
+        timeout-minutes: 18
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: bash scripts/captures-carplay.sh "$UDID" screenshots

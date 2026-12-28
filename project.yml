@@ -87,7 +87,29 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/AZZ DRIVE.app/AZZ DRIVE
         BUNDLE_LOADER: $(TEST_HOST)
 
+  # Ouvre l'app sur l'écran CarPlay du simulateur, pour les captures (scripts/captures-carplay.sh).
+  AZZ-DRIVECarPlayUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/AZZDriveCarPlayUITests
+    dependencies:
+      - target: AZZ-DRIVE
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.azzdrive.app.carplayuitests
+        TEST_TARGET_NAME: AZZ-DRIVE
+
 schemes:
+  AZZ-DRIVE-CarPlay:
+    build:
+      targets:
+        AZZ-DRIVE: [test]
+        AZZ-DRIVECarPlayUITests: [test]
+    test:
+      targets:
+        - AZZ-DRIVECarPlayUITests
   AZZ-DRIVE:
     build:
       targets:
