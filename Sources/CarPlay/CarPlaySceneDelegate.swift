@@ -402,7 +402,7 @@ private extension ManeuverKind {
         case .merge: return .onRamp
         case .exitLeft: return .highwayOffRampLeft
         case .exitRight: return .highwayOffRampRight
-        case .ferry: return .enterFerry
+        case .ferry: return .enter_Ferry   // nom exact chez Apple
         case .arrive: return .arriveAtDestination
         }
     }
