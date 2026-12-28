@@ -1,7 +1,15 @@
 #pragma arguments
-float4 uA; float4 uB; float4 uC; float4 uD; float3 uFeu; float uPhare;
+float4 uA;
+float4 uB;
+float4 uC;
+float4 uD;
+float3 uFeu;
+float uPhare;
 #pragma varyings
-float vV; float vZ; float3 vP; float3 vN;
+float vV;
+float vZ;
+float3 vP;
+float3 vN;
 #pragma declaration
 float bo(float2 p, float2 c, float2 d, float r){ float2 q=abs(p-c)-d+r; return min(max(q.x,q.y),0.)+length(max(q,float2(0.)))-r; }
 float net(float d){ float w=max(fwidth(d),.0008); return clamp(.5-d/w,0.,1.); } // 1 à l'intérieur

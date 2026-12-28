@@ -26,27 +26,33 @@ final class TripSecretTests: XCTestCase {
         XCTAssertEqual(AppConfig.followPageURL(secret: "abc").absoluteString, "https://vitrioweb.be/azz-drive/app/suivre.html#abc")
     }
 
-    /// Essai complet par un vrai relais public, avec un secret jetable et un message sans donnée personnelle.
+    /// Essai complet par les vrais relais publics, avec un secret jetable et un message sans donnée personnelle.
+    /// Comme l'application, l'essai les utilise tous à la fois : un seul en service suffit.
     /// Lancé seulement quand AZZ_RELAIS=1 (voir `.github/workflows/ios-build.yml`) : il dépend d'Internet.
     @MainActor
     func testRealRelay() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["AZZ_RELAIS"] == "1")
         let trip = TripSecret(), topic = "azzdrive/v1/suivi/\(trip.topic)/info"
-        let sender = RealtimeRelay(url: AppConfig.relayURLs[0]), receiver = RealtimeRelay(url: AppConfig.relayURLs[0])
+        let senders = AppConfig.relayURLs.map { RealtimeRelay(url: $0) }
+        let receivers = AppConfig.relayURLs.map { RealtimeRelay(url: $0) }
         let received = expectation(description: "message reçu")
         received.assertForOverFulfill = false
         let message = Message(name: "Essai", t: 3)
-        // Envoyé avant la connexion : le relais doit le recevoir dès qu'elle est établie, et le garder.
-        await sender.publish(try trip.seal(message), to: topic, retain: true)
-        sender.start(subscribing: [])
-        receiver.onMessage = { t, payload in
-            if t == topic, trip.open(Message.self, from: payload) == message { received.fulfill() }
+        for (sender, receiver) in zip(senders, receivers) {
+            // Envoyé avant la connexion : le relais doit le recevoir dès qu'elle est établie, et le garder.
+            await sender.publish(try trip.seal(message), to: topic, retain: true)
+            sender.start(subscribing: [])
+            receiver.onMessage = { t, payload in
+                if t == topic, trip.open(Message.self, from: payload) == message { received.fulfill() }
+            }
+            receiver.start(subscribing: [topic])
         }
-        receiver.start(subscribing: [topic])
         await fulfillment(of: [received], timeout: 40)
-        await sender.publish(Data(), to: topic, retain: true)
-        await sender.stop()
-        await receiver.stop()
+        for (sender, receiver) in zip(senders, receivers) {
+            await sender.publish(Data(), to: topic, retain: true)
+            await sender.stop()
+            await receiver.stop()
+        }
     }
 }
 

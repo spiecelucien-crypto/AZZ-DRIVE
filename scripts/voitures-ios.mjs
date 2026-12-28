@@ -69,10 +69,19 @@ function peinture() {
   const lignes = metal(entete).split('\n').map((l) => l.trim()), fonctions = lignes.filter((l) => /^float (bo|net|trait)\(/.test(l));
   const locales = lignes.find((l) => l.startsWith('varying')).match(/float rug=.*$/)[0];
   if (fonctions.length !== 3 || /\b(vec|varying|uniform|gl_)/.test(fonctions.join() + locales + metal(corps))) throw new Error('nuanceur : traduction à revoir');
+  // SceneKit ne lit qu'une déclaration par ligne
   return `#pragma arguments
-float4 uA; float4 uB; float4 uC; float4 uD; float3 uFeu; float uPhare;
+float4 uA;
+float4 uB;
+float4 uC;
+float4 uD;
+float3 uFeu;
+float uPhare;
 #pragma varyings
-float vV; float vZ; float3 vP; float3 vN;
+float vV;
+float vZ;
+float3 vP;
+float3 vN;
 #pragma declaration
 ${fonctions.join('\n')}
 #pragma body

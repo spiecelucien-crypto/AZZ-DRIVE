@@ -176,7 +176,10 @@ final class VehicleBuild {
         m.shaderModifiers = [
             .geometry: """
             #pragma varyings
-            float vV; float vZ; float3 vP; float3 vN;
+            float vV;
+            float vZ;
+            float3 vP;
+            float3 vN;
             #pragma body
             out.vV = _geometry.texcoords[0].x;
             out.vZ = _geometry.texcoords[0].y;
