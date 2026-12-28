@@ -6,6 +6,10 @@ on:
       seulement:
         description: "Une seule classe d'essais, sans captures ni IPA (par exemple VehicleTests)"
         default: ""
+      carplay:
+        description: "Avec « seulement » : ajoute les captures de l'écran CarPlay"
+        type: boolean
+        default: false
   push:
     branches: [ main ]
   pull_request:
@@ -115,9 +119,9 @@ jobs:
 
       # Le droit CarPlay suffit au simulateur : la voiture affiche l'app sans l'accord d'Apple.
       - name: Captures CarPlay (simulateur)
-        if: "!cancelled() && inputs.seulement == ''"
+        if: "!cancelled() && (inputs.seulement == '' || inputs.carplay)"
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 14
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: bash scripts/captures-carplay.sh "$UDID" screenshots

@@ -40,7 +40,8 @@ targets:
           CPSupportsDashboardNavigationScene: true
           UISceneConfigurations:
             CPTemplateApplicationSceneSessionRoleApplication:
-              - UISceneConfigurationName: CarPlay
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: CarPlaySceneDelegate
             CPTemplateApplicationDashboardSceneSessionRoleApplication:
               - UISceneClassName: CPTemplateApplicationDashboardScene

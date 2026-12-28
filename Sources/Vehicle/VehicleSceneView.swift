@@ -39,7 +39,7 @@ final class VehicleSceneView: SCNView {
         cameraNode.camera = camera
         scene.rootNode.addChildNode(cameraNode)
 
-        VehicleLighting.apply(to: scene)
+        VehicleLighting.apply(to: scene, reflections: 0.7)
 
         self.scene = scene
         setPitch(60)

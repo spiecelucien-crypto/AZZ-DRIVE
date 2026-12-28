@@ -1,24 +1,39 @@
 #!/bin/bash
 # Captures de l'écran CarPlay dans le simulateur (Mac seulement).
 # Usage : scripts/captures-carplay.sh <UDID du simulateur> <dossier>
-# L'app doit être installée et signée avec Config/CarPlay.entitlements.
+# L'app doit être signée avec Config/CarPlay.entitlements. Le journal de l'app et ses rapports de panne vont dans <dossier>.
 set -u
-UDID=$1 OUT=$2 BID=com.azzdrive.app
+UDID=$1 OUT=$2 BID=com.azzdrive.app APP="build/Build/Products/Debug-iphonesimulator/AZZ DRIVE.app"
 mkdir -p "$OUT"
-car() { xcrun simctl io "$UDID" screenshot --display=external "$OUT/$1.png" || true; }
+car() { xcrun simctl io "$UDID" screenshot --display=external "$OUT/$1.png" 2>/dev/null || true; }
 simulateur() { osascript -e "tell application \"System Events\" to tell process \"Simulator\" to $1"; }
+connecte() { xcrun simctl spawn "$UDID" log show --last "$1" --predicate 'subsystem == "com.azzdrive.app"' 2>/dev/null | grep -q "Écran de la voiture connecté"; }
 
-# Touche l'icône d'AZZ DRIVE dans la barre de gauche de l'écran CarPlay (800 × 480, icône à 45, 202).
-# La fenêtre contient l'écran, à l'échelle de sa largeur, sous sa barre de titre.
-touche() {
+# Ouvre AZZ DRIVE sur l'écran CarPlay (800 × 480) : icône de la barre de gauche (45, 202), puis celle de la grille (196, 287).
+# La fenêtre contient l'écran, à l'échelle de sa largeur, sous sa barre de titre. Le premier clic, sur le titre, la rend active.
+ouvre() {
   simulateur 'perform action "AXRaise" of (first window whose name contains "CarPlay")' >/dev/null
   IFS=', ' read -r X Y L H <<< "$(simulateur 'get {position, size} of (first window whose name contains "CarPlay")')"
-  local x=$((X + L * 45 / 800)) y=$((Y + H - L * 480 / 800 + L * 202 / 800))
-  echo "Icône touchée en $x, $y (fenêtre $X, $Y, $L × $H)"
-  cliclick "c:$x,$y" || osascript -e "tell application \"System Events\" to click at {$x, $y}" || true
+  local cx cy x y
+  for point in "45 202" "196 287" "45 202"; do
+    read -r cx cy <<< "$point"
+    x=$((X + L * cx / 800)) y=$((Y + H - L * 480 / 800 + L * cy / 800))
+    cliclick "c:$((X + L / 2)),$((Y + 12))" w:400 "m:$x,$y" w:200 "dd:$x,$y" w:180 "du:$x,$y"
+    sleep 6
+    if connecte 10s; then echo "Ouverte par un clic en $x, $y (fenêtre $X, $Y, $L × $H)"; return; fi
+    osascript -e "tell application \"System Events\" to click at {$x, $y}" >/dev/null 2>&1 || true
+    sleep 4
+    if connecte 8s; then echo "Ouverte par System Events en $x, $y"; return; fi
+    echo "Aucune ouverture en $x, $y"
+  done
 }
 
 command -v cliclick >/dev/null || brew install --quiet cliclick
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b >/dev/null
+[ -d "$APP" ] && xcrun simctl install "$UDID" "$APP"
+xcrun simctl privacy "$UDID" grant location "$BID" || true
+xcrun simctl location "$UDID" set 50.4480,3.9040 || true
 open -a Simulator --args -CurrentDeviceUDID "$UDID"
 sleep 12
 osascript -e 'tell application "Simulator" to activate'
@@ -32,12 +47,14 @@ n=1
 for options in "" "-AZZDemo -AZZDemoPreview" "-AZZDemo"; do
   # shellcheck disable=SC2086
   xcrun simctl launch "$UDID" "$BID" $options
+  sleep 6
+  ouvre
   sleep 8
-  touche
-  sleep 10
   car "carplay-$n"
   xcrun simctl terminate "$UDID" "$BID"
   sleep 3
   n=$((n + 1))
 done
 screencapture -x "$OUT/carplay-bureau.png" || true
+xcrun simctl spawn "$UDID" log show --last 5m --style compact --predicate 'process == "AZZ DRIVE" AND (subsystem == "com.azzdrive.app" OR messageType >= 16)' 2>/dev/null | tail -150 > "$OUT/carplay-journal.txt"
+find ~/Library/Logs/DiagnosticReports -name 'AZZ*' -exec cp {} "$OUT/" \; 2>/dev/null || true

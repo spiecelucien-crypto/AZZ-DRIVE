@@ -1,6 +1,7 @@
 import CarPlay
 import Combine
 import MapKit
+import os
 import UIKit
 
 /// Écran CarPlay d'AZZ DRIVE : carte 3D, recherche, catégories, aperçu des
@@ -15,6 +16,7 @@ import UIKit
 @objc(CarPlaySceneDelegate)
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationSceneDelegate {
+    private static let log = Logger(subsystem: "com.azzdrive.app", category: "CarPlay")
     private var interfaceController: CPInterfaceController?
     private var carWindow: CPWindow?
     private var mapController: CarPlayMapViewController?
@@ -37,6 +39,7 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
     func templateApplicationScene(_ templateApplicationScene: CPTemplateApplicationScene,
                                   didConnect interfaceController: CPInterfaceController,
                                   to window: CPWindow) {
+        Self.log.notice("Écran de la voiture connecté")
         self.interfaceController = interfaceController
         carWindow = window
         let map = CarPlayMapViewController(session: session)

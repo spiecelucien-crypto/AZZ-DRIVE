@@ -259,9 +259,11 @@ final class VehicleBuild {
 
 /// Lumière commune à la carte et au garage : un ciel à refléter, deux projecteurs.
 enum VehicleLighting {
-    static func apply(to scene: SCNScene) {
+    /// `reflections` : force du ciel dans la peinture. Plus basse en conduite, où la voiture est vue d'en haut
+    /// et renvoie surtout le ciel : une voiture noire y virait au gris.
+    static func apply(to scene: SCNScene, reflections: CGFloat = 1.1) {
         scene.lightingEnvironment.contents = sky
-        scene.lightingEnvironment.intensity = 1.1
+        scene.lightingEnvironment.intensity = reflections
         for (intensity, x, y) in [(900, -Float.pi / 2.6, Float.pi / 4), (350, -Float.pi / 7, 0)] as [(CGFloat, Float, Float)] {
             let node = SCNNode()
             node.light = SCNLight()
