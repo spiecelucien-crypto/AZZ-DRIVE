@@ -40,6 +40,9 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           echo "Simulateur : $UDID"
       - name: Build and test
+        env:
+          # Active l'essai du suivi en direct par un vrai relais (voir TripSecretTests).
+          TEST_RUNNER_AZZ_RELAIS: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: |
           set -o pipefail
           xcodebuild test \
@@ -48,6 +51,7 @@ jobs:
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            CARPLAY_ENTITLEMENTS=Config/CarPlay.entitlements \
             | tee build.log | grep -E "error:|warning: .*AZZ|Test Case|TEST SUCCEEDED|TEST FAILED|\*\*" || true
           grep -q "TEST SUCCEEDED" build.log
 
@@ -64,7 +68,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl privacy "$UDID" grant location "$BID" || true
-          xcrun simctl location "$UDID" set 51.2172,4.4211 || true
+          xcrun simctl location "$UDID" set 50.4480,3.9040 || true
           xcrun simctl install "$UDID" "$APP"
           shot() { xcrun simctl io "$UDID" screenshot "screenshots/$1.png"; }
 
@@ -97,6 +101,15 @@ jobs:
           xcrun simctl launch "$UDID" "$BID" -AZZSettings -AZZVehicle sportive; sleep 10; shot 6-reglages-vehicule
           xcrun simctl terminate "$UDID" "$BID"
           ls -la screenshots
+
+      # Le droit CarPlay suffit au simulateur : la voiture affiche l'app sans l'accord d'Apple.
+      - name: Captures CarPlay (simulateur)
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: bash scripts/captures-carplay.sh "$UDID" screenshots
 
       - name: Upload screenshots
         if: always()

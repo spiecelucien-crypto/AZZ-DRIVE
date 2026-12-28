@@ -88,7 +88,7 @@ Chaque mise à jour de `main` publie un fichier `AZZ-DRIVE.ipa` dans la release 
 
 ## CarPlay
 
-L'app native contient un écran CarPlay complet (`Sources/CarPlay`) : carte 3D qui suit la voiture, recherche, lieux à proximité (carburant, recharge, parking…), aperçu des itinéraires, guidage virage par virage dans le bandeau CarPlay, temps et distance restants, alertes. Il partage la session de l'iPhone : un trajet lancé sur l'un apparaît sur l'autre. La musique se pilote avec l'app Spotify CarPlay, à côté.
+L'app native contient un écran CarPlay complet (`Sources/CarPlay`) : carte 3D qui suit la voiture, recherche, lieux à proximité (carburant, recharge, parking…), aperçu des itinéraires, guidage virage par virage dans le bandeau CarPlay, temps et distance restants, alertes, destinations récentes, petite carte sur le tableau de bord CarPlay, manœuvres transmises au compteur des voitures qui savent les afficher (iOS 17.4). Il partage la session de l'iPhone : un trajet lancé sur l'un apparaît sur l'autre. La musique se pilote avec l'app Spotify CarPlay, à côté.
 
 Apple n'affiche une app de navigation dans CarPlay que si elle possède le droit **CarPlay Navigation** :
 1. Compte Apple Developer payant, puis demande sur https://developer.apple.com/contact/carplay (catégorie Navigation).
@@ -116,8 +116,8 @@ Sans ce droit (identifiant Apple gratuit, Sideloadly), tout le reste de l'app fo
 | Limitations de vitesse | Panneau issu d'OpenStreetMap (indicatif), vitesse en rouge si dépassement |
 | Proches qui suivent | Nombre et initiales des personnes qui regardent le trajet en direct |
 | Spotify | Lecture/pause, suivant/précédent, playlists, recherche rapide, sans quitter la carte |
-| Suivi par les proches | Lien à partager, page web en direct, heure d'arrivée, réactions |
-| Tests | 17 tests du moteur (Linux et iOS) + 4 tests Spotify et partage (iOS) |
+| Suivi par les proches | Lien à partager, page web en direct, heure d'arrivée, petits mots lus à voix haute ; tout est chiffré |
+| Tests | 31 tests du moteur et du suivi (Linux et iOS), 8 tests Spotify et chiffrement (iOS) |
 
 ## Architecture
 
@@ -127,7 +127,7 @@ L'idée principale : **un seul moteur de navigation, sans interface, que tout le
                     ┌──────────────────────────┐
   GPS réel ───────▶ │                          │ ──▶ LiveGuidance ──▶ bandeau, barre d'arrivée
                     │   NavigationSession      │ ──▶ SpeechService ──▶ annonces (baisse la musique)
-  Simulation ─────▶ │  (chef d'orchestre)      │ ──▶ TripShareService ──▶ Firebase ──▶ page web des proches
+  Simulation ─────▶ │  (chef d'orchestre)      │ ──▶ TripShareService ──▶ relais MQTT (chiffré) ──▶ suivre.html
                     │     └ NavigationEngine   │
                     │       (moteur pur, testé)│ ──▶ PoseInterpolator ──▶ boucle 60 i/s ──▶ caméra + véhicule 3D
                     └──────────────────────────┘
@@ -144,10 +144,9 @@ L'idée principale : **un seul moteur de navigation, sans interface, que tout le
 | `Sources/Map` | Carte `MKMapView` pilotée image par image | MapKit |
 | `Sources/Vehicle` | Modèles 3D et vue SceneKit transparente | SceneKit |
 | `Sources/Spotify` | Connexion PKCE, trousseau, API, contrôleur | AuthenticationServices |
-| `Sources/Sharing` | Publication du trajet (Firebase REST) | — |
+| `Sources/Sharing` | Suivi en direct : secret du lien (CryptoKit), relais MQTT, service | — |
 | `Sources/UI` | Écrans SwiftUI | SwiftUI |
-| `windows/` | Démo web + `suivi.html` (page des proches), publiées sur GitHub Pages | — |
-| `firebase/` | Règles de sécurité de la base | — |
+| `windows/` | Application web, avec `suivre.html`, la page des proches commune au web et à l'iPhone | — |
 
 ### Pourquoi c'est fluide
 
@@ -155,7 +154,7 @@ L'idée principale : **un seul moteur de navigation, sans interface, que tout le
 2. **Une seule boucle d'image** (`CADisplayLink`) règle la caméra et place le véhicule au même instant : aucun décalage entre la route et la voiture. 60 images/s en conduite, 30 en exploration.
 3. **Prédiction entre deux positions GPS.** Le GPS donne environ 1 position par seconde. Entre deux, le véhicule avance le long du tracé à la vitesse mesurée, puis l'écart est lissé (`PoseInterpolator`).
 4. **SwiftUI ne redessine presque rien.** Les données qui changent souvent sont isolées dans `LiveGuidance`. Seuls le bandeau et la barre du bas se mettent à jour, pas la carte.
-5. **Réseau économe.** Spotify interroge l'API toutes les 5 s, et seulement quand l'app est au premier plan. Le partage envoie environ 300 octets toutes les 5 à 15 s. Une seule requête à la fois : si le réseau rame, on saute une mise à jour.
+5. **Réseau économe.** Spotify interroge l'API toutes les 5 s, et seulement quand l'app est au premier plan. Le partage envoie environ 300 octets toutes les 2 à 5 s, sur une connexion gardée ouverte.
 
 ## Démarrer
 
@@ -186,17 +185,11 @@ Sur simulateur, définissez une position dans *Features > Location* (par exemple
 
 Le contrôle de la lecture passe par l'API Web Spotify : la musique sort de l'app Spotify du téléphone. Si rien ne se passe, ouvrez Spotify une fois pour que le téléphone soit reconnu comme appareil de lecture.
 
-### Activer le suivi par les proches (10 minutes, gratuit)
+### Suivi par les proches
 
-1. Créez un projet sur [console.firebase.google.com](https://console.firebase.google.com).
-2. *Authentication > Sign-in method* : activez **Anonyme**.
-3. *Realtime Database* : créez une base (région Europe), puis collez le contenu de `firebase/database.rules.json` dans l'onglet *Règles* et publiez.
-4. Dans `Config/Secrets.xcconfig`, renseignez `FIREBASE_DATABASE_HOST` (par exemple `azz-drive-default-rtdb.europe-west1.firebasedatabase.app`, sans `https://`) et `FIREBASE_API_KEY` (paramètres du projet > Général > clé d'API Web).
-5. Pendant la navigation, touchez le bouton « personnes » : la feuille de partage envoie le lien par Messages, WhatsApp, etc.
+Rien à configurer. Pendant la navigation, « Partager » envoie un lien par Messages, WhatsApp, etc. Le proche ouvre la page web `suivre.html`, la même que pour l'application web : voiture en direct, heure d'arrivée, distance restante. Il peut envoyer un petit mot, lu à voix haute dans la voiture.
 
-Ce que voient les proches : la voiture qui avance sur la carte, l'heure d'arrivée, la distance restante, la progression. Ils peuvent envoyer 👋 ❤️ 👍 🍽️ : la réaction s'affiche discrètement chez le conducteur. Le partage s'arrête tout seul à l'arrivée, et les liens expirent après 12 heures.
-
-La clé d'API Firebase n'est pas un secret : elle identifie le projet. La protection vient des règles de sécurité (seul le conducteur modifie son trajet, lecture uniquement avec le lien, expiration automatique).
+Le secret du trajet est dans le lien, derrière le « # » : nom, destination et position voyagent chiffrés (AES-GCM), les relais ne peuvent pas les lire. À l'arrivée, il n'y reste que « arrivé ». `TripSecretTests` vérifie que l'iPhone et `windows/js/cle.js` se lisent l'un l'autre.
 
 ## Plan d'action
 
@@ -220,16 +213,16 @@ La clé d'API Firebase n'est pas un secret : elle identifie le projet. La protec
 - [x] Réveil automatique du téléphone comme appareil de lecture.
 - [ ] Option plus tard : SDK iOS Spotify (App Remote) pour un contrôle hors ligne. Plus rapide, mais SDK lourd à intégrer.
 
-### Étape 4 — Suivi par les proches (fait, à configurer)
-- [x] Lien de suivi, page web en direct, heure d'arrivée, réactions.
+### Étape 4 — Suivi par les proches (fait)
+- [x] Lien de suivi chiffré, page web en direct, heure d'arrivée, petits mots lus à voix haute.
 - [x] Publication économe et arrêt automatique.
 - [ ] Option : Live Activity (écran verrouillé et Dynamic Island) pour le conducteur.
 
 ### Étape 5 — Ensuite
-- Signalements communautaires (accident, danger, police), stockés dans la même base Firebase.
+- Reprendre de l'application web : compte, amis sur la route, contact prévenu au départ et à l'arrivée, radars, signalements, garage de 100 modèles.
 - CarPlay : fait (voir la section CarPlay), en attente du droit Apple.
 - Commandes vocales (« emmène-moi à… ») avec `Speech`.
-- Favoris et destinations récentes.
+- Maison et travail (les destinations récentes sont faites).
 
 ## Limites connues
 

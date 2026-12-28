@@ -8,7 +8,7 @@ DerivedData/
 *.xcodeproj/
 Generated/
 
-# Identifiants locaux (Spotify, Firebase)
+# Identifiants locaux (Spotify)
 Config/Secrets.xcconfig
 windows/_cartest.html
 relais/node_modules/

@@ -37,7 +37,16 @@ final class AppSettings: ObservableObject {
     @Published var cameraMode: CameraRig.Mode { didSet { defaults.set(cameraMode.rawValue, forKey: "cameraMode") } }
     @Published var showSpeedLimits: Bool { didSet { defaults.set(showSpeedLimits, forKey: "showSpeedLimits") } }
 
+    /// Dernières destinations, la plus récente d'abord. Elles restent sur le téléphone.
+    @Published private(set) var recents: [SavedPlace] {
+        didSet { defaults.set(try? JSONEncoder().encode(recents), forKey: "recents") }
+    }
+
+    func remember(_ place: SavedPlace) { recents = SavedPlace.adding(place, to: recents) }
+    func forget(_ place: SavedPlace) { recents.removeAll { $0 == place } }
+
     init() {
+        recents = defaults.data(forKey: "recents").flatMap { try? JSONDecoder().decode([SavedPlace].self, from: $0) } ?? []
         vehicleModel = VehicleModel(rawValue: defaults.string(forKey: "vehicleModel") ?? "") ?? .citadine
         vehicleColorID = defaults.string(forKey: "vehicleColor") ?? "noir"
         #if targetEnvironment(simulator)

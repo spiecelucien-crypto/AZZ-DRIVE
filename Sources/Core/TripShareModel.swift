@@ -1,72 +1,147 @@
 import Foundation
 
-/// Données publiées pour les proches qui suivent le trajet.
-/// Volontairement compactes : quelques centaines d'octets toutes les 15 secondes.
-struct TripSnapshot: Codable, Equatable {
-    enum Status: String, Codable { case enRoute = "en_route", pause, arrive, termine }
+/// Messages du suivi en direct, identiques à ceux de l'application web
+/// (`windows/js/share.js` et `suivre.js`) : la même page « Suivre le trajet » lit les deux.
+/// Ils ne partent jamais tels quels : `TripSecret` les chiffre avant l'envoi.
+enum TripStatus: String, Codable { case enRoute = "en route", arrive = "arrivé", termine = "terminé" }
 
-    var driver: String
-    var destination: String
-    var lat: Double
-    var lon: Double
-    var heading: Double
-    var speedKmh: Int
-    var remainingMeters: Int
-    /// Heure d'arrivée estimée (millisecondes depuis 1970, lisible directement en JavaScript).
-    var etaMs: Int64
-    var progress: Double
-    var status: Status
-    var vehicle: String
-    var updatedMs: Int64
+/// Envoyé au départ et à chaque nouvel itinéraire, puis réduit au mot de la fin.
+struct TripInfo: Codable, Equatable {
+    struct Destination: Codable, Equatable {
+        var title: String
+        /// [longitude, latitude]
+        var coord: [Double]
+    }
+    struct Car: Codable, Equatable {
+        var model: String
+        var color: String
+        var plate = ""
+    }
+
+    var name: String
+    var status: TripStatus
+    var car: Car?
+    var dest: Destination?
+    /// Tracé allégé, encodé en « polyline » à 5 décimales.
+    var route: String?
+    var length: Double?
+    var startedAt: Int64?
+    var t: Int64?
 }
 
-struct TripReaction: Codable, Equatable {
-    var emoji: String
+/// Position envoyée toutes les 2 à 5 secondes (≈ 150 octets).
+struct TripPosition: Codable, Equatable {
+    /// [longitude, latitude]
+    var c: [Double]
+    var h: Int
+    /// km/h
+    var v: Int
+    /// Mètres et secondes restants, heure d'arrivée (ms depuis 1970).
+    var rem: Int
+    var remT: Int
+    var eta: Int64
+    var t: Int64
+    var status: TripStatus
+
+    init(point: GeoPoint, heading: Double, speed: Double, remainingDistance: Double, remainingTime: Double,
+         nowMs: Int64, status: TripStatus = .enRoute) {
+        c = [Self.round6(point.longitude), Self.round6(point.latitude)]
+        h = Int(heading.rounded())
+        v = Int((max(0, speed) * 3.6).rounded())
+        rem = Int(max(0, remainingDistance).rounded())
+        remT = Int(max(0, remainingTime).rounded())
+        eta = nowMs + Int64(max(0, remainingTime) * 1000)
+        t = nowMs
+        self.status = status
+    }
+
+    private static func round6(_ v: Double) -> Double { (v * 1_000_000).rounded() / 1_000_000 }
+}
+
+/// Reçu quand un proche a la page de suivi ouverte (toutes les 25 s).
+struct TripViewerMessage: Codable { var id: String; var name: String? }
+
+/// Petit mot envoyé par un proche depuis la page de suivi.
+struct TripReactionMessage: Codable { var name: String?; var text: String }
+
+struct TripReaction: Equatable {
     var from: String
+    var text: String
     var atMs: Int64
+
+    /// Le texte vient d'une autre personne : il est raccourci avant d'être affiché ou lu à voix haute.
+    init?(_ m: TripReactionMessage, nowMs: Int64) {
+        let text = m.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        self.text = String(text.prefix(80))
+        let name = (m.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        from = name.isEmpty ? "Un proche" : String(name.prefix(24))
+        atMs = nowMs
+    }
 }
 
-/// Décide quand publier une mise à jour : assez souvent pour que le suivi soit vivant,
+/// Encodage « polyline » de Google, à 5 décimales, comme `encodePolyline` dans `windows/js/geo.js`.
+enum Polyline {
+    static func encode(_ points: [GeoPoint]) -> String {
+        var out: [UInt8] = []
+        var lat = 0, lon = 0
+        for p in points {
+            let y = Int((p.latitude * 1e5).rounded()), x = Int((p.longitude * 1e5).rounded())
+            append(y - lat, to: &out)
+            append(x - lon, to: &out)
+            lat = y
+            lon = x
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+
+    private static func append(_ value: Int, to out: inout [UInt8]) {
+        var v = value < 0 ? ~(value << 1) : value << 1
+        while v >= 0x20 {
+            out.append(UInt8((0x20 | (v & 0x1F)) + 63))
+            v >>= 5
+        }
+        out.append(UInt8(v + 63))
+    }
+}
+
+/// Base64 sans caractère spécial, utilisable dans un lien.
+enum Base64URL {
+    static func encode(_ data: Data) -> String {
+        data.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    static func decode(_ s: String) -> Data? {
+        let t = s.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        return Data(base64Encoded: t + String(repeating: "=", count: (4 - t.count % 4) % 4))
+    }
+}
+
+/// Décide quand envoyer une position : assez souvent pour que le suivi soit vivant,
 /// assez rarement pour ne coûter ni batterie, ni données, ni fluidité.
 struct ShareThrottle {
-    var minInterval: TimeInterval = 5
-    var maxInterval: TimeInterval = 15
-    var distanceTrigger: Double = 300
+    var minInterval: TimeInterval
+    var maxInterval: TimeInterval
+    var distanceTrigger: Double
 
     private var lastTime: TimeInterval?
     private var lastPoint: GeoPoint?
-    private var lastStatus: TripSnapshot.Status?
 
-    init(minInterval: TimeInterval = 5, maxInterval: TimeInterval = 15, distanceTrigger: Double = 300) {
+    init(minInterval: TimeInterval = 2, maxInterval: TimeInterval = 5, distanceTrigger: Double = 25) {
         self.minInterval = minInterval
         self.maxInterval = maxInterval
         self.distanceTrigger = distanceTrigger
     }
 
-    mutating func shouldPublish(point: GeoPoint, status: TripSnapshot.Status, time: TimeInterval) -> Bool {
-        guard let lastTime, let lastPoint else { return commit(point, status, time) }
-        if status != lastStatus { return commit(point, status, time) }
-        let elapsed = time - lastTime
-        if elapsed < minInterval { return false }
-        if elapsed >= maxInterval || Geo.distance(lastPoint, point) >= distanceTrigger {
-            return commit(point, status, time)
+    mutating func shouldPublish(point: GeoPoint, time: TimeInterval) -> Bool {
+        if let lastTime, let lastPoint {
+            let elapsed = time - lastTime
+            guard elapsed >= minInterval,
+                  elapsed >= maxInterval || Geo.distance(lastPoint, point) >= distanceTrigger else { return false }
         }
-        return false
-    }
-
-    private mutating func commit(_ p: GeoPoint, _ s: TripSnapshot.Status, _ t: TimeInterval) -> Bool {
-        lastTime = t
-        lastPoint = p
-        lastStatus = s
+        lastTime = time
+        lastPoint = point
         return true
-    }
-}
-
-enum TripID {
-    /// Identifiant aléatoire non devinable (22 caractères, ~128 bits).
-    static func make() -> String {
-        let alphabet = Array("abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-        var g = SystemRandomNumberGenerator()
-        return String((0..<22).map { _ in alphabet[Int(g.next() % UInt64(alphabet.count))] })
     }
 }

@@ -8,8 +8,6 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    # Les identifiants Spotify et Firebase se règlent dans Config/Secrets.xcconfig (voir Config/App.xcconfig).
-    FOLLOW_PAGE_URL: "https://spiecelucien-crypto.github.io/AZZ-DRIVE/suivi.html"
 
 configFiles:
   Debug: Config/App.xcconfig
@@ -35,10 +33,15 @@ targets:
         # que si l'app est signée avec le droit CarPlay Navigation (voir README).
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
+          CPSupportsDashboardNavigationScene: true
           UISceneConfigurations:
             CPTemplateApplicationSceneSessionRoleApplication:
               - UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: CarPlaySceneDelegate
+            CPTemplateApplicationDashboardSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationDashboardScene
+                UISceneConfigurationName: CarPlay-Dashboard
+                UISceneDelegateClassName: CarPlayDashboardSceneDelegate
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIStatusBarStyle: UIStatusBarStyleLightContent
         # Le GPS et les annonces vocales continuent écran verrouillé pendant la navigation.
@@ -49,9 +52,8 @@ targets:
             CFBundleURLSchemes: [azzdrive-spotify]
         LSApplicationQueriesSchemes: [spotify]
         SpotifyClientID: $(SPOTIFY_CLIENT_ID)
-        FirebaseDatabaseHost: $(FIREBASE_DATABASE_HOST)
-        FirebaseAPIKey: $(FIREBASE_API_KEY)
-        FollowPageURL: $(FOLLOW_PAGE_URL)
+        # Chiffrement fourni par iOS uniquement (CryptoKit, HTTPS) : pas de déclaration d'exportation à remplir.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azzdrive.app

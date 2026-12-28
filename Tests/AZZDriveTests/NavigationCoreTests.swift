@@ -182,23 +182,3 @@ final class FormattingTests: XCTestCase {
         XCTAssertEqual(ManeuverKind.from(instruction: "x", isLast: true), .arrive)
     }
 }
-
-final class ShareThrottleTests: XCTestCase {
-    func testThrottle() {
-        var th = ShareThrottle(minInterval: 5, maxInterval: 15, distanceTrigger: 300)
-        let a = GeoPoint(latitude: 51, longitude: 4)
-        XCTAssertTrue(th.shouldPublish(point: a, status: .enRoute, time: 0))
-        XCTAssertFalse(th.shouldPublish(point: a, status: .enRoute, time: 3))
-        XCTAssertFalse(th.shouldPublish(point: a, status: .enRoute, time: 10))
-        XCTAssertTrue(th.shouldPublish(point: a, status: .enRoute, time: 16))
-        let far = Geo.destination(from: a, bearing: 0, distance: 400)
-        XCTAssertTrue(th.shouldPublish(point: far, status: .enRoute, time: 22))
-        XCTAssertTrue(th.shouldPublish(point: far, status: .arrive, time: 23), "Un changement de statut part tout de suite")
-    }
-
-    func testTripIDIsLongAndUnique() {
-        let a = TripID.make(), b = TripID.make()
-        XCTAssertEqual(a.count, 22)
-        XCTAssertNotEqual(a, b)
-    }
-}

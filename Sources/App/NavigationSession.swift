@@ -124,6 +124,8 @@ final class NavigationSession: ObservableObject {
             return
         }
         begin(route: route, announce: true)
+        // Les trajets d'essai et de démonstration ne remplissent pas les destinations récentes.
+        if !settings.simulateDrive, let destination { settings.remember(SavedPlace(destination)) }
         UIApplication.shared.isIdleTimerDisabled = true
         location.beginNavigation()
         if settings.simulateDrive {
@@ -272,14 +274,14 @@ final class NavigationSession: ObservableObject {
 
     // MARK: Démo
 
-    /// Trajet de démonstration dans Anvers, lancé avec l'argument `-AZZDemo`
+    /// Trajet de démonstration vers Mons, lancé avec l'argument `-AZZDemo`
     /// (captures d'écran automatiques, présentation). Toujours en conduite simulée.
     func startDemo(autoStart: Bool) {
         settings.simulateDrive = true
-        let origin = CLLocationCoordinate2D(latitude: 51.2172, longitude: 4.4211)      // Gare centrale
-        let target = CLLocationCoordinate2D(latitude: 51.2211, longitude: 4.3997)      // Grote Markt
+        let origin = CLLocationCoordinate2D(latitude: 50.4480, longitude: 3.9040)      // Jemappes
+        let target = CLLocationCoordinate2D(latitude: 50.4547, longitude: 3.9520)      // Grand-Place
         let item = MKMapItem(placemark: MKPlacemark(coordinate: target))
-        item.name = "Grote Markt, Anvers"
+        item.name = "Grand-Place, Mons"
         interpolator.ingest(point: GeoPoint(origin), distanceAlong: nil, heading: 0, speed: 0, time: CACurrentMediaTime())
         preview(item, from: origin, autoStart: autoStart)
     }

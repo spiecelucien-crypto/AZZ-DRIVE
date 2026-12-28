@@ -43,6 +43,7 @@ struct RootView: View {
 private struct ExploreOverlay: View {
     @EnvironmentObject private var session: NavigationSession
     @EnvironmentObject private var spotify: SpotifyController
+    @EnvironmentObject private var settings: AppSettings
     @Binding var showSettings: Bool
     @State private var query = ""
     @State private var showSpotify = false
@@ -52,8 +53,8 @@ private struct ExploreOverlay: View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: "steeringwheel").foregroundStyle(Theme.cyan)
-                    Text("AZZ").font(.headline.weight(.black)) + Text(" DRIVE").font(.headline.weight(.black)).foregroundColor(Theme.cyan)
+                    Image(systemName: "steeringwheel").foregroundStyle(Theme.accent)
+                    Text("AZZ").font(.headline.weight(.black)) + Text(" DRIVE").font(.headline.weight(.black)).foregroundColor(Theme.accent)
                 }
                 .padding(.horizontal, 14).frame(height: 44)
                 .panel(radius: 14)
@@ -87,7 +88,7 @@ private struct ExploreOverlay: View {
                             session.preview(item)
                         } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: "mappin.circle.fill").font(.title2).foregroundStyle(Theme.cyan)
+                                Image(systemName: "mappin.circle.fill").font(.title2).foregroundStyle(Theme.accent)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(item.name ?? "Destination").foregroundStyle(.white).lineLimit(1)
                                     Text(item.placemark.title ?? "").font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
@@ -104,12 +105,42 @@ private struct ExploreOverlay: View {
                 .panel(radius: 16)
             }
 
+            if session.searchResults.isEmpty, query.isEmpty, !settings.recents.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(settings.recents.prefix(4)) { place in
+                        Button {
+                            focused = false
+                            session.preview(place.mapItem)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "clock.fill").font(.title3).foregroundStyle(Theme.muted)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(place.name).foregroundStyle(.white).lineLimit(1)
+                                    if !place.detail.isEmpty {
+                                        Text(place.detail).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                                    }
+                                }
+                                Spacer()
+                            }
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Oublier ce lieu", systemImage: "trash", role: .destructive) { settings.forget(place) }
+                        }
+                        .accessibilityLabel("Destination récente : \(place.name)")
+                    }
+                }
+                .panel(radius: 16)
+            }
+
             Spacer()
 
             HStack(alignment: .bottom) {
                 if spotify.isConnected { SpotifyMiniPlayer(onExpand: { showSpotify = true }).frame(maxWidth: 320) }
                 Spacer()
-                RoundButton(systemName: "location.fill", tint: Theme.cyan, label: "Me localiser") { session.recenter() }
+                RoundButton(systemName: "location.fill", tint: Theme.accent, label: "Me localiser") { session.recenter() }
             }
         }
         .frame(maxWidth: 560)
@@ -153,7 +184,7 @@ private struct RoutePreviewOverlay: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(NavFormat.duration(route.expectedTravelTime))
-                                    .font(.title3.weight(.bold)).foregroundStyle(selected ? Theme.cyan : .white)
+                                    .font(.title3.weight(.bold)).foregroundStyle(selected ? Theme.accent : .white)
                                 Text("\(NavFormat.distance(route.distance)) · via \(route.name)")
                                     .font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
                             }
@@ -162,8 +193,8 @@ private struct RoutePreviewOverlay: View {
                                 .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
                         }
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(selected ? Theme.cyan.opacity(0.12) : .clear))
-                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? Theme.cyan : Theme.line, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(selected ? Theme.accent.opacity(0.12) : .clear))
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected ? Theme.accent : Theme.line, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -182,8 +213,8 @@ private struct RoutePreviewOverlay: View {
                     Label("Démarrer", systemImage: "location.north.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 14))
-                        .foregroundStyle(Theme.background)
+                        .background(Theme.sun, in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(Theme.onSun)
                 }
                 .buttonStyle(.plain)
             }
@@ -212,8 +243,8 @@ private struct ArrivalOverlay: View {
                 Button("Terminer") { session.dismissArrival() }
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(Theme.cyan, in: RoundedRectangle(cornerRadius: 14))
-                    .foregroundStyle(Theme.background)
+                    .background(Theme.sun, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(Theme.onSun)
             }
             .padding(20)
             .panel(radius: 24)
@@ -231,9 +262,9 @@ private struct ToastLayer: View {
 
     var body: some View {
         VStack {
-            if let text = session.message ?? spotify.errorMessage ?? share.errorMessage {
+            if let text = session.message ?? spotify.errorMessage {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: "info.circle.fill").foregroundStyle(Theme.cyan)
+                    Image(systemName: "info.circle.fill").foregroundStyle(Theme.accent)
                     Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     Button {
@@ -253,12 +284,11 @@ private struct ToastLayer: View {
             }
             Spacer()
         }
-        .animation(.easeOut(duration: 0.25), value: session.message ?? spotify.errorMessage ?? share.errorMessage)
+        .animation(.easeOut(duration: 0.25), value: session.message ?? spotify.errorMessage)
     }
 
     private func clear() {
         session.message = nil
         spotify.errorMessage = nil
-        share.errorMessage = nil
     }
 }

@@ -22,13 +22,4 @@ final class SpotifyTests: XCTestCase {
         XCTAssertEqual(p.item?.artistLine, "Artiste")
         XCTAssertNil(p.item?.artworkURL)
     }
-
-    func testSnapshotEncodesCompactly() throws {
-        let s = TripSnapshot(driver: "Lucien", destination: "Anvers", lat: 51.2, lon: 4.4, heading: 90,
-                             speedKmh: 50, remainingMeters: 1200, etaMs: 0, progress: 0.5,
-                             status: .enRoute, vehicle: "suv", updatedMs: 0)
-        let data = try JSONEncoder().encode(s)
-        XCTAssertLessThan(data.count, 400)
-        XCTAssertTrue(String(data: data, encoding: .utf8)!.contains("\"en_route\""))
-    }
 }

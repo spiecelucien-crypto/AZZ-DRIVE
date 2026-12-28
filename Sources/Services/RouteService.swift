@@ -95,3 +95,15 @@ extension RoutePlan {
         return MKPolyline(coordinates: coords, count: coords.count)
     }
 }
+
+extension SavedPlace {
+    init(_ item: MKMapItem) {
+        self.init(name: item.name ?? "Destination", detail: item.placemark.title ?? "", point: GeoPoint(item.placemark.coordinate))
+    }
+
+    var mapItem: MKMapItem {
+        let item = MKMapItem(placemark: MKPlacemark(coordinate: point.coordinate))
+        item.name = name
+        return item
+    }
+}

@@ -22,7 +22,7 @@ struct SettingsView: View {
                             Button { settings.vehicleColorID = c.id } label: {
                                 Circle().fill(Color(uiColor: c.color))
                                     .frame(width: 34, height: 34)
-                                    .overlay(Circle().stroke(settings.vehicleColorID == c.id ? Theme.cyan : Theme.line,
+                                    .overlay(Circle().stroke(settings.vehicleColorID == c.id ? Theme.accent : Theme.line,
                                                              lineWidth: settings.vehicleColorID == c.id ? 3 : 1))
                             }
                             .buttonStyle(.plain)
@@ -89,14 +89,10 @@ struct SettingsView: View {
 
                 Section {
                     TextField("Votre prénom", text: $settings.driverName)
-                    if !share.isConfigured {
-                        Text("Partage non configuré : ajoutez FIREBASE_DATABASE_HOST et FIREBASE_API_KEY (voir README).")
-                            .foregroundStyle(Theme.muted)
-                    }
                 } header: {
                     Text("Partage du trajet")
                 } footer: {
-                    Text("Vos proches voient votre position, votre heure d'arrivée et peuvent vous envoyer une réaction. Le partage s'arrête automatiquement à l'arrivée.")
+                    Text("Vos proches voient votre position, votre heure d'arrivée et peuvent vous envoyer un petit mot, lu à voix haute. Le partage s'arrête automatiquement à l'arrivée.")
                 }
             }
             .navigationTitle("Réglages")

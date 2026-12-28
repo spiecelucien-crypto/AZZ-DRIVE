@@ -1,14 +1,14 @@
 import Foundation
 import QuartzCore
+import UIKit
 
 /// Partage du trajet en direct avec les proches.
 ///
-/// Choix techniques (volontairement simples) :
-/// - Firebase Realtime Database via son API REST : aucun SDK à intégrer, pas de serveur à maintenir.
-/// - L'app publie un petit instantané (≈ 300 octets) toutes les 5 à 15 s, jamais à chaque image.
-/// - Les proches ouvrent une page web (GitHub Pages) qui reçoit les mises à jour en direct
-///   (flux EventSource) et peuvent renvoyer des réactions.
-/// - Le lien contient un identifiant aléatoire de 22 caractères : seul qui a le lien peut suivre.
+/// - Même protocole que l'application web : le proche ouvre la même page « Suivre le trajet »,
+///   sans rien installer, que le trajet vienne de l'iPhone ou du web.
+/// - Tout est chiffré avec le secret du lien (`TripSecret`) avant de quitter le téléphone.
+/// - Deux relais publics à la fois : le suivi continue si l'un des deux tombe en panne.
+/// - À l'arrivée, il ne reste sur les relais que le mot de la fin : ni trajet, ni position.
 @MainActor
 final class TripShareService: ObservableObject {
     @Published private(set) var isSharing = false
@@ -17,94 +17,110 @@ final class TripShareService: ObservableObject {
     @Published private(set) var reactionCount = 0
     /// Proches qui ont la page de suivi ouverte en ce moment.
     @Published private(set) var viewers: [TripViewer] = []
-    @Published var errorMessage: String?
 
-    let isConfigured = AppConfig.isSharingConfigured
+    /// Petit mot reçu d'un proche : lu à voix haute, le conducteur ne quitte pas la route des yeux.
+    var onReaction: ((TripReaction) -> Void)?
 
-    private var tripID: String?
-    private var throttle = ShareThrottle()
-    private var auth: FirebaseAnonymousAuth?
-    private var reactionsTask: Task<Void, Never>?
-    private var lastReactionKey: String?
-    private var lastSnapshot: TripSnapshot?
-    private var publishing = false
+    private struct Trip {
+        let secret = TripSecret()
+        var info: TripInfo
+        var routeID: UUID
+        var throttle = ShareThrottle()
+        var viewers: [String: TripViewer] = [:]
+        var base: String { "azzdrive/v1/suivi/\(secret.topic)" }
+    }
 
-    private var host: String? { AppConfig.firebaseDatabaseHost }
+    private let relayURLs: [URL]
+    private var trip: Trip?
+    private var relays: [RealtimeRelay] = []
+    private var viewersTask: Task<Void, Never>?
+    /// Chaque mot arrive par les deux relais : le second exemplaire est ignoré.
+    private var receivedReactions: [Data] = []
 
-    /// Démarre le partage et renvoie le lien à envoyer.
-    func start(route: RoutePlan, destinationName: String, driver: String, vehicle: String) async -> URL? {
-        guard let host, let apiKey = AppConfig.firebaseAPIKey else {
-            errorMessage = "Partage non configuré : renseignez FIREBASE_DATABASE_HOST et FIREBASE_API_KEY (voir README)."
-            return nil
-        }
+    init(relayURLs: [URL] = AppConfig.relayURLs) {
+        self.relayURLs = relayURLs
+    }
+
+    /// Démarre le partage et renvoie le lien à envoyer. Sans réseau, le lien est déjà bon :
+    /// le trajet apparaît chez le proche dès que la connexion revient.
+    @discardableResult
+    func start(route: RoutePlan, destination: TripInfo.Destination?, driver: String, car: TripInfo.Car) -> URL {
         if isSharing, let shareURL { return shareURL }
-        let auth = self.auth ?? FirebaseAnonymousAuth(apiKey: apiKey)
-        self.auth = auth
-        let id = TripID.make()
-        do {
-            let token = try await auth.idToken()
-            let now = Self.nowMs()
-            let preview = route.path.simplified(maxPoints: 150).map { [round6($0.latitude), round6($0.longitude)] }
-            let body: [String: Any] = [
-                "owner": auth.uid ?? "",
-                "createdMs": now,
-                "expiresMs": now + 12 * 3600 * 1000,
-                "driver": driver,
-                "destination": destinationName,
-                "route": preview,
-            ]
-            try await request("PUT", host: host, path: "trips/\(id)", token: token, json: body)
-            tripID = id
-            isSharing = true
-            throttle = ShareThrottle()
-            reactionCount = 0
-            viewers = []
-            lastReactionKey = nil
-            var c = URLComponents(url: AppConfig.followPageURL!, resolvingAgainstBaseURL: false)!
-            c.queryItems = [URLQueryItem(name: "trip", value: id),
-                            URLQueryItem(name: "db", value: host),
-                            URLQueryItem(name: "key", value: apiKey)]
-            shareURL = c.url
-            startReactionPolling()
-            return shareURL
-        } catch {
-            errorMessage = "Impossible de démarrer le partage : \(error.localizedDescription)"
-            return nil
+        var info = TripInfo(name: driver, status: .enRoute)
+        info.car = car
+        info.dest = destination
+        info.startedAt = Self.nowMs()
+        let trip = Trip(info: info, routeID: route.id)
+        self.trip = trip
+        isSharing = true
+        reactionCount = 0
+        latestReaction = nil
+        viewers = []
+        receivedReactions = []
+        let url = AppConfig.followPageURL(secret: trip.secret.text)
+        shareURL = url
+
+        relays = relayURLs.map(RealtimeRelay.init(url:))
+        for relay in relays {
+            relay.onMessage = { [weak self] topic, payload in self?.receive(topic: topic, payload: payload) }
+            relay.start(subscribing: ["\(trip.base)/viewer/+", "\(trip.base)/react"])
         }
+        publish(route: route)
+        viewersTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                self?.refreshViewers()
+            }
+        }
+        return url
     }
 
-    /// Appelé à chaque progression ; ne publie que si le limiteur l'autorise.
-    func update(progress: NavigationProgress, destinationName: String, driver: String, vehicle: String,
-                status: TripSnapshot.Status = .enRoute) {
-        guard isSharing else { return }
-        let now = CACurrentMediaTime()
-        guard throttle.shouldPublish(point: progress.displayPoint, status: status, time: now) else { return }
-        let snapshot = TripSnapshot(
-            driver: driver, destination: destinationName,
-            lat: round6(progress.displayPoint.latitude), lon: round6(progress.displayPoint.longitude),
-            heading: progress.heading.rounded(), speedKmh: Int((progress.speed * 3.6).rounded()),
-            remainingMeters: Int(progress.remainingDistance),
-            etaMs: Self.nowMs() + Int64(progress.remainingTime * 1000),
-            progress: (progress.fraction * 1000).rounded() / 1000,
-            status: status, vehicle: vehicle, updatedMs: Self.nowMs())
-        publish(snapshot)
+    /// Appelé à chaque progression ; n'envoie que si le limiteur l'autorise.
+    func update(progress: NavigationProgress, route: RoutePlan) {
+        guard var trip else { return }
+        guard trip.throttle.shouldPublish(point: progress.displayPoint, time: CACurrentMediaTime()) else { return }
+        self.trip = trip
+        if trip.routeID != route.id { publish(route: route) }
+        send(TripPosition(point: progress.displayPoint, heading: progress.heading, speed: progress.speed,
+                          remainingDistance: progress.remainingDistance, remainingTime: progress.remainingTime,
+                          nowMs: Self.nowMs()),
+             to: "pos")
     }
 
-    /// Fin du trajet : statut « arrivé » ou « terminé », puis arrêt des requêtes.
+    /// Fin du partage : « arrivé » ou « terminé », puis fermeture des connexions.
     func finish(arrived: Bool) {
-        guard isSharing else { return }
-        if var s = lastSnapshot {
-            s.status = arrived ? .arrive : .termine
-            s.updatedMs = Self.nowMs()
-            if arrived { s.progress = 1; s.remainingMeters = 0; s.etaMs = Self.nowMs() }
-            publish(s, force: true)
-        }
-        reactionsTask?.cancel()
-        reactionsTask = nil
         isSharing = false
         shareURL = nil
-        tripID = nil
         viewers = []
+        viewersTask?.cancel()
+        viewersTask = nil
+        guard let trip else { return }
+        self.trip = nil
+        let relays = self.relays
+        self.relays = []
+        var end = TripInfo(name: trip.info.name, status: arrived ? .arrive : .termine)
+        end.t = Self.nowMs()
+        guard let payload = try? trip.secret.seal(end) else { return }
+
+        // iOS peut endormir l'app dès l'arrivée : on lui demande le temps d'envoyer le mot de la fin.
+        let background = UIApplication.shared.beginBackgroundTask()
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                for relay in relays {
+                    group.addTask { @MainActor in
+                        relay.onMessage = nil
+                        await relay.publish(payload, to: "\(trip.base)/info", retain: true)
+                        await relay.publish(Data(), to: "\(trip.base)/pos", retain: true)
+                        // Pas de réseau à cet instant : le relais renverra ces deux messages s'il revient vite.
+                        for _ in 0..<20 where !relay.isConnected {
+                            try? await Task.sleep(nanoseconds: 1_000_000_000)
+                        }
+                        await relay.stop()
+                    }
+                }
+            }
+            UIApplication.shared.endBackgroundTask(background)
+        }
     }
 
     /// Mode démonstration (captures d'écran, présentation) : aucun réseau.
@@ -118,159 +134,46 @@ final class TripShareService: ObservableObject {
 
     // MARK: Interne
 
-    private func publish(_ snapshot: TripSnapshot, force: Bool = false) {
-        guard let host, let tripID, let auth else { return }
-        lastSnapshot = snapshot
-        // Une seule requête à la fois : si le réseau est lent, on saute une mise à jour plutôt que d'empiler.
-        guard force || !publishing else { return }
-        publishing = true
-        Task {
-            defer { publishing = false }
-            do {
-                let token = try await auth.idToken()
-                let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(snapshot))
-                try await request("PUT", host: host, path: "trips/\(tripID)/snapshot", token: token, json: json)
-            } catch {
-                // Réseau perdu : la prochaine mise à jour réessaiera.
-            }
+    private func publish(route: RoutePlan) {
+        guard trip != nil else { return }
+        trip?.routeID = route.id
+        trip?.info.route = Polyline.encode(route.path.simplified(maxPoints: 300))
+        trip?.info.length = route.distance.rounded()
+        if let info = trip?.info { send(info, to: "info") }
+    }
+
+    private func send<T: Encodable>(_ value: T, to name: String) {
+        guard let trip, let payload = try? trip.secret.seal(value) else { return }
+        for relay in relays {
+            Task { await relay.publish(payload, to: "\(trip.base)/\(name)", retain: true) }
         }
     }
 
-    private func startReactionPolling() {
-        reactionsTask?.cancel()
-        reactionsTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 12_000_000_000)
-                await self?.pollReactions()
-                await self?.pollViewers()
-            }
+    private func receive(topic: String, payload: Data) {
+        guard let trip else { return }
+        if topic == "\(trip.base)/react" {
+            guard !receivedReactions.contains(payload),
+                  let message = trip.secret.open(TripReactionMessage.self, from: payload),
+                  let reaction = TripReaction(message, nowMs: Self.nowMs()) else { return }
+            receivedReactions = receivedReactions.suffix(19) + [payload]
+            reactionCount += 1
+            latestReaction = reaction
+            onReaction?(reaction)
+        } else if MQTT.matches("\(trip.base)/viewer/+", topic),
+                  let message = trip.secret.open(TripViewerMessage.self, from: payload) {
+            let name = (message.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            self.trip?.viewers[String(message.id.prefix(20))] =
+                TripViewer(name: name.isEmpty ? "Un proche" : String(name.prefix(24)), seenMs: Self.nowMs())
+            refreshViewers()
         }
     }
 
-    private func pollReactions() async {
-        guard let host, let tripID, let auth else { return }
-        do {
-            let token = try await auth.idToken()
-            var query = [URLQueryItem(name: "orderBy", value: "\"$key\"")]
-            if let lastReactionKey { query.append(URLQueryItem(name: "startAt", value: "\"\(lastReactionKey)\"")) }
-            guard let data = try await request("GET", host: host, path: "trips/\(tripID)/reactions",
-                                               token: token, query: query),
-                  let dict = try? JSONDecoder().decode([String: TripReaction].self, from: data) else { return }
-            let fresh = dict.filter { $0.key != lastReactionKey }.sorted { $0.key < $1.key }
-            guard let last = fresh.last else { return }
-            lastReactionKey = last.key
-            reactionCount += fresh.count
-            latestReaction = last.value
-        } catch {}
-    }
-
-    private func pollViewers() async {
-        guard let host, let tripID, let auth else { return }
-        do {
-            let token = try await auth.idToken()
-            guard let data = try await request("GET", host: host, path: "trips/\(tripID)/viewers", token: token) else { return }
-            let dict = (try? JSONDecoder().decode([String: TripViewer].self, from: data)) ?? [:]
-            let active = TripViewers.active(dict, nowMs: Self.nowMs())
-            if active != viewers { viewers = active }
-        } catch {}
-    }
-
-    @discardableResult
-    private func request(_ method: String, host: String, path: String, token: String,
-                         query: [URLQueryItem] = [], json: Any? = nil) async throws -> Data? {
-        var c = URLComponents()
-        c.scheme = "https"
-        c.host = host
-        c.path = "/\(path).json"
-        c.queryItems = [URLQueryItem(name: "auth", value: token)] + query
-        var req = URLRequest(url: c.url!)
-        req.httpMethod = method
-        req.timeoutInterval = 10
-        if let json {
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = try JSONSerialization.data(withJSONObject: json)
-        }
-        let (data, response) = try await URLSession.shared.data(for: req)
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(code) else {
-            throw NSError(domain: "TripShare", code: code,
-                          userInfo: [NSLocalizedDescriptionKey: String(data: data, encoding: .utf8) ?? "HTTP \(code)"])
-        }
-        return data
+    private func refreshViewers() {
+        guard let trip else { return }
+        // La page de suivi donne signe de vie toutes les 25 s.
+        let active = TripViewers.active(trip.viewers, nowMs: Self.nowMs(), windowMs: 75_000)
+        if active.map(\.name) != viewers.map(\.name) { viewers = active }
     }
 
     private static func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
-}
-
-private func round6(_ v: Double) -> Double { (v * 1_000_000).rounded() / 1_000_000 }
-
-/// Connexion anonyme Firebase par REST : donne un identifiant stable à l'appareil,
-/// utilisé par les règles de sécurité (seul le conducteur peut modifier son trajet).
-final class FirebaseAnonymousAuth {
-    private let apiKey: String
-    private(set) var uid: String?
-    private var idTokenValue: String?
-    private var refreshToken: String?
-    private var expiresAt = Date.distantPast
-    private static let account = "firebase.anon"
-
-    private struct Stored: Codable { let uid: String; let refreshToken: String }
-
-    init(apiKey: String) {
-        self.apiKey = apiKey
-        if let data = Keychain.load(account: Self.account),
-           let s = try? JSONDecoder().decode(Stored.self, from: data) {
-            uid = s.uid
-            refreshToken = s.refreshToken
-        }
-    }
-
-    func idToken() async throws -> String {
-        if let idTokenValue, Date() < expiresAt.addingTimeInterval(-120) { return idTokenValue }
-        if let refreshToken {
-            do { return try await refresh(refreshToken) } catch { self.refreshToken = nil }
-        }
-        return try await signUp()
-    }
-
-    private func signUp() async throws -> String {
-        struct R: Decodable { let idToken: String; let refreshToken: String; let expiresIn: String; let localId: String }
-        var req = URLRequest(url: URL(string: "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=\(apiKey)")!)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.httpBody = #"{"returnSecureToken":true}"#.data(using: .utf8)
-        let (data, response) = try await URLSession.shared.data(for: req)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw NSError(domain: "FirebaseAuth", code: 1, userInfo: [NSLocalizedDescriptionKey:
-                "Connexion anonyme Firebase refusée. Activez « Anonyme » dans Authentication > Sign-in method."])
-        }
-        let r = try JSONDecoder().decode(R.self, from: data)
-        save(uid: r.localId, idToken: r.idToken, refresh: r.refreshToken, expiresIn: Double(r.expiresIn) ?? 3600)
-        return r.idToken
-    }
-
-    private func refresh(_ token: String) async throws -> String {
-        struct R: Decodable { let id_token: String; let refresh_token: String; let expires_in: String; let user_id: String }
-        var req = URLRequest(url: URL(string: "https://securetoken.googleapis.com/v1/token?key=\(apiKey)")!)
-        req.httpMethod = "POST"
-        req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        req.httpBody = "grant_type=refresh_token&refresh_token=\(token)".data(using: .utf8)
-        let (data, response) = try await URLSession.shared.data(for: req)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-            throw NSError(domain: "FirebaseAuth", code: 2)
-        }
-        let r = try JSONDecoder().decode(R.self, from: data)
-        save(uid: r.user_id, idToken: r.id_token, refresh: r.refresh_token, expiresIn: Double(r.expires_in) ?? 3600)
-        return r.id_token
-    }
-
-    private func save(uid: String, idToken: String, refresh: String, expiresIn: Double) {
-        self.uid = uid
-        idTokenValue = idToken
-        refreshToken = refresh
-        expiresAt = Date().addingTimeInterval(expiresIn)
-        if let data = try? JSONEncoder().encode(Stored(uid: uid, refreshToken: refresh)) {
-            Keychain.save(data, account: Self.account)
-        }
-    }
 }

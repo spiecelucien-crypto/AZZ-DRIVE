@@ -29,16 +29,14 @@ final class AppModel: ObservableObject {
         self.speedLimits = speedLimits
 
         // Le partage reçoit la progression ; il décide lui-même quand publier.
-        session.onProgress = { [weak share, weak settings, weak speedLimits] progress, _, destination in
-            guard let settings else { return }
-            if settings.showSpeedLimits {
+        session.onProgress = { [weak share, weak settings, weak speedLimits] progress, route, _ in
+            if settings?.showSpeedLimits == true {
                 speedLimits?.update(point: progress.displayPoint, heading: progress.heading)
             }
-            guard let share, share.isSharing else { return }
-            share.update(progress: progress,
-                         destinationName: destination?.name ?? "Destination",
-                         driver: settings.driverName.isEmpty ? "Conducteur" : settings.driverName,
-                         vehicle: settings.vehicleModel.rawValue)
+            share?.update(progress: progress, route: route)
+        }
+        share.onReaction = { [weak session] reaction in
+            session?.speech.speak("Message de \(reaction.from) : \(reaction.text)")
         }
         session.onNavigationEnded = { [weak share, weak speedLimits] arrived in
             share?.finish(arrived: arrived)
@@ -71,7 +69,7 @@ struct AZZDriveApp: App {
                 .environmentObject(model.location)
                 .environmentObject(model.speedLimits)
                 .preferredColorScheme(.dark)
-                .tint(Theme.cyan)
+                .tint(Theme.accent)
                 .onAppear {
                     model.location.requestAccess()
                     let args = ProcessInfo.processInfo.arguments

@@ -13,13 +13,14 @@ enum AppConfig {
     static let spotifyRedirectURI = "azzdrive-spotify://callback"
     static let spotifyCallbackScheme = "azzdrive-spotify"
 
-    static var firebaseDatabaseHost: String? { value("FirebaseDatabaseHost") }
-    static var firebaseAPIKey: String? { value("FirebaseAPIKey") }
-    static var followPageURL: URL? {
-        value("FollowPageURL").flatMap(URL.init(string:))
-            ?? URL(string: "https://spiecelucien-crypto.github.io/AZZ-DRIVE/suivi.html")
+    /// Relais publics du temps réel, les mêmes que `windows/js/live.js`.
+    static let relayURLs = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"]
+        .compactMap(URL.init(string:))
+
+    /// Page ouverte par les proches. Le secret est derrière le « # » : il n'est envoyé à aucun serveur.
+    static func followPageURL(secret: String) -> URL {
+        URL(string: "https://vitrioweb.be/azz-drive/app/suivre.html#\(secret)")!
     }
 
     static var isSpotifyConfigured: Bool { spotifyClientID != nil }
-    static var isSharingConfigured: Bool { firebaseDatabaseHost != nil && firebaseAPIKey != nil }
 }

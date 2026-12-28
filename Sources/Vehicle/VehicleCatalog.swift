@@ -36,6 +36,13 @@ struct VehicleColor: Identifiable, Equatable {
     ]
 
     static func named(_ id: String) -> VehicleColor { all.first { $0.id == id } ?? all[0] }
+
+    /// « #dc2129 », pour la page de suivi des proches.
+    var hex: String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: nil)
+        return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
 }
 
 struct VehicleStyle: Equatable {

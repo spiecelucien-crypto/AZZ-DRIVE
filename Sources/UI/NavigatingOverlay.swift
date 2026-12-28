@@ -127,19 +127,15 @@ struct NavigatingOverlay: View {
 
     private func shareTrip() {
         guard let route = session.activeRoute else { return }
-        let destination = session.destination?.name ?? "ma destination"
-        let driver = settings.driverName.isEmpty ? "Conducteur" : settings.driverName
-        Task {
-            if let url = await share.start(route: route, destinationName: destination,
-                                           driver: driver, vehicle: settings.vehicleModel.rawValue) {
-                sharedLink = SharedLink(url: url, message: "Suivez mon trajet vers \(destination) en direct sur AZZ DRIVE :")
-                // Publie tout de suite une première position, sans attendre la suivante.
-                if let p = session.live.progress {
-                    share.update(progress: p, destinationName: destination, driver: driver,
-                                 vehicle: settings.vehicleModel.rawValue)
-                }
-            }
-        }
+        let name = session.destination?.name ?? "ma destination"
+        let destination = route.path.end.map { TripInfo.Destination(title: name, coord: [$0.longitude, $0.latitude]) }
+        let url = share.start(route: route, destination: destination,
+                              driver: settings.driverName.isEmpty ? "Un proche" : settings.driverName,
+                              car: .init(model: settings.vehicleModel.rawValue,
+                                         color: VehicleColor.named(settings.vehicleColorID).hex))
+        sharedLink = SharedLink(url: url, message: "Suivez mon trajet vers \(name) en direct sur AZZ DRIVE :")
+        // Envoie tout de suite une première position, sans attendre la suivante.
+        if let p = session.live.progress { share.update(progress: p, route: route) }
     }
 }
 
@@ -303,7 +299,7 @@ private struct ManeuverCard: View {
         // Progression du trajet, discrète, en bas du panneau.
         .overlay(alignment: .bottom) {
             GeometryReader { g in
-                Capsule().fill(Theme.cyan.opacity(0.9))
+                Capsule().fill(Theme.accent.opacity(0.9))
                     .frame(width: max(6, (g.size.width - 40) * CGFloat(p?.fraction ?? 0)), height: 3)
                     .offset(x: 20)
             }
@@ -422,10 +418,10 @@ private struct CameraButton: View {
             Image(systemName: following ? (settings.cameraMode == .chase ? "location.north.fill" : "view.3d")
                                         : "location.north.line.fill")
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(following ? .white : Theme.cyan)
+                .foregroundStyle(following ? .white : Theme.accent)
                 .frame(width: 58, height: 58)
                 .background(Theme.hud.opacity(0.86), in: Circle())
-                .overlay(Circle().stroke(following ? Color.white.opacity(0.08) : Theme.cyan, lineWidth: following ? 1 : 2))
+                .overlay(Circle().stroke(following ? Color.white.opacity(0.08) : Theme.accent, lineWidth: following ? 1 : 2))
                 .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
         }
         .buttonStyle(.plain)
@@ -698,9 +694,10 @@ private struct TripPanel: View {
                                 Label("Renvoyer le lien", systemImage: "square.and.arrow.up")
                             }
                         }
-                        Label("\(share.reactionCount) signe(s) reçu(s)", systemImage: "hand.wave.fill")
+                        Label(share.reactionCount == 1 ? "1 message reçu" : "\(share.reactionCount) messages reçus",
+                              systemImage: "text.bubble.fill")
                     } footer: {
-                        Text("Vos proches voient votre position, votre heure d'arrivée et peuvent vous envoyer un signe. Le lien expire après 12 h.")
+                        Text("Vos proches voient votre position, votre heure d'arrivée et peuvent vous envoyer un petit mot, lu à voix haute. Tout est chiffré : seules les personnes qui ont le lien voient le trajet. Il s'arrête à l'arrivée.")
                     }
                     Section(TripViewers.summary(count: share.viewers.count)) {
                         ForEach(Array(share.viewers.enumerated()), id: \.offset) { _, v in
@@ -736,10 +733,10 @@ private struct ReactionToast: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(reaction.emoji).font(.system(size: 28))
+            Image(systemName: "text.bubble.fill").font(.system(size: 22)).foregroundStyle(Theme.accent)
             VStack(alignment: .leading, spacing: 0) {
                 Text(reaction.from).font(.subheadline.weight(.semibold))
-                Text("suit votre trajet").font(.caption).foregroundStyle(Theme.muted)
+                Text(reaction.text).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(2)
             }
             Spacer()
         }

@@ -12,7 +12,7 @@ Installez Swift pour Windows (https://www.swift.org/install/windows/), puis dans
 swift test
 ```
 
-Ce test couvre la géométrie, le guidage, les annonces vocales, la simulation, la caméra et le partage (17 tests).
+Ce test couvre la géométrie, le guidage, les annonces vocales, la simulation, la caméra et le partage (31 tests).
 
 ## 3. Compiler l'app iOS complète
 Chaque push sur `main` et chaque pull request lancent le workflow **iOS build & tests** sur un Mac GitHub :
@@ -26,4 +26,4 @@ Vous pouvez aussi le lancer à la main : onglet **Actions** > **iOS build & test
 Il faut un Mac (ou un Mac loué en ligne) avec Xcode et un compte Apple, au minimum gratuit, pour signer l'app.
 
 ## 5. Tester la page de suivi des proches
-Ouvrez https://spiecelucien-crypto.github.io/AZZ-DRIVE/suivi.html : sans lien de trajet, elle affiche « Lien de suivi incomplet », c'est normal.
+Ouvrez https://vitrioweb.be/azz-drive/app/suivre.html : sans lien de trajet, elle affiche « Lien incomplet », c'est normal.

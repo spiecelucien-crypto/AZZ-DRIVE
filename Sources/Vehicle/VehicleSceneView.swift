@@ -63,7 +63,7 @@ final class VehicleSceneView: SCNView {
 
         brakeGlow.geometry = glowGeometry
         brakeGlow.eulerAngles = SCNVector3(-Float.pi / 2, 0, 0)
-        brakeGlow.position = SCNVector3(0, 0.55, -2.1)
+        brakeGlow.position = SCNVector3(0, 0.55, 2.1) // l'avant pointe vers -Z
         brakeGlow.opacity = 0
         brakeGlow.renderingOrder = 2
         bodyNode.addChildNode(brakeGlow)
@@ -154,7 +154,7 @@ final class VehicleSceneView: SCNView {
             var difference = targetYaw - smoothedYaw
             while difference > .pi { difference -= 2 * .pi }
             while difference < -.pi { difference += 2 * .pi }
-            let smoothing = min(1, max(0.08, dt * 7.5))
+            let smoothing = Float(min(1, max(0.08, dt * 7.5)))
             smoothedYaw += difference * smoothing
         }
 
@@ -166,23 +166,26 @@ final class VehicleSceneView: SCNView {
         }
         lastYaw = targetYaw
 
-        let turnRate = abs(speed) > 0.2 ? abs(turnDelta / Float(max(dt, 0.001))) : 0
-        let targetRoll = max(-0.075, min(0.075, turnRate * 0.055))
+        // La caisse penche vers l'extérieur du virage : à gauche quand on tourne à droite.
+        let turnRate = abs(speed) > 0.2 ? turnDelta / Float(max(dt, 0.001)) : 0
+        let targetRoll = max(-0.075, min(0.075, -turnRate * 0.055))
         roll += (targetRoll - roll) * Float(min(1, dt * 5.0))
 
         let speedFactor = Float(min(1, max(0, speed) / 28))
         let targetSuspension = sin(Float(CACurrentMediaTime() * 7.0)) * 0.006 * speedFactor
         suspension += (targetSuspension - suspension) * Float(min(1, dt * 9.0))
 
-        let deceleration = max(0, lastSpeed - speed)
-        let targetBrake = Float(min(1, deceleration * 2.2))
+        // Ralentissement en m/s², lissé : la vitesse mesurée change par paliers, à chaque position GPS.
+        let smoothedSpeed = lastSpeed + (speed - lastSpeed) * min(1, dt * 3)
+        let deceleration = (lastSpeed - smoothedSpeed) / max(dt, 0.001)
+        let targetBrake = Float(min(1, max(0, (deceleration - 0.5) / 1.5)))
         brakeIntensity += (targetBrake - brakeIntensity) * Float(min(1, dt * 8.0))
         brakeGlow.opacity = CGFloat(brakeIntensity * 0.75)
-        lastSpeed = speed
+        lastSpeed = smoothedSpeed
 
         let targetScale: Float = 3.0 + speedFactor * 0.35
         cameraScale += (targetScale - cameraScale) * Float(min(1, dt * 2.5))
-        cameraNode.camera?.orthographicScale = cameraScale
+        cameraNode.camera?.orthographicScale = Double(cameraScale)
 
         vehicleHolder.eulerAngles.y = smoothedYaw
         bodyNode.eulerAngles = SCNVector3(0, 0, roll)

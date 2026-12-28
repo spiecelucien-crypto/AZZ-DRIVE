@@ -21,7 +21,9 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
     private let mapTemplate = CPMapTemplate()
     private var navSession: CPNavigationSession?
     private var currentTrip: CPTrip?
-    private var currentManeuver: CPManeuver?
+    private var guidedRouteID: UUID?
+    /// Une manœuvre CarPlay par manœuvre du trajet, dans le même ordre.
+    private var maneuvers: [CPManeuver] = []
     private var currentManeuverIndex: Int?
     private var cancellables: Set<AnyCancellable> = []
     private var searchTask: Task<Void, Never>?
@@ -55,8 +57,7 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
                                   didDisconnect interfaceController: CPInterfaceController,
                                   from window: CPWindow) {
         cancellables.removeAll()
-        navSession = nil
-        currentTrip = nil
+        forgetGuidance()
         self.interfaceController = nil
         carWindow = nil
         mapController = nil
@@ -116,7 +117,19 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
             }
             return item
         }
-        let list = CPListTemplate(title: "Lieux à proximité", sections: [CPListSection(items: items)])
+        let recents: [CPListItem] = model.settings.recents.prefix(4).map { place in
+            let item = CPListItem(text: place.name, detailText: place.detail, image: UIImage(systemName: "clock.fill"))
+            item.handler = { [weak self] _, completion in
+                self?.go(to: place.mapItem)
+                completion()
+            }
+            return item
+        }
+        var sections = [CPListSection(items: items, header: "À proximité", sectionIndexTitle: nil)]
+        if !recents.isEmpty {
+            sections.insert(CPListSection(items: recents, header: "Récents", sectionIndexTitle: nil), at: 0)
+        }
+        let list = CPListTemplate(title: "Lieux", sections: sections)
         interfaceController?.pushTemplate(list, animated: true, completion: nil)
     }
 
@@ -194,7 +207,6 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
     }
 
     private func apply(phase: NavigationSession.Phase, routes: [RoutePlan]) {
-        mapController?.refreshRoutes()
         switch phase {
         case .explore:
             endGuidance(arrived: false)
@@ -233,39 +245,43 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
     }
 
     private func beginGuidance() {
-        guard navSession == nil, let route = session.activeRoute else { return }
-        let trip = currentTrip ?? makeTrip(routes: [route])
-        guard let trip else { return }
-        currentTrip = trip
-        navSession = mapTemplate.startNavigationSession(for: trip)
+        guard let route = session.activeRoute, route.id != guidedRouteID else { return }
+        if navSession == nil {
+            guard let trip = currentTrip ?? makeTrip(routes: [route]) else { return }
+            currentTrip = trip
+            navSession = mapTemplate.startNavigationSession(for: trip)
+        }
+        // Nouveau trajet, ou recalcul en route : toutes les manœuvres changent.
+        guidedRouteID = route.id
+        maneuvers = route.maneuvers.map(makeManeuver)
         currentManeuverIndex = nil
+        if #available(iOS 17.4, *) { navSession?.add(maneuvers) }
         updateManeuver()
     }
 
     private func endGuidance(arrived: Bool) {
-        guard let nav = navSession else { currentTrip = nil; return }
-        if arrived { nav.finishTrip() } else { nav.cancelTrip() }
+        if arrived { navSession?.finishTrip() } else { navSession?.cancelTrip() }
+        forgetGuidance()
+    }
+
+    private func forgetGuidance() {
         navSession = nil
         currentTrip = nil
-        currentManeuver = nil
+        guidedRouteID = nil
+        maneuvers = []
         currentManeuverIndex = nil
     }
 
     private func updateManeuver() {
-        guard let nav = navSession, let route = session.activeRoute else { return }
+        guard let nav = navSession else { return }
         let index = session.live.progress?.nextManeuverIndex
-        guard index != currentManeuverIndex || currentManeuver == nil else { return }
+        guard index != currentManeuverIndex else { return }
         currentManeuverIndex = index
-        guard let index, index < route.maneuvers.count else {
+        guard let index, maneuvers.indices.contains(index) else {
             nav.upcomingManeuvers = []
             return
         }
-        var upcoming: [CPManeuver] = []
-        for i in index..<min(index + 2, route.maneuvers.count) {
-            upcoming.append(makeManeuver(route.maneuvers[i]))
-        }
-        currentManeuver = upcoming.first
-        nav.upcomingManeuvers = upcoming
+        nav.upcomingManeuvers = Array(maneuvers[index..<min(index + 2, maneuvers.count)])
     }
 
     private func makeManeuver(_ m: RouteManeuver) -> CPManeuver {
@@ -275,23 +291,31 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
         let config = UIImage.SymbolConfiguration(pointSize: 44, weight: .bold)
         man.symbolImage = UIImage(systemName: m.kind.symbolName, withConfiguration: config)?
             .withTintColor(.white, renderingMode: .alwaysOriginal)
-        if let p = session.live.progress {
-            let d = max(0, m.distanceFromStart - p.distanceAlong)
-            man.initialTravelEstimates = CPTravelEstimates(distanceRemaining: Measurement(value: d, unit: UnitLength.meters),
-                                                           timeRemaining: p.speed > 1 ? d / p.speed : d / 12)
+        let along = session.live.progress?.distanceAlong ?? 0
+        man.initialTravelEstimates = estimates(distance: max(0, m.distanceFromStart - along), speed: 0)
+        if #available(iOS 17.4, *) {
+            // Lu par les voitures qui affichent les manœuvres dans le compteur ou sur le pare-brise.
+            man.maneuverType = m.kind.carPlayType
+            man.junctionType = m.kind == .roundabout ? .roundabout : .intersection
+            man.trafficSide = .right
         }
         return man
+    }
+
+    /// À l'arrêt, le temps restant est compté à 12 m/s (43 km/h).
+    private func estimates(distance: Double, speed: Double) -> CPTravelEstimates {
+        CPTravelEstimates(distanceRemaining: Measurement(value: distance, unit: UnitLength.meters),
+                          timeRemaining: distance / (speed > 1 ? speed : 12))
     }
 
     private func update(progress: NavigationProgress) {
         // Les estimations CarPlay n'ont pas besoin d'être mises à jour 10 fois par seconde.
         guard Date().timeIntervalSince(lastEstimateUpdate) > 1 else { return }
         lastEstimateUpdate = Date()
-        if let nav = navSession, let man = currentManeuver {
+        if let nav = navSession, let index = currentManeuverIndex, maneuvers.indices.contains(index) {
             let d = progress.distanceToNextManeuver
-            nav.updateEstimates(CPTravelEstimates(distanceRemaining: Measurement(value: d, unit: UnitLength.meters),
-                                                  timeRemaining: progress.speed > 1 ? d / progress.speed : d / 12),
-                                for: man)
+            nav.updateEstimates(estimates(distance: d, speed: progress.speed), for: maneuvers[index])
+            if #available(iOS 17.4, *) { nav.maneuverState = d < 60 ? .execute : d < 400 ? .prepare : .continue }
         }
         if let trip = currentTrip {
             mapTemplate.updateEstimates(CPTravelEstimates(distanceRemaining: Measurement(value: progress.remainingDistance, unit: UnitLength.meters),
@@ -300,7 +324,9 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
         }
     }
 
-    private func showAlert(_ text: String) {
+    private func showAlert(_ message: String) {
+        // Règle d'Apple : l'écran de la voiture ne renvoie jamais au téléphone, dont les réglages.
+        let text = model.location.isAuthorized ? message : "Position GPS indisponible"
         let alert = CPNavigationAlert(titleVariants: [text], subtitleVariants: [], image: nil,
                                       primaryAction: CPAlertAction(title: "OK", style: .default) { _ in },
                                       secondaryAction: nil, duration: 6)
@@ -313,7 +339,6 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
 extension CarPlaySceneDelegate: @preconcurrency CPMapTemplateDelegate {
     func mapTemplate(_ mapTemplate: CPMapTemplate, selectedPreviewFor trip: CPTrip, using routeChoice: CPRouteChoice) {
         if let id = routeChoice.userInfo as? UUID { session.selectedRouteID = id }
-        mapController?.refreshRoutes()
     }
 
     func mapTemplate(_ mapTemplate: CPMapTemplate, startedTrip trip: CPTrip, using routeChoice: CPRouteChoice) {
@@ -325,6 +350,9 @@ extension CarPlaySceneDelegate: @preconcurrency CPMapTemplateDelegate {
     func mapTemplateDidCancelNavigation(_ mapTemplate: CPMapTemplate) {
         session.stop()
     }
+
+    @available(iOS 17.4, *)
+    func mapTemplateShouldProvideNavigationMetadata(_ mapTemplate: CPMapTemplate) -> Bool { true }
 
     func mapTemplate(_ mapTemplate: CPMapTemplate, displayStyleFor maneuver: CPManeuver) -> CPManeuverDisplayStyle {
         .leadingSymbol
@@ -357,10 +385,53 @@ extension CarPlaySceneDelegate: @preconcurrency CPSearchTemplateDelegate {
     }
 }
 
+@available(iOS 17.4, *)
+private extension ManeuverKind {
+    var carPlayType: CPManeuverType {
+        switch self {
+        case .depart: return .startRoute
+        case .straight: return .straightAhead
+        case .left: return .leftTurn
+        case .right: return .rightTurn
+        case .slightLeft: return .slightLeftTurn
+        case .slightRight: return .slightRightTurn
+        case .sharpLeft: return .sharpLeftTurn
+        case .sharpRight: return .sharpRightTurn
+        case .uTurn: return .uTurn
+        case .roundabout: return .enterRoundabout
+        case .merge: return .onRamp
+        case .exitLeft: return .highwayOffRampLeft
+        case .exitRight: return .highwayOffRampRight
+        case .ferry: return .enterFerry
+        case .arrive: return .arriveAtDestination
+        }
+    }
+}
+
+// MARK: - Tableau de bord CarPlay
+
+/// Petite carte de l'écran partagé de CarPlay (carte, musique et raccourcis côte à côte).
+/// Pendant un trajet, CarPlay y ajoute lui-même la prochaine manœuvre.
+@objc(CarPlayDashboardSceneDelegate)
+@MainActor
+final class CarPlayDashboardSceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationDashboardSceneDelegate {
+    func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene,
+                                           didConnect dashboardController: CPDashboardController,
+                                           to window: UIWindow) {
+        window.rootViewController = CarPlayMapViewController(session: AppModel.shared.session)
+    }
+
+    func templateApplicationDashboardScene(_ templateApplicationDashboardScene: CPTemplateApplicationDashboardScene,
+                                           didDisconnect dashboardController: CPDashboardController,
+                                           from window: UIWindow) {
+        window.rootViewController = nil
+    }
+}
+
 // MARK: - Carte affichée sur l'écran de la voiture
 
 /// Carte MapKit en perspective 3D (bâtiments en relief), qui suit la voiture
-/// et trace l'itinéraire en cyan comme sur l'iPhone.
+/// et trace l'itinéraire comme sur l'iPhone. Elle se met à jour seule quand le trajet change.
 @MainActor
 final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapViewDelegate {
     private let session: NavigationSession
@@ -395,6 +466,11 @@ final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapVie
             .throttle(for: .milliseconds(250), scheduler: RunLoop.main, latest: true)
             .sink { [weak self] p in self?.follow(point: p.displayPoint, heading: p.heading) }
             .store(in: &cancellables)
+        session.$routes
+            .combineLatest(session.$selectedRouteID, session.$phase)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.refreshRoutes() }
+            .store(in: &cancellables)
         recenter()
     }
 
@@ -419,7 +495,7 @@ final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapVie
         mapView.setCamera(cam, animated: true)
     }
 
-    func refreshRoutes() {
+    private func refreshRoutes() {
         mapView.removeOverlays(mapView.overlays)
         let plans: [RoutePlan] = session.phase == .navigating ? [session.activeRoute].compactMap { $0 } : session.routes
         let selectedID = session.activeRoute?.id ?? session.selectedRoute?.id
@@ -440,7 +516,7 @@ final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapVie
         guard let line = overlay as? RoutePolyline else { return MKOverlayRenderer(overlay: overlay) }
         let r = MKPolylineRenderer(polyline: line)
         let selected = line.routeID == (session.activeRoute?.id ?? session.selectedRoute?.id)
-        r.strokeColor = selected ? UIColor(red: 0.15, green: 0.84, blue: 0.91, alpha: 1) : UIColor(white: 0.6, alpha: 0.8)
+        r.strokeColor = selected ? Theme.route : UIColor(white: 0.6, alpha: 0.8)
         r.lineWidth = selected ? 9 : 6
         r.lineCap = .round
         r.lineJoin = .round

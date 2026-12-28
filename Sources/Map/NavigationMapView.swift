@@ -258,7 +258,7 @@ struct NavigationMapView: UIViewRepresentable {
             guard let line = overlay as? RoutePolyline else { return MKOverlayRenderer(overlay: overlay) }
             let r = MKPolylineRenderer(polyline: line)
             let isSelected = line.routeID == session.selectedRoute?.id
-            r.strokeColor = isSelected ? UIColor(red: 0.15, green: 0.84, blue: 0.91, alpha: navigating ? 0.75 : 1)
+            r.strokeColor = isSelected ? Theme.route.withAlphaComponent(navigating ? 0.85 : 1)
                                        : UIColor(white: 0.55, alpha: 0.85)
             r.lineWidth = isSelected ? (navigating ? 12 : 9) : 6
             r.lineCap = .round

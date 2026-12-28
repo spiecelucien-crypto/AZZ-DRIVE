@@ -1,15 +1,22 @@
 import SwiftUI
 
+/// Couleurs de l'application web (`windows/css/joie.css`, thème de nuit).
 enum Theme {
-    static let background = Color(red: 0.035, green: 0.051, blue: 0.071)
-    static let panel = Color(red: 0.067, green: 0.098, blue: 0.137)
-    static let line = Color(red: 0.149, green: 0.2, blue: 0.259)
-    static let cyan = Color(red: 0.153, green: 0.843, blue: 0.91)
+    static let background = Color(red: 0.075, green: 0.098, blue: 0.263)
+    static let panel = Color(red: 0.102, green: 0.125, blue: 0.306)
+    static let line = Color(red: 0.22, green: 0.26, blue: 0.5)
+    /// Accent lisible sur fond sombre : icônes, sélection.
+    static let accent = Color(red: 0.561, green: 0.651, blue: 1)
+    /// Boutons principaux (« Démarrer »), avec un texte `onSun`.
+    static let sun = Color(red: 1, green: 0.788, blue: 0.122)
+    static let onSun = Color(red: 0.169, green: 0.122, blue: 0)
+    /// Tracé du trajet sur la carte de l'iPhone et de la voiture.
+    static let route = UIColor(red: 0.294, green: 0.455, blue: 1, alpha: 1)
     static let green = Color(red: 0.557, green: 0.89, blue: 0.365)
-    static let muted = Color(red: 0.569, green: 0.631, blue: 0.702)
+    static let muted = Color(red: 0.69, green: 0.73, blue: 0.88)
     static let danger = Color(red: 0.95, green: 0.3, blue: 0.3)
-    /// Fond des panneaux de conduite (gris anthracite, comme un écran de voiture).
-    static let hud = Color(red: 0.075, green: 0.08, blue: 0.095)
+    /// Fond des panneaux de conduite.
+    static let hud = Color(red: 0.102, green: 0.125, blue: 0.306)
     static let spotify = Color(red: 0.12, green: 0.84, blue: 0.38)
 }
 
