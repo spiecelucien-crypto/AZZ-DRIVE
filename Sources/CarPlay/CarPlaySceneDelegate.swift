@@ -221,9 +221,13 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
             guard !routes.isEmpty, let trip = makeTrip(routes: routes) else { return }
             currentTrip = trip
             let text = CPTripPreviewTextConfiguration(startButtonTitle: "Démarrer",
-                                                      additionalRoutesButtonTitle: "Autres itinéraires",
+                                                      additionalRoutesButtonTitle: "Autres",
                                                       overviewButtonTitle: "Aperçu")
             mapTemplate.showTripPreviews([trip], textConfiguration: text)
+            if let route = routes.first {
+                mapTemplate.updateEstimates(CPTravelEstimates(distanceRemaining: NavFormat.measurement(route.distance),
+                                                              timeRemaining: route.expectedTravelTime), for: trip)
+            }
         case .navigating:
             mapTemplate.hideTripPreviews()
             beginGuidance()
@@ -310,7 +314,7 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
 
     /// À l'arrêt, le temps restant est compté à 12 m/s (43 km/h).
     private func estimates(distance: Double, speed: Double) -> CPTravelEstimates {
-        CPTravelEstimates(distanceRemaining: Measurement(value: distance, unit: UnitLength.meters),
+        CPTravelEstimates(distanceRemaining: NavFormat.measurement(distance),
                           timeRemaining: distance / (speed > 1 ? speed : 12))
     }
 
@@ -324,7 +328,7 @@ final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplica
             if #available(iOS 17.4, *) { nav.maneuverState = d < 60 ? .execute : d < 400 ? .prepare : .continue }
         }
         if let trip = currentTrip {
-            mapTemplate.updateEstimates(CPTravelEstimates(distanceRemaining: Measurement(value: progress.remainingDistance, unit: UnitLength.meters),
+            mapTemplate.updateEstimates(CPTravelEstimates(distanceRemaining: NavFormat.measurement(progress.remainingDistance),
                                                           timeRemaining: progress.remainingTime),
                                         for: trip)
         }

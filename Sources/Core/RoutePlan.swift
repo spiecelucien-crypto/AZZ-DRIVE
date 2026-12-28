@@ -97,6 +97,14 @@ enum NavFormat {
         return "\(Int(km.rounded())) km"
     }
 
+    /// Distance donnée à CarPlay, qui l'écrit lui-même dans la langue de la voiture : des mètres sous 1 km, puis des kilomètres.
+    static func measurement(_ meters: Double) -> Measurement<UnitLength> {
+        let rounded = max(0, (meters / 10).rounded() * 10)
+        if rounded < 1000 { return Measurement(value: rounded, unit: .meters) }
+        let km = meters / 1000
+        return Measurement(value: km < 10 ? (km * 10).rounded() / 10 : km.rounded(), unit: .kilometers)
+    }
+
     /// Distance prononcée : « 300 mètres », « 1,5 kilomètre », « 2 kilomètres ».
     static func spokenDistance(_ meters: Double) -> String {
         if meters < 1000 {
