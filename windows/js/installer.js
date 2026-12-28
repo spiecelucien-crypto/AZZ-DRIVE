@@ -24,7 +24,8 @@ const possible = () => !ESSAI && !installee();
 // Une ligne dans les réglages
 export const ligneInstaller = () => (possible() ? `<button class="installbar" id="inLigne">${icon('download', 22)}<span><b>Installer l'application</b>Une icône sur votre écran d'accueil, gratuite</span>${icon('chevron', 20)}</button>` : '');
 // Le bandeau de l'accueil, sur téléphone seulement
-export const bandeauInstaller = () => (possible() && (IOS || ANDROID) && Date.now() - (store.get('installeVu') || 0) > REPOS ? `<div class="ex-inst card" id="inBande"><button id="inBandeOui"><img src="icons/icon-192.png" alt="" width="40" height="40"><span><b>Installer AZZ DRIVE</b>Ouverture en un toucher</span></button><button class="sh-close" id="inBandeNon" aria-label="Fermer">${icon('x', 18)}</button></div>` : '');
+const venuDuSite = () => { try { return !!sessionStorage.getItem('azz-retour'); } catch { return false; } }; // le bouton « Quitter l'essai » occupe la place
+export const bandeauInstaller = () => (possible() && !venuDuSite() && (IOS || ANDROID) && Date.now() - (store.get('installeVu') || 0) > REPOS ? `<div class="ex-inst card" id="inBande"><button id="inBandeOui"><img src="icons/icon-192.png" alt="" width="40" height="40"><span><b>Installer AZZ DRIVE</b>Ouverture en un toucher</span></button><button class="sh-close" id="inBandeNon" aria-label="Fermer">${icon('x', 18)}</button></div>` : '');
 export function brancheInstaller(el) {
   const l = $('#inLigne', el), o = $('#inBandeOui', el), n = $('#inBandeNon', el);
   if (l) l.onclick = openInstaller; if (o) o.onclick = openInstaller;
