@@ -57,8 +57,32 @@ final class VehicleTests: XCTestCase {
         }
     }
 
+    /// Vue de conduite : de trois quarts haut, comme sur la carte.
     @MainActor
-    private func render(_ style: VehicleStyle, angle: Float = .pi * 0.8) throws -> UIImage {
+    func testDrivingPictures() throws {
+        guard let folder = ProcessInfo.processInfo.environment["AZZ_IMAGES"], !folder.isEmpty else {
+            throw XCTSkip("AZZ_IMAGES absent")
+        }
+        for color in ["noir", "rouge", "blanc"] {
+            for (name, environment, varnish) in [("a", 1.1, "vernis"), ("b", 0.7, "vernis"), ("c", 1.1, "vernis*.5")] as [(String, CGFloat, String)] {
+                let image = try render(VehicleStyle(modelID: "peugeot-208", colorID: color), angle: 0, driving: true) { scene in
+                    scene.lightingEnvironment.intensity = environment
+                    scene.rootNode.enumerateHierarchy { node, _ in
+                        node.geometry?.materials.forEach { m in
+                            if let s = m.shaderModifiers?[.surface] {
+                                m.shaderModifiers?[.surface] = s.replacingOccurrences(of: "clearCoat=vernis", with: "clearCoat=\(varnish)")
+                            }
+                        }
+                    }
+                }
+                try image.jpegData(compressionQuality: 0.85)?.write(to: URL(fileURLWithPath: folder).appendingPathComponent("conduite-\(color)-\(name).jpg"))
+            }
+        }
+    }
+
+    @MainActor
+    private func render(_ style: VehicleStyle, angle: Float = .pi * 0.8, driving: Bool = false,
+                        adjust: (SCNScene) -> Void = { _ in }) throws -> UIImage {
         let scene = SCNScene()
         scene.background.contents = UIColor(white: 0.6, alpha: 1)
         VehicleLighting.apply(to: scene)
@@ -70,7 +94,15 @@ final class VehicleTests: XCTestCase {
         camera.camera?.fieldOfView = 26
         camera.position = SCNVector3(0, 2.3, 10)
         camera.look(at: SCNVector3(0, 0.6, 0))
+        if driving {
+            camera.camera?.usesOrthographicProjection = true
+            camera.camera?.orthographicScale = 3
+            camera.position = SCNVector3(0, 10, 17.3)
+            camera.look(at: SCNVector3(0, 0, 0))
+            scene.background.contents = UIColor(hex: "#2b3a4f")
+        }
         scene.rootNode.addChildNode(camera)
+        adjust(scene)
         let renderer = SCNRenderer(device: try XCTUnwrap(MTLCreateSystemDefaultDevice()), options: nil)
         renderer.scene = scene
         renderer.pointOfView = camera

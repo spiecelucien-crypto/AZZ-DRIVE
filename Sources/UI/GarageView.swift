@@ -82,7 +82,7 @@ struct VehiclePreview: UIViewRepresentable {
         let camera = SCNNode()
         camera.camera = SCNCamera()
         camera.camera?.fieldOfView = 26
-        camera.position = SCNVector3(0, 2.3, 10)
+        camera.position = SCNVector3(0, 2, 7.8)
         camera.look(at: SCNVector3(0, 0.6, 0))
         scene.rootNode.addChildNode(camera)
         let holder = context.coordinator.holder

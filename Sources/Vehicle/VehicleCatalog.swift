@@ -94,7 +94,7 @@ final class VehicleBuild {
         paint = Self.paintMaterial(color: VehicleColor.named(style.colorID).color, card: card)
         stopLight.lightingModel = .constant
         glow = Self.groundDecal(UIColor(red: 1, green: 0.12, blue: 0.1, alpha: 0.9),
-                                width: card.w * 1.5, length: 1.7, z: card.l / 2 + 0.45, additive: true, order: -2)
+                                width: card.w * 1.25, length: 1.5, z: card.l / 2 + 0.3, additive: true, order: -2)
 
         var materials: [String: SCNMaterial] = ["paint": paint, "stop": stopLight]
         for (name, look) in card.matieres {
@@ -159,7 +159,7 @@ final class VehicleBuild {
         paint.setValue(NSValue(scnVector3: SCNVector3(power, power * 0.05, power * 0.04)), forKey: "uFeu")
         stopLight.diffuse.contents = UIColor(red: 0.35 + 0.65 * CGFloat(brake), green: 0.03 + 0.2 * CGFloat(brake),
                                              blue: 0.04 + 0.19 * CGFloat(brake), alpha: 1)
-        glow.opacity = CGFloat(0.2 + 0.5 * brake)
+        glow.opacity = CGFloat(0.07 + 0.6 * brake)
     }
 
     /// Peinture vernie. Vitres, phares, feux, calandre et joints de portes sont dessinés par le nuanceur
@@ -227,8 +227,11 @@ final class VehicleBuild {
     private static func radial(_ color: UIColor) -> UIImage {
         let size = CGSize(width: 64, height: 64)
         return UIGraphicsImageRenderer(size: size).image { ctx in
-            let colors = [color.cgColor, color.withAlphaComponent(0).cgColor] as CFArray
-            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1])!
+            // Estompé comme une vraie tache de lumière : le bord ne se devine pas.
+            let alpha = color.cgColor.alpha
+            let steps: [CGFloat] = [0, 0.2, 0.4, 0.6, 0.8, 1]
+            let colors = steps.map { color.withAlphaComponent(alpha * pow(1 - $0 * $0, 2)).cgColor } as CFArray
+            let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: steps)!
             ctx.cgContext.drawRadialGradient(gradient, startCenter: CGPoint(x: 32, y: 32), startRadius: 0,
                                              endCenter: CGPoint(x: 32, y: 32), endRadius: 32, options: [])
         }
@@ -269,20 +272,21 @@ enum VehicleLighting {
         }
     }
 
-    /// Ciel en image panoramique : zénith sombre (le toit garde sa couleur), horizon clair,
-    /// et quatre bandes lumineuses qui glissent sur la carrosserie.
+    /// Ciel en image panoramique, sombre sur la carte de nuit : vus de biais, le toit et les flancs renvoient
+    /// l'horizon, et un horizon clair blanchirait une voiture noire. Quatre bandes lumineuses glissent sur la carrosserie.
     private static let sky: UIImage = {
         let size = CGSize(width: 512, height: 256)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
-            let colors = [UIColor(hex: "#34465e"), UIColor(hex: "#8d9db0"), UIColor(hex: "#c8d4e2"),
-                          UIColor(hex: "#6a6d72"), UIColor(hex: "#2a2c30")].map(\.cgColor) as CFArray
+            let colors = [UIColor(hex: "#2a3a52"), UIColor(hex: "#4d5d74"), UIColor(hex: "#77869b"),
+                          UIColor(hex: "#3c3f45"), UIColor(hex: "#1c1e22")].map(\.cgColor) as CFArray
             let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.35, 0.5, 0.56, 1])!
             ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
             UIColor.white.setFill()
-            for i in 0..<4 {
-                UIBezierPath(roundedRect: CGRect(x: 14 + 128 * i, y: 104, width: 100, height: 12), cornerRadius: 6).fill()
+            // Centrées sur l'avant, l'arrière et les côtés : aucune coupure au milieu du coffre.
+            for i in 0...4 {
+                UIBezierPath(roundedRect: CGRect(x: 128 * i - 50, y: 66, width: 100, height: 12), cornerRadius: 6).fill()
             }
         }
     }()
