@@ -56,10 +56,10 @@ final class TripSecretTests: XCTestCase {
 
 /// Avis de départ et d'arrivée : valeurs attendues produites par `windows/js/canal.js`.
 final class AlertChannelTests: XCTestCase {
-    private let name = "azz-abcdefghjkmnpqrstuvw"
+    private let channelName = "azz-abcdefghjkmnpqrstuvw"
 
     func testMatchesWebApp() throws {
-        let channel = AlertChannel(name)
+        let channel = AlertChannel(channelName)
         XCTAssertEqual(channel.address, "386b5256d7383061d3e47249f4c63f4ae1611d58")
         let sealed = "G1KjoJ7_YuN5hSj0TxG3GM1BLsF3zySPPUgcIr-lNvjfuNUQb3GR2xMLlJHpoa6hQ-1aMqwmkZwsHeX5EVcs4z1U8zUATNqDhU5ysFnjZHjyy2yDKBqzB3hQ6PVtInag2S5fM2et25xa"
         XCTAssertEqual(channel.open(sealed), AlertMessage(titre: "Zoé prend la route", texte: "Départ à 08:05.", lien: nil, t: 5))
