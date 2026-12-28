@@ -22,5 +22,14 @@ enum AppConfig {
         URL(string: "https://vitrioweb.be/azz-drive/app/suivre.html#\(secret)")!
     }
 
+    /// Relais des avis de départ et d'arrivée (dossier `relais/`), et l'adresse web dont il accepte les messages.
+    static let alertRelayURL = URL(string: "https://azz-relais.relaispose.workers.dev")!
+    static let webOrigin = "https://vitrioweb.be"
+
+    /// Page ouverte une seule fois par la personne à prévenir, pour relier son téléphone.
+    static func alertInvitationURL(_ invitation: String) -> URL {
+        URL(string: "https://vitrioweb.be/azz-drive/app/proche.html#\(invitation)")!
+    }
+
     static var isSpotifyConfigured: Bool { spotifyClientID != nil }
 }

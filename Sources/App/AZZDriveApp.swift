@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     let session: NavigationSession
     let spotify: SpotifyController
     let share: TripShareService
+    let alerts: TripAlertService
     let speedLimits: SpeedLimitService
 
     init() {
@@ -20,12 +21,14 @@ final class AppModel: ObservableObject {
         let session = NavigationSession(location: location, settings: settings)
         let spotify = SpotifyController()
         let share = TripShareService()
+        let alerts = TripAlertService()
         let speedLimits = SpeedLimitService()
         self.settings = settings
         self.location = location
         self.session = session
         self.spotify = spotify
         self.share = share
+        self.alerts = alerts
         self.speedLimits = speedLimits
 
         // Le partage reçoit la progression ; il décide lui-même quand publier.
@@ -38,8 +41,22 @@ final class AppModel: ObservableObject {
         share.onReaction = { [weak session] reaction in
             session?.speech.speak("Message de \(reaction.from) : \(reaction.text)")
         }
-        session.onNavigationEnded = { [weak share, weak speedLimits] arrived in
+        // Départ et arrivée annoncés aux proches choisis, sans rien toucher.
+        session.onDrivingLocation = { [weak alerts, weak session, weak share, weak settings] location in
+            guard let session, let settings else { return }
+            alerts?.update(speed: max(0, location.speed), accuracy: location.horizontalAccuracy,
+                           time: location.timestamp.timeIntervalSinceReferenceDate, driver: settings.driverName) {
+                let tells = settings.tellsDestination
+                return .init(destination: tells ? session.destination?.name : nil,
+                             arrival: tells ? session.live.progress.map { Date.now.addingTimeInterval($0.remainingTime) } : nil,
+                             follow: share?.shareURL)
+            }
+        }
+        alerts.onReport = { [weak session] text in session?.speech.speak(text) }
+        session.onNavigationEnded = { [weak share, weak alerts, weak session, weak settings, weak speedLimits] arrived in
             share?.finish(arrived: arrived)
+            alerts?.finish(arrived: arrived, driver: settings?.driverName ?? "",
+                           destination: settings?.tellsDestination == true ? session?.destination?.name : nil)
             speedLimits?.reset()
         }
     }
@@ -66,6 +83,7 @@ struct AZZDriveApp: App {
                 .environmentObject(model.session.live)
                 .environmentObject(model.spotify)
                 .environmentObject(model.share)
+                .environmentObject(model.alerts)
                 .environmentObject(model.location)
                 .environmentObject(model.speedLimits)
                 .preferredColorScheme(.dark)

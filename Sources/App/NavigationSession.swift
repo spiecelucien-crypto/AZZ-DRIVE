@@ -44,6 +44,8 @@ final class NavigationSession: ObservableObject {
     /// Appelé à chaque progression et à l'arrivée : branche le partage aux proches.
     var onProgress: ((NavigationProgress, RoutePlan, MKMapItem?) -> Void)?
     var onNavigationEnded: ((_ arrived: Bool) -> Void)?
+    /// Vraies positions du GPS pendant le guidage, jamais celles d'une conduite simulée.
+    var onDrivingLocation: ((CLLocation) -> Void)?
 
     private var engine: NavigationEngine?
     private var simulation: RouteDriveSimulation?
@@ -210,7 +212,10 @@ final class NavigationSession: ObservableObject {
         }
         if phase == .navigating {
             // Pendant une simulation, le vrai GPS est ignoré.
-            if simulation == nil { ingest(loc.positionFix(time: now)) }
+            if simulation == nil {
+                onDrivingLocation?(loc)
+                ingest(loc.positionFix(time: now))
+            }
         } else {
             interpolator.ingest(point: loc.geoPoint, distanceAlong: nil,
                                 heading: loc.course >= 0 ? loc.course : 0,

@@ -53,3 +53,32 @@ final class TripSecretTests: XCTestCase {
         await receiver.stop()
     }
 }
+
+/// Avis de départ et d'arrivée : valeurs attendues produites par `windows/js/canal.js`.
+final class AlertChannelTests: XCTestCase {
+    private let name = "azz-abcdefghjkmnpqrstuvw"
+
+    func testMatchesWebApp() throws {
+        let channel = AlertChannel(name)
+        XCTAssertEqual(channel.address, "386b5256d7383061d3e47249f4c63f4ae1611d58")
+        let sealed = "G1KjoJ7_YuN5hSj0TxG3GM1BLsF3zySPPUgcIr-lNvjfuNUQb3GR2xMLlJHpoa6hQ-1aMqwmkZwsHeX5EVcs4z1U8zUATNqDhU5ysFnjZHjyy2yDKBqzB3hQ6PVtInag2S5fM2et25xa"
+        XCTAssertEqual(channel.open(sealed), AlertMessage(titre: "Zoé prend la route", texte: "Départ à 08:05.", lien: nil, t: 5))
+        XCTAssertNil(AlertChannel("azz-autre").open(sealed), "Illisible avec un autre canal")
+        let message = AlertMessage(titre: "A", texte: "B", lien: "https://x", t: 1)
+        XCTAssertEqual(channel.open(try channel.seal(message)), message)
+    }
+
+    /// Vrai relais, canal jetable que personne n'écoute : il doit répondre « téléphone pas encore relié ».
+    @MainActor
+    func testRealAlertRelay() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["AZZ_RELAIS"] == "1")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "essai-avis"))
+        defer { defaults.removePersistentDomain(forName: "essai-avis") }
+        let service = TripAlertService(defaults: defaults)
+        service.add(name: "Essai")
+        let contact = try XCTUnwrap(service.contacts.first)
+        let delivery = await service.sendTrial(to: contact, driver: "Essai")
+        XCTAssertEqual(delivery, .notLinked)
+        XCTAssertEqual(TripAlertService(defaults: defaults).contacts, service.contacts, "Les proches restent enregistrés")
+    }
+}

@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var spotify: SpotifyController
+    @EnvironmentObject private var alerts: TripAlertService
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -47,6 +48,20 @@ struct SettingsView: View {
                     Text("Satellite 3D : relief et bâtiments photographiés (Flyover) dans les villes couvertes par Apple, plus gourmand en données. Limitations : OpenStreetMap, à titre indicatif ; la signalisation fait foi.")
                 }
 
+                Section("Mes proches") {
+                    TextField("Votre prénom", text: $settings.driverName)
+                        .textContentType(.givenName)
+                    NavigationLink {
+                        AlertContactsView()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Prévenir au départ et à l'arrivée")
+                            Text(alerts.active.isEmpty ? "Personne pour le moment" : alerts.active.map(\.name).joined(separator: ", "))
+                                .font(.caption).foregroundStyle(Theme.muted)
+                        }
+                    }
+                }
+
                 Section("Itinéraire") {
                     Toggle("Éviter les péages", isOn: $settings.avoidTolls)
                     Toggle("Éviter les autoroutes", isOn: $settings.avoidHighways)
@@ -83,14 +98,6 @@ struct SettingsView: View {
                     } footer: {
                         Text("Le contrôle de la lecture demande un compte Spotify Premium.")
                     }
-                }
-
-                Section {
-                    TextField("Votre prénom", text: $settings.driverName)
-                } header: {
-                    Text("Partage du trajet")
-                } footer: {
-                    Text("Vos proches voient votre position, votre heure d'arrivée et peuvent vous envoyer un petit mot, lu à voix haute. Le partage s'arrête automatiquement à l'arrivée.")
                 }
             }
             .navigationTitle("Réglages")

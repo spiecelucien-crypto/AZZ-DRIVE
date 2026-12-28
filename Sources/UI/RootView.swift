@@ -157,6 +157,7 @@ private struct ExploreOverlay: View {
 private struct RoutePreviewOverlay: View {
     @EnvironmentObject private var session: NavigationSession
     @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var alerts: TripAlertService
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     private var landscape: Bool { verticalSizeClass == .compact }
 
@@ -206,6 +207,11 @@ private struct RoutePreviewOverlay: View {
                 Toggle(isOn: $settings.simulateDrive) {
                     Label("Conduite simulée", systemImage: "play.circle")
                         .font(.subheadline)
+                }
+
+                if !settings.simulateDrive, !alerts.active.isEmpty {
+                    Label("Sera prévenu : \(alerts.active.map(\.name).joined(separator: ", "))", systemImage: "bell.fill")
+                        .font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
                 }
 
                 Button(action: session.start) {

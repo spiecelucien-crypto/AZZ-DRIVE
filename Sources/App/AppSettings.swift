@@ -33,6 +33,8 @@ final class AppSettings: ObservableObject {
     @Published var avoidHighways: Bool { didSet { defaults.set(avoidHighways, forKey: "avoidHighways") } }
     @Published var voiceMuted: Bool { didSet { defaults.set(voiceMuted, forKey: "voiceMuted") } }
     @Published var driverName: String { didSet { defaults.set(driverName, forKey: "driverName") } }
+    /// Écrire la destination et l'heure prévue dans l'avis de départ envoyé aux proches.
+    @Published var tellsDestination: Bool { didSet { defaults.set(tellsDestination, forKey: "tellsDestination") } }
     @Published var mapStyle: MapStyle { didSet { defaults.set(mapStyle.rawValue, forKey: "mapStyle") } }
     @Published var cameraMode: CameraRig.Mode { didSet { defaults.set(cameraMode.rawValue, forKey: "cameraMode") } }
     @Published var showSpeedLimits: Bool { didSet { defaults.set(showSpeedLimits, forKey: "showSpeedLimits") } }
@@ -59,6 +61,7 @@ final class AppSettings: ObservableObject {
         avoidHighways = defaults.bool(forKey: "avoidHighways")
         voiceMuted = defaults.bool(forKey: "voiceMuted")
         driverName = defaults.string(forKey: "driverName") ?? ""
+        tellsDestination = defaults.object(forKey: "tellsDestination") as? Bool ?? true
         mapStyle = MapStyle(rawValue: defaults.string(forKey: "mapStyle") ?? "") ?? .nuit
         cameraMode = CameraRig.Mode(rawValue: defaults.string(forKey: "cameraMode") ?? "") ?? .chase
         showSpeedLimits = defaults.object(forKey: "showSpeedLimits") as? Bool ?? true
