@@ -111,6 +111,20 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
         run: bash scripts/captures-carplay.sh "$UDID" screenshots
 
+      # Branche à part, réécrite à chaque lancement à la main : elle ne contient que ces images.
+      - name: Ranger les captures dans la branche captures-ios
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -d screenshots ] || exit 0
+          cd screenshots
+          for f in *.png; do sips -s format jpeg -s formatOptions 82 -Z 1600 "$f" --out "${f%.png}.jpg" >/dev/null && rm "$f"; done
+          git init -q -b captures-ios
+          git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "Captures iPhone et CarPlay"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" captures-ios
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v5

@@ -22,6 +22,8 @@ final class SpotifyController: ObservableObject {
     @Published private(set) var isWorking = false
 
     let isConfigured = AppConfig.isSpotifyConfigured
+    /// Sans identifiant Spotify dans cette version, la musique n'apparaît nulle part.
+    var isAvailable: Bool { isConfigured || isConnected }
     private let api: SpotifyAPI
     private var pollTask: Task<Void, Never>?
     private var searchTask: Task<Void, Never>?

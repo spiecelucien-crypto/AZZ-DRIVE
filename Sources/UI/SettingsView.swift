@@ -71,20 +71,19 @@ struct SettingsView: View {
                     Toggle("Couper les annonces vocales", isOn: $settings.voiceMuted)
                 }
 
-                Section {
-                    if !spotify.isConfigured {
-                        Text("Ajoutez votre SPOTIFY_CLIENT_ID dans Config/Secrets.xcconfig pour activer Spotify.")
-                            .foregroundStyle(Theme.muted)
-                    } else if spotify.isConnected {
-                        Label("Compte connecté", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.green)
-                        Button("Déconnecter Spotify", role: .destructive) { spotify.disconnect() }
-                    } else {
-                        Button("Connecter Spotify") { spotify.connect() }
+                if spotify.isAvailable {
+                    Section {
+                        if spotify.isConnected {
+                            Label("Compte connecté", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.green)
+                            Button("Déconnecter Spotify", role: .destructive) { spotify.disconnect() }
+                        } else {
+                            Button("Connecter Spotify") { spotify.connect() }
+                        }
+                    } header: {
+                        Text("Spotify")
+                    } footer: {
+                        Text("Le contrôle de la lecture demande un compte Spotify Premium.")
                     }
-                } header: {
-                    Text("Spotify")
-                } footer: {
-                    Text("Le contrôle de la lecture demande un compte Spotify Premium.")
                 }
 
                 Section {

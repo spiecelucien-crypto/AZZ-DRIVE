@@ -69,7 +69,7 @@ struct NavigatingOverlay: View {
                 }
                 Spacer(minLength: 0)
                 VStack(alignment: .trailing, spacing: 10) {
-                    SpotifyCard(onOpen: { tab = .musique }).frame(width: DriveLayout.sideWidth)
+                    if spotify.isAvailable { SpotifyCard(onOpen: { tab = .musique }).frame(width: DriveLayout.sideWidth) }
                     TripCard(onTap: tripTapped).frame(width: DriveLayout.sideWidth)
                     Spacer(minLength: 0)
                 }
@@ -101,7 +101,7 @@ struct NavigatingOverlay: View {
                 Spacer()
                 TripCard(onTap: tripTapped, compact: true)
             }
-            SpotifyCard(onOpen: { tab = .musique }, compact: true)
+            if spotify.isAvailable { SpotifyCard(onOpen: { tab = .musique }, compact: true) }
             HStack(alignment: .center) {
                 CameraButton()
                 Spacer()
@@ -168,6 +168,7 @@ private struct DriveTopBar: View {
     @Binding var tab: DriveTab
     let showBrand: Bool
     private var compactTabs: Bool { !showBrand }
+    @EnvironmentObject private var spotify: SpotifyController
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var session: NavigationSession
 
@@ -183,7 +184,7 @@ private struct DriveTopBar: View {
             Spacer(minLength: 0)
             HStack(spacing: 4) {
                 tabButton(.navigation, "Navigation", "location.north.fill")
-                tabButton(.musique, "Musique", "music.note")
+                if spotify.isAvailable { tabButton(.musique, "Musique", "music.note") }
                 tabButton(.trajet, "Trajet", "person.2.fill")
             }
             .padding(.horizontal, 6)
@@ -545,21 +546,15 @@ private struct SpotifyCard: View {
         .padding(.horizontal, compact ? 0 : 12)
     }
 
-    @ViewBuilder private var connectPrompt: some View {
-        if spotify.isConfigured {
-            Button { spotify.connect() } label: {
-                Text("Connecter Spotify")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Theme.spotify, in: Capsule())
-                    .foregroundStyle(.black)
-            }
-            .buttonStyle(.plain)
-        } else {
-            Text("Ajoutez SPOTIFY_CLIENT_ID (voir README) pour piloter la musique ici.")
-                .font(.footnote).foregroundStyle(Color.white.opacity(0.6))
-                .fixedSize(horizontal: false, vertical: true)
+    private var connectPrompt: some View {
+        Button { spotify.connect() } label: {
+            Text("Connecter Spotify")
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(Theme.spotify, in: Capsule())
+                .foregroundStyle(.black)
         }
+        .buttonStyle(.plain)
     }
 
     private func artwork(_ size: CGFloat) -> some View {
