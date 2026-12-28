@@ -1,0 +1,813 @@
+Command line invocation:
+    /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/xcodebuild test -project AZZ-DRIVE.xcodeproj -scheme AZZ-DRIVE-CarPlay -destination id=30C6870E-AA68-44A7-B12E-03E531DF4DD1 -derivedDataPath build -parallel-testing-enabled NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CARPLAY_ENTITLEMENTS=Config/CarPlay.entitlements
+
+Build settings from command line:
+    CARPLAY_ENTITLEMENTS = Config/CarPlay.entitlements
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGN_STYLE = Manual
+    DEVELOPMENT_TEAM = 
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+{ platform:iOS Simulator, arch:x86_64, id:30C6870E-AA68-44A7-B12E-03E531DF4DD1, OS:18.5, name:iPhone 16 Pro }
+note: Using codesigning identity override: -
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (2 targets)
+    Target 'AZZ-DRIVECarPlayUITests' in project 'AZZ-DRIVE'
+        ➜ Explicit dependency on target 'AZZ-DRIVE' in project 'AZZ-DRIVE'
+    Target 'AZZ-DRIVE' in project 'AZZ-DRIVE' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: f96091db81f800961999e42269aba791
+Build description path: /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/XCBuildData/f96091db81f800961999e42269aba791.xcbuilddata
+ClangStatCache /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/AZZ-DRIVE.xcodeproj
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/empty-AZZ-DRIVECarPlayUITests.plist (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/empty-AZZ-DRIVECarPlayUITests.plist
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/ProductTypeInfoPlistAdditions.plist (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_const_extract_protocols.json (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftConstValuesFileList (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.LinkFileList (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests-OutputFileMap.json (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/Entitlements-Simulated.plist (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/Entitlements-Simulated.plist
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyStaticMetadataFileList (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyMetadataFileList (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-project-headers.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-own-target-headers.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-generated-files.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-target-headers.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-non-framework-target-headers.hmap (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    write-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-non-framework-target-headers.hmap
+
+MkDir /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /bin/mkdir -p /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest
+
+ProcessProductPackaging /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Config/CarPlay.entitlements /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Entitlements:
+    
+    {
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Config/CarPlay.entitlements -entitlements -format xml -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent
+
+ProcessProductPackaging /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Config/CarPlay.entitlements /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.com.azzdrive.app";
+    "com.apple.developer.carplay-maps" = 1;
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Config/CarPlay.entitlements -entitlements -format xml -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent.der (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /usr/bin/derq query -f xml -i /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent.der --raw
+
+ProcessProductPackagingDER /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent.der (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /usr/bin/derq query -f xml -i /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent.der --raw
+
+Ld /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/__preview.dylib normal (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -install_name @rpath/AZZ\ DRIVE.debug.dylib -dead_strip -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE_dependency_info.dat -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/__preview.dylib
+
+ProcessInfoPlistFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/Info.plist /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Generated/Info.plist (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-infoPlistUtility /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Generated/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/assetcatalog_generated_info.plist -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/Info.plist
+
+SwiftDriver AZZ-DRIVE normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZDrive -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AZZDrive (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+EmitSwiftModule normal arm64 (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:18:13: warning: @preconcurrency attribute on conformance to 'UISceneDelegate' has no effect
+final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationSceneDelegate {
+            ^                                  ~~~~~~~~~~~~~~~~
+                                               
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:423:13: warning: @preconcurrency attribute on conformance to 'UISceneDelegate' has no effect
+final class CarPlayDashboardSceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationDashboardSceneDelegate {
+            ^                                           ~~~~~~~~~~~~~~~~
+                                                        
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:442:13: warning: @preconcurrency attribute on conformance to 'MKMapViewDelegate' has no effect
+final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapViewDelegate {
+            ^                                           ~~~~~~~~~~~~~~~~
+                                                        
+
+SwiftCompile normal arm64 Compiling\ NavigationEngine.swift,\ NavigationMapView.swift,\ NavigationSession.swift,\ RealtimeRelay.swift,\ RootView.swift,\ RoutePath.swift,\ RoutePlan.swift,\ RouteService.swift,\ SavedPlace.swift,\ SettingsView.swift,\ SpeechService.swift,\ SpeedLimitService.swift,\ SpotifyAPI.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/NavigationEngine.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Map/NavigationMapView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/NavigationSession.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/RealtimeRelay.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/RootView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/RoutePath.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/RoutePlan.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/RouteService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/SavedPlace.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/SettingsView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/SpeechService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/SpeedLimitService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyAPI.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/NavigationEngine.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Map/NavigationMapView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/NavigationSession.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/RealtimeRelay.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/RootView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/RoutePath.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/RoutePlan.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/RouteService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/SavedPlace.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/SettingsView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/SpeechService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/SpeedLimitService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyAPI.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 Compiling\ AZZDriveApp.swift,\ AlertChannel.swift,\ AlertContactsView.swift,\ AppConfig.swift,\ AppSettings.swift,\ CarPlaySceneDelegate.swift,\ DriveHUD.swift,\ GarageView.swift,\ Geo.swift,\ Keychain.swift,\ LocationService.swift,\ MQTT.swift,\ Motion.swift,\ NavigatingOverlay.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AZZDriveApp.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/AlertChannel.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/AlertContactsView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AppConfig.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AppSettings.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/DriveHUD.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/GarageView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/Geo.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/Keychain.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/LocationService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/MQTT.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/Motion.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/NavigatingOverlay.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AZZDriveApp.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/AlertChannel.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/AlertContactsView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AppConfig.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/App/AppSettings.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:18:13: warning: @preconcurrency attribute on conformance to 'UISceneDelegate' has no effect
+final class CarPlaySceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationSceneDelegate {
+            ^                                  ~~~~~~~~~~~~~~~~
+                                               
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:423:13: warning: @preconcurrency attribute on conformance to 'UISceneDelegate' has no effect
+final class CarPlayDashboardSceneDelegate: UIResponder, @preconcurrency CPTemplateApplicationDashboardSceneDelegate {
+            ^                                           ~~~~~~~~~~~~~~~~
+                                                        
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/CarPlay/CarPlaySceneDelegate.swift:442:13: warning: @preconcurrency attribute on conformance to 'MKMapViewDelegate' has no effect
+final class CarPlayMapViewController: UIViewController, @preconcurrency MKMapViewDelegate {
+            ^                                           ~~~~~~~~~~~~~~~~
+                                                        
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/DriveHUD.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/GarageView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/Geo.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/Keychain.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Services/LocationService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/MQTT.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/Motion.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/NavigatingOverlay.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 Compiling\ SpotifyAuth.swift,\ SpotifyController.swift,\ SpotifyViews.swift,\ Theme.swift,\ TripAlert.swift,\ TripAlertService.swift,\ TripSecret.swift,\ TripShareModel.swift,\ TripShareService.swift,\ VehicleCatalog.swift,\ VehicleMesh.swift,\ VehicleSceneView.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyAuth.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyController.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/SpotifyViews.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/Theme.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/TripAlert.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripAlertService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripSecret.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/TripShareModel.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripShareService.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleCatalog.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleMesh.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleSceneView.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyAuth.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Spotify/SpotifyController.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/SpotifyViews.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/UI/Theme.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/TripAlert.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripAlertService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripAlertService.swift:106:82: warning: converting non-sendable function value to '@MainActor @Sendable () -> Void' may introduce data races
+        background = UIApplication.shared.beginBackgroundTask(expirationHandler: release)
+                                                                                 ^
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripSecret.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Core/TripShareModel.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripShareService.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Sharing/TripShareService.swift:112:82: warning: converting non-sendable function value to '@MainActor @Sendable () -> Void' may introduce data races
+        background = UIApplication.shared.beginBackgroundTask(expirationHandler: release)
+                                                                                 ^
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleCatalog.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleMesh.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Sources/Vehicle/VehicleSceneView.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for AZZDrive (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+SwiftDriver\ Compilation\ Requirements AZZ-DRIVE normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZDrive -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling NavigationEngine.swift, NavigationMapView.swift, NavigationSession.swift, RealtimeRelay.swift, RootView.swift, RoutePath.swift, RoutePlan.swift, RouteService.swift, SavedPlace.swift, SettingsView.swift, SpeechService.swift, SpeedLimitService.swift, SpotifyAPI.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZDrive.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.abi.json (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.abi.json /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZDrive.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+ProcessProductPackaging "" /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.com.azzdrive.app.carplayuitests.xctrunner";
+    "keychain-access-groups" =     (
+        "FAKETEAMID.com.azzdrive.app.carplayuitests.xctrunner"
+    );
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent.der (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /usr/bin/derq query -f xml -i /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent.der --raw
+
+SwiftDriver AZZ-DRIVECarPlayUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-SwiftDriver -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZ_DRIVECarPlayUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ AZZ_DRIVECarPlayUITests (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Tests/AZZDriveCarPlayUITests/OuvreSurLaVoitureTests.swift (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftCompile normal arm64 Compiling\ OuvreSurLaVoitureTests.swift /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Tests/AZZDriveCarPlayUITests/OuvreSurLaVoitureTests.swift (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+
+SwiftCompile normal arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/Tests/AZZDriveCarPlayUITests/OuvreSurLaVoitureTests.swift (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for AZZ_DRIVECarPlayUITests (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+
+SwiftDriver\ Compilation\ Requirements AZZ-DRIVECarPlayUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZ_DRIVECarPlayUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling OuvreSurLaVoitureTests.swift (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+
+SwiftDriver\ Compilation AZZ-DRIVECarPlayUITests normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZ_DRIVECarPlayUITests -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -I /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -parse-as-library -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/AZZ_DRIVECarPlayUITests-Swift.h /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests-Swift.h (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests-Swift.h -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/DerivedSources/AZZ_DRIVECarPlayUITests-Swift.h
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftdoc (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftdoc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.abi.json (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.abi.json /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftsourceinfo (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks -rename /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftsourceinfo /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ_DRIVECarPlayUITests.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriverJobDiscovery normal arm64 Compiling AZZDriveApp.swift, AlertChannel.swift, AlertContactsView.swift, AppConfig.swift, AppSettings.swift, CarPlaySceneDelegate.swift, DriveHUD.swift, GarageView.swift, Geo.swift, Keychain.swift, LocationService.swift, MQTT.swift, Motion.swift, NavigatingOverlay.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+SwiftDriverJobDiscovery normal arm64 Compiling SpotifyAuth.swift, SpotifyController.swift, SpotifyViews.swift, Theme.swift, TripAlert.swift, TripAlertService.swift, TripSecret.swift, TripShareModel.swift, TripShareService.swift, VehicleCatalog.swift, VehicleMesh.swift, VehicleSceneView.swift, GeneratedAssetSymbols.swift (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+SwiftDriver\ Compilation AZZ-DRIVE normal arm64 com.apple.xcode.tools.swift.compiler (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-Swift-Compilation -- /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name AZZDrive -Onone -enforce-exclusivity\=checked @/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.SwiftFileList -DDEBUG -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Index.noindex/DataStore -swift-version 5 -I /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/SDKStatCaches.noindex/iphonesimulator18.5-22F76-96ae0914227b19deccb34b33ba7b5dea.sdkstatcache -output-file-map /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ-DRIVE_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-generated-files.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-own-target-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-project-headers.hmap -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/DerivedSources -Xcc -DDEBUG\=1 -emit-objc-header -emit-objc-header-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive-Swift.h -working-directory /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE -experimental-emit-module-separately -disable-cmo
+
+Ld /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib normal (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.LinkFileList -install_name @rpath/AZZ\ DRIVE.debug.dylib -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZDrive.swiftmodule -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib
+
+ConstructStubExecutorLinkFileList /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-ExecutorLinkFileList-normal-arm64.txt (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    construct-stub-executor-link-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+
+Ld /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE normal (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app-Simulated.xcent.der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE
+
+CopySwiftLibs /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/Frameworks --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/PlugIns --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/SystemExtensions --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+ExtractAppIntentsMetadata (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name AZZDrive --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.azzdrive.app --output /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE --dependency-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE_dependency_info.dat --stringsdata-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.SwiftFileList --metadata-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/Objects-normal/arm64/AZZ\ DRIVE.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-28 18:35:35.543 appintentsmetadataprocessor[15323:49361] Starting appintentsmetadataprocessor export
+2026-12-28 18:35:35.548 appintentsmetadataprocessor[15323:49361] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CodeSign /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/AZZ\ DRIVE.debug.dylib
+
+CodeSign /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/__preview.dylib (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app/__preview.dylib
+
+CodeSign /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVE.build/AZZ\ DRIVE.app.xcent --timestamp\=none --generate-entitlement-der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app
+
+Validate /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app (in target 'AZZ-DRIVE' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-validationUtility /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ\ DRIVE.app -infoplist-subpath Info.plist
+
+Ld /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/AZZ-DRIVECarPlayUITests normal (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk -O0 -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.LinkFileList -Xlinker -rpath -Xlinker @loader_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ_DRIVECarPlayUITests.swiftmodule -framework XCTest -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/AZZ-DRIVECarPlayUITests
+
+ProcessInfoPlistFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Info.plist /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/empty-AZZ-DRIVECarPlayUITests.plist (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-infoPlistUtility /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/empty-AZZ-DRIVECarPlayUITests.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Info.plist
+
+ExtractAppIntentsMetadata (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name AZZ_DRIVECarPlayUITests --sdk-root /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator18.5.sdk --xcode-version 16F6 --platform-family iOS --deployment-target 17.0 --bundle-identifier com.azzdrive.app.carplayuitests --output /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/AZZ-DRIVECarPlayUITests --dependency-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests_dependency_info.dat --stringsdata-file /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftFileList --metadata-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/Objects-normal/arm64/AZZ-DRIVECarPlayUITests.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-28 18:35:36.113 appintentsmetadataprocessor[15333:49417] Starting appintentsmetadataprocessor export
+2026-12-28 18:35:36.115 appintentsmetadataprocessor[15333:49417] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/AZZ-DRIVECarPlayUITests --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Frameworks --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/PlugIns --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/SystemExtensions --scan-folder /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Extensions --platform iphonesimulator --toolchain /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Info.plist --temp-dir-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/ssu --bundle-id com.azzdrive.app.carplayuitests --product-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest --extracted-metadata-path /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Metadata.appintents --metadata-file-list /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Intermediates.noindex/AZZ-DRIVE.build/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests.build/AZZ-DRIVECarPlayUITests.DependencyMetadataFileList --archive-ssu-assets
+2026-12-28 18:35:36.158 appintentsnltrainingprocessor[15334:49418] Parsing options for appintentsnltrainingprocessor
+2026-12-28 18:35:36.159 appintentsnltrainingprocessor[15334:49418] No AppShortcuts found - Skipping.
+
+MkDir /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /bin/mkdir -p /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app
+
+CopyPlistFile /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Info.plist /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME AZZ-DRIVECarPlayUITests-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER com.azzdrive.app.carplayuitests.xctrunner --macro-expansion TESTPRODUCTNAME AZZ-DRIVECarPlayUITests --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER com.azzdrive.app.carplayuitests --copy-value UIDeviceFamily /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest/Info.plist --outdir /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app -- /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/AZZ-DRIVECarPlayUITests-Runner (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/AZZ-DRIVECarPlayUITests-Runner -extract arm64
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PkgInfo /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCTest.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+Copy /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks/Testing.framework /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -resolve-src-symlinks /Applications/Xcode_16.4.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/Frameworks
+
+CodeSign /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest
+
+CodeSign /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app
+/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app: replacing existing signature
+
+RegisterExecutionPolicyException /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    builtin-RegisterExecutionPolicyException /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest
+
+Touch /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest (in target 'AZZ-DRIVECarPlayUITests' from project 'AZZ-DRIVE')
+    cd /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE
+    /usr/bin/touch -c /Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ-DRIVECarPlayUITests-Runner.app/PlugIns/AZZ-DRIVECarPlayUITests.xctest
+
+note: Removed stale file '/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ DRIVE.app/Frameworks'
+
+note: Removed stale file '/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Build/Products/Debug-iphonesimulator/AZZ DRIVE.app/PlugIns'
+
+2026-12-28 18:35:51.745817+0000 AZZ-DRIVECarPlayUITests-Runner[15688:50632] [Default] Running tests...
+2026-12-28 18:35:51.786064+0000 AZZ-DRIVECarPlayUITests-Runner[15688:50946] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 18:35:51.828450+0000 AZZ-DRIVECarPlayUITests-Runner[15688:50946] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-28 18:35:58.144.
+Test Suite 'AZZ-DRIVECarPlayUITests.xctest' started at 2026-12-28 18:35:58.145.
+Test Suite 'OuvreSurLaVoitureTests' started at 2026-12-28 18:35:58.145.
+Test Case '-[AZZ_DRIVECarPlayUITests.OuvreSurLaVoitureTests testOuvreAzzDrive]' started.
+    t =     0.00s Start Test at 2026-12-28 18:35:58.146
+    t =     0.73s Set Up
+    t =     0.76s Open com.azzdrive.app
+    t =     0.76s     Launch com.azzdrive.app
+    t =     0.76s         Terminate com.azzdrive.app:13123
+    t =     6.08s         Setting up automation session
+    t =     7.33s         Wait for com.azzdrive.app to idle
+VOITURE com.apple.CarPlayApp état 4
+    t =    14.31s Requesting snapshot of accessibility hierarchy for app with pid 11532
+    t =    15.06s Requesting snapshot of accessibility hierarchy for app with pid 11532
+VOITURE écran
+Attributes: Application, 0x106149900, pid: 11532, label: 'CarPlay'
+Element subtree:
+ →Application, 0x106149900, pid: 11532, label: 'CarPlay'
+    Window, 0x106149590, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x106125630, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106149fb0, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x106149c50, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10614a4e0, {{0.0, 0.0}, {400.0, 240.0}}
+          Other, 0x10614a840, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x10614abe0, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10614af80, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10614b300, {{0.0, 0.0}, {400.0, 240.0}}
+          Other, 0x10614b680, {{0.0, 0.0}, {400.0, 240.0}}
+            Other, 0x10614b9f0, {{0.0, 0.0}, {400.0, 240.0}}
+            Other, 0x10614bd90, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x10614c100, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10614c460, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10614c7c0, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10614cb30, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10614ceb0, {{0.0, 0.0}, {400.0, 240.0}}
+          Other, 0x10614d240, {{45.0, 0.0}, {355.0, 240.0}}
+            Other, 0x10614d5b0, {{45.0, 0.0}, {355.0, 240.0}}
+              Other, 0x10614d930, {{45.0, 0.0}, {355.0, 240.0}}
+                Other, 0x10614dca0, {{-310.0, 0.0}, {355.0, 240.0}}
+                  Other, 0x10614e020, {{-310.0, 0.0}, {355.0, 240.0}}
+                    Other, 0x10614e3c0, {{-310.0, 0.0}, {355.0, 240.0}}
+                    Other, 0x10614e710, {{-302.0, 8.0}, {165.5, 224.0}}, identifier: 'CARAppTodayViewMapView'
+                      Image, 0x10614ea70, {{-310.0, 4.0}, {181.5, 240.0}}
+                      Other, 0x10614edf0, {{-302.0, 8.0}, {165.5, 224.0}}
+                        Other, 0x10614f160, {{-302.0, 8.0}, {165.5, 224.0}}
+                        Other, 0x10614f4c0, {{-302.0, 8.0}, {165.5, 224.0}}
+                      Other, 0x10614f820, {{-302.0, 8.0}, {165.5, 224.0}}
+                        Other, 0x10614fb70, {{-302.0, 8.0}, {165.5, 224.0}}
+                          Image, 0x10614fef0, {{-239.0, 100.0}, {40.0, 40.0}}
+                      Other, 0x106150250, {{-302.0, 8.0}, {165.5, 224.0}}
+                    Other, 0x1061505b0, {{-128.5, 8.0}, {165.5, 224.0}}, identifier: 'CARAppTodayViewWidgetContainer', value: Landscape Layout
+                      Other, 0x106150910, {{-128.5, 8.0}, {165.5, 224.0}}
+                        Other, 0x106150c60, {{-128.5, 8.0}, {165.5, 69.5}}
+                          Image, 0x106151760, {{-136.5, 4.0}, {181.5, 85.5}}
+                          Other, 0x106151ae0, {{-128.5, 8.0}, {165.5, 69.5}}
+                            Other, 0x106151e30, {{-128.5, 8.0}, {165.5, 69.5}}
+                            Other, 0x106152190, {{-128.5, 8.0}, {165.5, 69.5}}
+                          Other, 0x106152500, {{-128.5, 8.0}, {165.5, 69.5}}
+                            Other, 0x106152870, {{-128.5, 8.0}, {165.5, 69.5}}
+                              Image, 0x106152bd0, {{-65.5, 22.5}, {40.0, 40.0}}
+                          Other, 0x106152f30, {{-128.5, 8.0}, {165.5, 69.5}}
+                        Other, 0x106153280, {{-128.5, 85.5}, {165.5, 146.5}}, identifier: 'CARAppTodayNowPlayingViewWidget'
+                          Image, 0x1061535d0, {{-136.5, 81.5}, {181.5, 162.5}}
+                          Other, 0x106153950, {{-128.5, 85.5}, {165.5, 146.5}}
+                            Other, 0x106153cc0, {{-128.5, 85.5}, {165.5, 146.5}}
+                            Other, 0x106154030, {{-128.5, 85.5}, {165.5, 146.5}}
+                          Other, 0x10573b540, {{-128.5, 85.5}, {165.5, 146.5}}
+                            Button, 0x10573ddc0, {{-65.5, 93.5}, {40.0, 40.0}}, identifier: 'CARNowPlayingWidgetArtworkButton', label: 'NowPlayingPlaceholder'
+                            Other, 0x10573e350, {{-116.5, 137.5}, {141.5, 19.5}}
+                              StaticText, 0x1057384f0, {{-116.5, 137.5}, {141.5, 19.5}}, identifier: 'CARNowPlayingTitle', label: 'Not Playing'
+                            Button, 0x10573ad00, {{-117.0, 196.0}, {40.0, 32.0}}, label: 'Back', Disabled
+                              StaticText, 0x10573d9a0, {{-117.0, 196.0}, {0.0, 0.0}}
+                            Button, 0x10573cf40, {{-65.5, 196.0}, {40.0, 32.0}}, label: 'play'
+                              StaticText, 0x10573a740, {{-65.5, 196.0}, {0.0, 0.0}}
+                            Button, 0x10573a860, {{-14.5, 196.0}, {40.0, 32.0}}, label: 'Forward', Disabled
+                              StaticText, 0x10573a980, {{-14.5, 196.0}, {0.0, 0.0}}
+                Icon, 0x10573d360, {{0.0, 0.0}, {0.0, 0.0}}
+                  Icon, 0x10573d480, {{58.5, 18.0}, {79.0, 89.0}}, identifier: 'Messages', label: 'Messages', Focused
+                    Other, 0x10573d5a0, {{53.0, 12.0}, {90.0, 90.0}}
+                    Other, 0x105739ae0, {{65.7, 84.9}, {65.1, 18.8}}
+                      Other, 0x105739c00, {{65.7, 84.9}, {65.0, 19.0}}
+                        Other, 0x105739d20, {{65.7, 84.9}, {65.0, 19.0}}
+                        Other, 0x10573e730, {{65.7, 84.9}, {65.0, 19.0}}
+                      Other, 0x10573e850, {{65.7, 84.9}, {65.0, 19.0}}
+                    Image, 0x10573e970, {{60.5, 85.0}, {75.0, 20.0}}, identifier: 'label-view'
+                    Other, 0x10573ea90, {{68.0, 20.0}, {60.0, 60.0}}
+                  Icon, 0x10573ebb0, {{141.5, 18.0}, {79.0, 89.0}}, identifier: 'Now Playing', label: 'Now Playing'
+                    Other, 0x10573ecd0, {{136.0, 12.0}, {90.0, 90.0}}
+                    Other, 0x10573edf0, {{143.7, 84.9}, {75.0, 18.8}}
+                      Other, 0x10573ef10, {{143.7, 84.9}, {75.0, 19.0}}
+                        Other, 0x10573f030, {{143.7, 84.9}, {75.0, 19.0}}
+                        Other, 0x10573f150, {{143.7, 84.9}, {75.0, 19.0}}
+                    Image, 0x10573f270, {{143.5, 85.0}, {75.0, 20.0}}, identifier: 'label-view'
+                    Other, 0x10602b1c0, {{151.0, 20.0}, {60.0, 60.0}}
+                  Icon, 0x106024590, {{224.5, 18.0}, {79.0, 89.0}}, identifier: 'Calendar', label: 'Calendar'
+                    Other, 0x1060351f0, {{219.0, 12.0}, {90.0, 90.0}}
+                    Other, 0x106025870, {{234.7, 84.9}, {59.1, 18.8}}
+                      Other, 0x10602bc30, {{234.7, 84.9}, {59.0, 19.0}}
+                        Other, 0x106023f50, {{234.7, 84.9}, {59.0, 19.0}}
+                        Other, 0x10603ba30, {{234.7, 84.9}, {59.0, 19.0}}
+                    Image, 0x10603bb50, {{226.5, 85.0}, {75.0, 20.0}}, identifier: 'label-view'
+                    Other, 0x10603bc70, {{234.0, 20.0}, {60.0, 60.0}}
+                  Icon, 0x10603bd90, {{307.5, 18.0}, {79.0, 89.0}}, identifier: 'Settings', label: 'Settings'
+                    Other, 0x10603d090, {{302.0, 12.0}, {90.0, 90.0}}
+                    Other, 0x10603d1b0, {{319.7, 84.9}, {55.1, 18.8}}
+                      Other, 0x10603d2d0, {{319.7, 84.9}, {55.0, 19.0}}
+                        Other, 0x10603d3f0, {{319.7, 84.9}, {55.0, 19.0}}
+                        Other, 0x10603d510, {{319.7, 84.9}, {55.0, 19.0}}
+                    Image, 0x10603d630, {{309.5, 85.0}, {75.0, 20.0}}, identifier: 'label-view'
+                    Other, 0x10603d750, {{317.0, 20.0}, {60.0, 60.0}}
+                  Icon, 0x10603d870, {{58.5, 111.0}, {79.0, 89.0}}, identifier: 'AZZ DRIVE', label: 'AZZ DRIVE'
+                    Other, 0x10603d990, {{53.0, 105.0}, {90.0, 90.0}}
+                    Other, 0x10603dab0, {{62.7, 177.9}, {70.8, 18.8}}
+                      Other, 0x10603dbd0, {{62.7, 177.9}, {71.0, 19.0}}
+                        Other, 0x10603dcf0, {{62.7, 177.9}, {71.0, 19.0}}
+                        Other, 0x10603de10, {{62.7, 177.9}, {71.0, 19.0}}
+                    Image, 0x10603df30, {{60.5, 178.0}, {75.0, 20.0}}, identifier: 'label-view'
+                    Other, 0x10603e050, {{68.0, 113.0}, {60.0, 60.0}}
+                Other, 0x10603e170, {{194.5, 213.0}, {56.0, 26.0}}, value: Page 2 of 2
+                  PageIndicator, 0x10603e290, {{194.5, 213.0}, {56.0, 26.0}}, identifier: 'Page control', value: Page 2 of 2
+                Other, 0x10603e3b0, {{45.0, 240.0}, {355.0, 0.0}}
+                  Other, 0x1061543b0, {{45.0, 239.0}, {355.0, 2.5}}
+                    Image, 0x106154750, {{45.0, 239.0}, {355.0, 2.5}}
+                  Other, 0x106154ad0, {{45.0, 240.0}, {355.0, 0.0}}
+                  Other, 0x106154e20, {{45.0, 240.0}, {355.0, 0.0}}, label: 'Dock'
+        Other, 0x106155190, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106155510, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x106155890, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106155be0, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x106155f40, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x1061562d0, {{0.0, 0.0}, {400.0, 240.0}}
+          Other, 0x106156640, {{0.0, 0.0}, {400.0, 240.0}}
+            Other, 0x1061569a0, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106156ce0, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106157050, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x1061573a0, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x1061576f0, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106157a40, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106157da0, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106158100, {{0.0, 0.0}, {400.0, 240.0}}
+              Other, 0x106158480, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106158810, {{0.0, 0.0}, {45.0, 240.0}}
+      Other, 0x106158b70, {{0.0, 0.0}, {45.0, 240.0}}
+        Other, 0x106158f10, {{0.0, 0.0}, {45.0, 240.0}}
+          Other, 0x106159260, {{0.0, 0.0}, {45.0, 240.0}}
+            Other, 0x1061595f0, {{0.0, 0.0}, {45.0, 240.0}}
+            Other, 0x106159970, {{0.0, 0.0}, {45.0, 240.0}}
+        Other, 0x106159cc0, {{0.0, 0.0}, {45.0, 240.0}}
+          StatusBar, 0x10615a060, {{0.0, 0.0}, {45.0, 240.0}}
+            Other, 0x10615a3e0, {{0.0, 0.0}, {45.0, 240.0}}
+              Other, 0x10615a730, {{0.0, 0.0}, {45.0, 240.0}}
+                StaticText, 0x10615aa90, {{8.5, 7.0}, {28.0, 14.5}}, label: '6:36 PM'
+                Other, 0x10615ae10, {{5.0, 26.0}, {16.5, 10.5}}, label: 'Cellular', value: No signal
+                Other, 0x10615b170, {{24.5, 25.5}, {15.5, 11.0}}, identifier: '0 of 3 Wi-Fi bars', value: SSID, 0 of 3 Wi-Fi...
+        Other, 0x10615b4c0, {{0.0, 64.5}, {45.0, 111.0}}
+          Other, 0x10615b820, {{0.0, 83.0}, {45.0, 74.0}}, label: 'CARAppDockStackView'
+            Button, 0x10615bba0, {{0.0, 83.0}, {45.0, 37.0}}, label: 'CARAppDockButton-Navigation', value: com.azzdrive.app
+              StaticText, 0x10615bf20, {{0.0, 83.0}, {0.0, 0.0}}
+            Button, 0x10615c290, {{0.0, 120.0}, {45.0, 37.0}}, label: 'CARAppDockButton-Other', value: com.apple.MobileSMS
+              StaticText, 0x10615c600, {{0.0, 120.0}, {0.0, 0.0}}
+        Other, 0x10615c960, {{0.0, 195.0}, {45.0, 45.0}}, identifier: 'CARStatusBarHomeButton', label: 'CarStatusBarDashboardHomeButton'
+    Window, 0x10615ccc0, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10615d020, {{0.0, 0.0}, {400.0, 240.0}}
+        Other, 0x10615d3a0, {{0.0, 0.0}, {400.0, 240.0}}
+          Other, 0x10615d720, {{0.0, 0.0}, {400.0, 240.0}}
+            Other, 0x10615dab0, {{0.0, 0.0}, {400.0, 240.0}}
+            Other, 0x10615de00, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x10615e190, {{45.0, 0.0}, {355.0, 240.0}}
+      Other, 0x10615e500, {{45.0, 0.0}, {355.0, 240.0}}
+        Other, 0x10615e870, {{45.0, 0.0}, {355.0, 240.0}}
+    Window, 0x10615ebb0, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10615ef20, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x10615f290, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10615f600, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x10615f960, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x10615fcb0, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106160010, {{0.0, 0.0}, {400.0, 240.0}}
+      Other, 0x106160370, {{0.0, 0.0}, {400.0, 240.0}}
+    Window, 0x106160700, {{0.0, 0.0}, {200.0, 120.0}}
+      Other, 0x106160a50, {{0.0, 0.0}, {200.0, 120.0}}
+Path to element:
+ →Application, 0x106149900, pid: 11532, label: 'CarPlay'
+Query chain:
+ →Find: Application 'com.apple.CarPlayApp'
+  Output: {
+    Application, 0x105740030, pid: 11532, label: 'CarPlay'
+  }
+
+    t =    15.36s Get number of matches for: Elements matching predicate 'label BEGINSWITH "AZZ DRIVE" OR identifier BEGINSWITH "AZZ DRIVE"'
+VOITURE icônes 1
+    t =    15.42s Get number of matches for: Elements matching predicate 'label BEGINSWITH "AZZ DRIVE" OR identifier BEGINSWITH "AZZ DRIVE"'
+    t =    15.48s Get number of matches for: Elements matching predicate 'label BEGINSWITH "AZZ DRIVE" OR identifier BEGINSWITH "AZZ DRIVE"'
+    t =    15.53s Tap Any (Element at index 0)
+    t =    15.53s     Wait for com.apple.CarPlayApp to idle
+    t =    15.54s     Find the Any (Element at index 0)
+    t =    15.60s     Check for interrupting elements affecting "AZZ DRIVE" Icon
+    t =    15.66s         Wait for com.azzdrive.app to idle
+    t =    15.88s     Synthesize event
+    t =    16.40s     Wait for com.apple.CarPlayApp to idle
+    t =    38.73s Tear Down
+Test Case '-[AZZ_DRIVECarPlayUITests.OuvreSurLaVoitureTests testOuvreAzzDrive]' passed (39.140 seconds).
+Test Suite 'OuvreSurLaVoitureTests' passed at 2026-12-28 18:36:37.286.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.140 (39.141) seconds
+Test Suite 'AZZ-DRIVECarPlayUITests.xctest' passed at 2026-12-28 18:36:37.287.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.140 (39.142) seconds
+Test Suite 'All tests' passed at 2026-12-28 18:36:37.287.
+	 Executed 1 test, with 0 failures (0 unexpected) in 39.140 (39.143) seconds
+2026-12-28 18:36:40.003 xcodebuild[13164:44252] [MT] IDETestOperationsObserverDebug: 63.574 elapsed -- Testing started completed.
+2026-12-28 18:36:40.004 xcodebuild[13164:44252] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 18:36:40.004 xcodebuild[13164:44252] [MT] IDETestOperationsObserverDebug: 63.575 sec, +63.575 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/AZZ-DRIVE/AZZ-DRIVE/build/Logs/Test/Test-AZZ-DRIVE-CarPlay-2026.12.28_18-35-07-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started

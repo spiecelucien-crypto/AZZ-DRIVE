@@ -1,0 +1,141 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-28 18:36:40.318 E  AZZ DRIVE[17738:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:36:40.322 E  AZZ DRIVE[17738:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:36:40.394 E  AZZ DRIVE[17738:db4a] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/257B5359-F4EE-441D-B60D-3C58A3D0445D/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:36:40.406 E  AZZ DRIVE[17738:db8e] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:36:40.408 E  AZZ DRIVE[17738:db4a] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:36:40.785 E  AZZ DRIVE[17738:db4a] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:36:41.412 Df AZZ DRIVE[17738:db4a] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:36:52.421 E  AZZ DRIVE[17738:db8f] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:36:53.638 E  AZZ DRIVE[17738:e0f6] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000ad5e0>) for <MKCoreLocationProvider: 0x600003308640> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
+2026-12-28 18:36:55.319 E  AZZ DRIVE[17738:db91] [com.apple.VectorKit:ResourceLoading] TiledGEOResourceFetcher received failed Resource: 1.2.3.255 t:27 kt:0, 18
+2026-12-28 18:36:55.320 E  AZZ DRIVE[17738:db91] [com.apple.VectorKit:ResourceLoading] Failed to load key: 1.2.3.255 t:27 kt:0 type: 27, -1001: NSURLErrorDomain
+2026-12-28 18:36:55.626 E  AZZ DRIVE[17738:db93] [com.apple.VectorKit:ResourceLoading] TiledGEOResourceFetcher received failed Resource: 2.3.3.255 t:27 kt:0, 17
+2026-12-28 18:36:55.627 E  AZZ DRIVE[17738:db93] [com.apple.VectorKit:ResourceLoading] Failed to load key: 2.3.3.255 t:27 kt:0 type: 27, -1001: NSURLErrorDomain
+2026-12-28 18:36:55.627 E  AZZ DRIVE[17738:db93] [com.apple.VectorKit:ResourceLoading] TiledGEOResourceFetcher received failed Resource: 1.3.3.255 t:27 kt:0, 22
+2026-12-28 18:36:55.627 E  AZZ DRIVE[17738:db93] [com.apple.VectorKit:ResourceLoading] Failed to load key: 1.3.3.255 t:27 kt:0 type: 27, -1001: NSURLErrorDomain
+2026-12-28 18:36:56.638 E  AZZ DRIVE[18343:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:36:56.644 E  AZZ DRIVE[18343:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:36:56.673 E  AZZ DRIVE[18343:e17f] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/257B5359-F4EE-441D-B60D-3C58A3D0445D/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:36:56.678 E  AZZ DRIVE[18343:e18e] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:36:56.679 E  AZZ DRIVE[18343:e17f] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:36:56.931 E  AZZ DRIVE[18343:e17f] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:36:57.237 Df AZZ DRIVE[18343:e17f] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:36:58.038 E  AZZ DRIVE[18343:e18e] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:37:02.800 E  AZZ DRIVE[18343:e191] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000ae440>) for <MKCoreLocationProvider: 0x600003309540> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
+2026-12-28 18:37:02.816 E  AZZ DRIVE[18343:e18e] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:37:02.817 E  AZZ DRIVE[18343:e18e] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:37:03.368 E  AZZ DRIVE[18343:e18e] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:37:03.400 E  AZZ DRIVE[18343:e18e] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.CustomVoice failed: 2
+2026-12-28 18:37:03.404 E  AZZ DRIVE[18343:e17f] [com.apple.UIKit:UIFocus] AZZDrive.VehicleSceneView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 18:37:04.499 E  AZZ DRIVE[18343:e17f] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/257B5359-F4EE-441D-B60D-3C58A3D0445D/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:37:21.268 E  AZZ DRIVE[18343:e190] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:37:21.280 E  AZZ DRIVE[18343:e190] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:37:29.384 E  AZZ DRIVE[19510:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:37:29.390 E  AZZ DRIVE[19510:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:37:29.418 E  AZZ DRIVE[19510:ed73] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/257B5359-F4EE-441D-B60D-3C58A3D0445D/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:37:29.423 E  AZZ DRIVE[19510:eda3] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:37:29.426 E  AZZ DRIVE[19510:ed73] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:37:29.776 E  AZZ DRIVE[19510:ed73] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:37:30.016 Df AZZ DRIVE[19510:ed73] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:37:47.467 E  AZZ DRIVE[19510:eda4] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000078d0>) for <MKCoreLocationProvider: 0x600003300960> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
+2026-12-28 18:37:52.168 E  AZZ DRIVE[19510:eda0] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:38:14.006 E  AZZ DRIVE[21479:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:38:14.438 E  AZZ DRIVE[21479:102aa] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:38:15.333 E  AZZ DRIVE[21479:102aa] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:38:15.628 E  AZZ DRIVE[21479:102aa] [com.apple.UIKit:UIFocus] AZZDrive.VehicleSceneView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 18:38:15.644 E  AZZ DRIVE[21479:1032c] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:38:15.746 E  AZZ DRIVE[21479:1032c] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:38:15.747 E  AZZ DRIVE[21479:1032c] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:38:15.784 E  AZZ DRIVE[21479:1032c] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:38:16.251 E  AZZ DRIVE[21479:1031e] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 18:38:16.848 E  AZZ DRIVE[21479:102aa] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:38:17.314 E  AZZ DRIVE[21479:1032b] [com.apple.app_launch_measurement:General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+2026-12-28 18:38:17.732 E  AZZ DRIVE[21479:102aa] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:38:23.833 E  AZZ DRIVE[21479:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:38:23.883 E  AZZ DRIVE[21479:10323] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:38:23.888 E  AZZ DRIVE[21479:102aa] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:38:23.942 Df AZZ DRIVE[21479:102aa] [com.azzdrive.app:CarPlay] Écran de la voiture au premier plan
+2026-12-28 18:38:23.997 Df AZZ DRIVE[21479:102aa] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:38:49.154 E  AZZ DRIVE[22666:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:38:49.156 E  AZZ DRIVE[22666:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:38:49.191 E  AZZ DRIVE[22666:110ba] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:38:49.197 E  AZZ DRIVE[22666:110f6] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:38:49.199 E  AZZ DRIVE[22666:110ba] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:38:49.517 E  AZZ DRIVE[22666:110ba] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:38:51.070 E  AZZ DRIVE[22666:110f5] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:38:51.138 E  AZZ DRIVE[22666:110f5] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:38:51.143 E  AZZ DRIVE[22666:110f5] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:38:51.148 Df AZZ DRIVE[22666:110ba] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:38:51.178 E  AZZ DRIVE[22666:110f5] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:38:55.668 E  AZZ DRIVE[22666:110f4] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000add40>) for <MKCoreLocationProvider: 0x60000330d040> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
+2026-12-28 18:39:02.329 E  AZZ DRIVE[23579:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:39:02.334 E  AZZ DRIVE[23579:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:39:02.363 E  AZZ DRIVE[23579:119e6] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:39:02.366 E  AZZ DRIVE[23579:11a2f] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:39:02.368 E  AZZ DRIVE[23579:119e6] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:39:02.625 E  AZZ DRIVE[23579:119e6] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:39:02.836 Df AZZ DRIVE[23579:119e6] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:39:04.155 E  AZZ DRIVE[23579:11a2d] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:39:05.734 E  AZZ DRIVE[23579:11a2d] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:39:05.735 E  AZZ DRIVE[23579:11a2d] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:39:05.783 E  AZZ DRIVE[23579:11a2d] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:39:06.284 E  AZZ DRIVE[23579:119e6] [com.apple.UIKit:UIFocus] AZZDrive.VehicleSceneView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 18:39:07.190 E  AZZ DRIVE[23579:119e6] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:39:15.149 E  AZZ DRIVE[23579:11a65] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:39:15.163 E  AZZ DRIVE[23579:11a65] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:39:28.623 E  AZZ DRIVE[25111:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:39:28.631 E  AZZ DRIVE[25111:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:39:28.655 E  AZZ DRIVE[25111:12829] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/94E961E7-1E25-4D17-A26E-3E26FE827789/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:39:28.659 E  AZZ DRIVE[25111:12893] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:39:28.660 E  AZZ DRIVE[25111:12829] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:39:28.931 E  AZZ DRIVE[25111:12829] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:39:29.128 Df AZZ DRIVE[25111:12829] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:39:31.305 E  AZZ DRIVE[25111:12894] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:39:33.170 E  AZZ DRIVE[25111:12896] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000ad7c0>) for <MKCoreLocationProvider: 0x60000330ada0> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
+2026-12-28 18:39:41.169 E  AZZ DRIVE[25111:12894] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:39:41.412 E  AZZ DRIVE[25111:12891] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:39:41.806 E  AZZ DRIVE[25111:12894] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:39:41.925 E  AZZ DRIVE[25111:12891] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:39:44.438 E  AZZ DRIVE[25111:12894] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:39:44.446 E  AZZ DRIVE[25111:12891] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:40:03.467 E  AZZ DRIVE[26069:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:40:05.024 E  AZZ DRIVE[26069:132e8] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:40:05.297 E  AZZ DRIVE[26069:132e8] [com.apple.UIKit:UIFocus] AZZDrive.VehicleSceneView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-28 18:40:05.396 E  AZZ DRIVE[26069:133f9] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:40:05.517 E  AZZ DRIVE[26069:133f9] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:40:05.520 E  AZZ DRIVE[26069:133f9] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:40:05.581 E  AZZ DRIVE[26069:133f9] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:40:05.967 E  AZZ DRIVE[26069:132e8] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4FCF4C7F-CF84-48D9-BF58-D52ADF444145/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:40:06.096 E  AZZ DRIVE[26069:132e8] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4FCF4C7F-CF84-48D9-BF58-D52ADF444145/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:40:06.571 E  AZZ DRIVE[26069:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:40:06.915 E  AZZ DRIVE[26069:132e8] [com.apple.CFBundle:plugin] AddInstanceForFactory: No factory registered for id <CFUUID 0x6000002ebf80> F8BB1C28-BAE8-11D6-9C31-00039315CD46
+2026-12-28 18:40:07.293 E  AZZ DRIVE[26069:133f6] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:40:07.312 E  AZZ DRIVE[26069:133f6] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:40:07.390 E  AZZ DRIVE[26069:133f5] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:40:07.395 E  AZZ DRIVE[26069:132e8] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:40:08.039 E  AZZ DRIVE[26069:132e8] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4FCF4C7F-CF84-48D9-BF58-D52ADF444145/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:40:08.101 Df AZZ DRIVE[26069:132e8] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:40:20.685 Df AZZ DRIVE[26069:132e8] [com.azzdrive.app:CarPlay] Écran de la voiture au premier plan
+2026-12-28 18:40:58.039 E  AZZ DRIVE[26780:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:40:58.043 E  AZZ DRIVE[26780:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:40:58.069 E  AZZ DRIVE[26780:140fc] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4FCF4C7F-CF84-48D9-BF58-D52ADF444145/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:40:58.074 E  AZZ DRIVE[26780:1414d] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:40:58.076 E  AZZ DRIVE[26780:140fc] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:40:58.376 E  AZZ DRIVE[26780:140fc] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:40:59.046 E  AZZ DRIVE[26780:1414d] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:40:59.124 E  AZZ DRIVE[26780:1414d] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:40:59.125 E  AZZ DRIVE[26780:1414d] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:40:59.148 E  AZZ DRIVE[26780:1414d] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:41:01.285 Df AZZ DRIVE[26780:140fc] [com.azzdrive.app:CarPlay] Écran de la voiture connecté
+2026-12-28 18:41:10.223 E  AZZ DRIVE[27577:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 72720 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x7d
+2026-12-28 18:41:10.227 E  AZZ DRIVE[27577:0] [com.apple.os_debug_log:] assertion failed: 24H241 22F77: libxpc.dylib + 51592 [021C0BF8-EDD4-395A-B281-2CC7A26F742F]: 0x87
+2026-12-28 18:41:10.260 E  AZZ DRIVE[27577:14513] [com.apple.os_eligibility:library] load_eligibility_plist: Failed to open /Users/runner/Library/Developer/CoreSimulator/Devices/30C6870E-AA68-44A7-B12E-03E531DF4DD1/data/Containers/Data/Application/4FCF4C7F-CF84-48D9-BF58-D52ADF444145/private/var/db/eligibilityd/eligibility.plist: No such file or directory(2)
+2026-12-28 18:41:10.268 E  AZZ DRIVE[27577:145fc] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:41:10.269 E  AZZ DRIVE[27577:14513] [com.apple.carkit:General] Provided status bar edge is invalid, assigning default
+2026-12-28 18:41:10.441 E  AZZ DRIVE[27577:14513] [com.apple.GeoServices:ResourceManifest] Failed to locate resource named "default.csv"
+2026-12-28 18:41:11.256 E  AZZ DRIVE[27577:14602] [com.apple.ttsasset:asset] Failed to get sandbox extensions
+2026-12-28 18:41:11.336 E  AZZ DRIVE[27577:14602] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServicesVocalizerVoice failed: 2
+2026-12-28 18:41:11.337 E  AZZ DRIVE[27577:14602] [com.apple.ttsasset:asset] #FactoryInstall Unable to query results, error: 5
+2026-12-28 18:41:11.363 E  AZZ DRIVE[27577:14602] [com.apple.ttsasset:catalog] Query for com.apple.MobileAsset.VoiceServices.GryphonVoice failed: 2
+2026-12-28 18:41:12.681 E  AZZ DRIVE[27577:14602] [com.apple.MapKit:MKCoreLocationProvider] CLLocationManager(<CLLocationManager: 0x6000000ad680>) for <MKCoreLocationProvider: 0x600003307840> did fail with error: Error Domain=kCLErrorDomain Code=1 "(null)"
