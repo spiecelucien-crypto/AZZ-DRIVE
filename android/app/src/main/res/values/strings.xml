@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">AZZ DRIVE</string>
+    <string name="fichiers" translatable="false">be.vitrioweb.azzdrive.fichiers</string>
+    <string name="maison">Maison</string>
+    <string name="maison_long">Rentrer à la maison</string>
+    <string name="travail">Travail</string>
+    <string name="travail_long">Aller au travail</string>
+    <color name="bleu">#2F5BFF</color>
+    <color name="nuit">#131943</color>
+</resources>

@@ -13,3 +13,11 @@ Config/Secrets.xcconfig
 windows/_cartest.html
 relais/node_modules/
 comptes/node_modules
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

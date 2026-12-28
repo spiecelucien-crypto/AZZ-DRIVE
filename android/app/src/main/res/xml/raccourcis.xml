@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="maison"
+        android:shortcutLongLabel="@string/maison_long"
+        android:shortcutShortLabel="@string/maison">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://vitrioweb.be/azz-drive/app/?vers=maison"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            android:targetPackage="be.vitrioweb.azzdrive" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="travail"
+        android:shortcutLongLabel="@string/travail_long"
+        android:shortcutShortLabel="@string/travail">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://vitrioweb.be/azz-drive/app/?vers=travail"
+            android:targetClass="com.google.androidbrowserhelper.trusted.ShortcutTrampolineActivity"
+            android:targetPackage="be.vitrioweb.azzdrive" />
+    </shortcut>
+</shortcuts>

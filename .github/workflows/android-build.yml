@@ -1,0 +1,33 @@
+name: Android build
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["android/**", ".github/workflows/android-build.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Application Android (essai et Google Play)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Fabriquer
+        working-directory: android
+        run: gradle --no-daemon lintRelease assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: azz-drive-android
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/reports/lint-results-release.txt
+          if-no-files-found: ignore
